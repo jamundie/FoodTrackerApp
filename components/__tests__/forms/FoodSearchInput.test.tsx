@@ -3,7 +3,7 @@
  * Verifies search triggering, result rendering, selection, and error states.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import FoodSearchInput from '../../../components/FoodSearchInput';
 import * as offService from '../../../lib/openFoodFactsService';
@@ -23,6 +23,40 @@ const mockResult: offService.FoodSearchResult = {
   },
 };
 
+const PLACEHOLDER = 'Search ingredient or product…';
+
+function Harness({
+  initial = '',
+  onSelectResult = jest.fn(),
+  onChangeText,
+}: {
+  initial?: string;
+  onSelectResult?: (r: offService.FoodSearchResult) => void;
+  onChangeText?: (t: string) => void;
+}) {
+  const [value, setValue] = useState(initial);
+  return (
+    <FoodSearchInput
+      value={value}
+      onChangeText={(t) => {
+        onChangeText?.(t);
+        setValue(t);
+      }}
+      onSelectResult={onSelectResult}
+    />
+  );
+}
+
+async function typeAndSettle(api: ReturnType<typeof render>, text: string) {
+  const input = api.getByPlaceholderText(PLACEHOLDER);
+  fireEvent(input, 'focus');
+  fireEvent.changeText(input, text);
+  await act(async () => {
+    jest.advanceTimersByTime(400);
+  });
+  return input;
+}
+
 beforeEach(() => {
   mockSearch.mockReset();
   jest.useFakeTimers();
@@ -34,108 +68,88 @@ afterEach(() => {
 
 describe('FoodSearchInput', () => {
   it('renders a text input', () => {
-    const { getByPlaceholderText } = render(
-      <FoodSearchInput
-        value=""
-        onChangeText={jest.fn()}
-        onSelectResult={jest.fn()}
-      />
-    );
-    expect(getByPlaceholderText('Search ingredient or product…')).toBeTruthy();
+    const { getByPlaceholderText } = render(<Harness />);
+    expect(getByPlaceholderText(PLACEHOLDER)).toBeTruthy();
   });
 
   it('does not search when value is shorter than 2 chars', async () => {
-    const { getByPlaceholderText } = render(
-      <FoodSearchInput value="" onChangeText={jest.fn()} onSelectResult={jest.fn()} />
-    );
-    fireEvent.changeText(getByPlaceholderText('Search ingredient or product…'), 'a');
-    act(() => jest.advanceTimersByTime(400));
+    await typeAndSettle(render(<Harness />), 'a');
     expect(mockSearch).not.toHaveBeenCalled();
   });
 
-  it('fires search after debounce when value >= 2 chars', async () => {
-    mockSearch.mockResolvedValue([mockResult]);
-
-    const { getByPlaceholderText } = render(
-      <FoodSearchInput value="mi" onChangeText={jest.fn()} onSelectResult={jest.fn()} />
-    );
-
-    // FoodSearchInput triggers search on mount when value is already set,
-    // so just advance timers past debounce
+  it('does not search for a prefilled value the user has not edited', async () => {
+    render(<Harness initial="milk" />);
     await act(async () => {
       jest.advanceTimersByTime(400);
     });
+    expect(mockSearch).not.toHaveBeenCalled();
+  });
 
+  it('fires search after debounce when user types >= 2 chars', async () => {
+    mockSearch.mockResolvedValue([mockResult]);
+    await typeAndSettle(render(<Harness />), 'mi');
     expect(mockSearch).toHaveBeenCalledWith('mi');
   });
 
-  it('shows search results in a dropdown', async () => {
+  it('shows search results while the input is focused', async () => {
     mockSearch.mockResolvedValue([mockResult]);
-
-    const { getByPlaceholderText, findByText } = render(
-      <FoodSearchInput value="milk" onChangeText={jest.fn()} onSelectResult={jest.fn()} />
-    );
-
-    await act(async () => {
-      jest.advanceTimersByTime(400);
-    });
-
-    const label = await findByText('Whole Milk');
-    expect(label).toBeTruthy();
+    const api = render(<Harness />);
+    await typeAndSettle(api, 'milk');
+    expect(await api.findByText('Whole Milk')).toBeTruthy();
   });
 
-  it('calls onSelectResult and onChangeText when a result is tapped', async () => {
+  it('calls onSelectResult and onChangeText when a result is tapped, then closes the list', async () => {
     mockSearch.mockResolvedValue([mockResult]);
     const onSelectResult = jest.fn();
     const onChangeText = jest.fn();
+    const api = render(<Harness onSelectResult={onSelectResult} onChangeText={onChangeText} />);
+    await typeAndSettle(api, 'milk');
 
-    const { getByPlaceholderText, findByText } = render(
-      <FoodSearchInput
-        value="milk"
-        onChangeText={onChangeText}
-        onSelectResult={onSelectResult}
-      />
-    );
-
-    await act(async () => {
-      jest.advanceTimersByTime(400);
-    });
-
-    const resultItem = await findByText('Whole Milk');
-    fireEvent.press(resultItem);
+    fireEvent.press(await api.findByText('Whole Milk'));
 
     expect(onChangeText).toHaveBeenCalledWith('Whole Milk');
     expect(onSelectResult).toHaveBeenCalledWith(mockResult);
+    expect(api.queryByText('Suggestions')).toBeNull();
+  });
+
+  it('closes the suggestions without selecting when Close is pressed', async () => {
+    mockSearch.mockResolvedValue([mockResult]);
+    const onSelectResult = jest.fn();
+    const api = render(<Harness onSelectResult={onSelectResult} />);
+    await typeAndSettle(api, 'milk');
+
+    fireEvent.press(await api.findByTestId('food-search-dismiss'));
+
+    expect(api.queryByText('Whole Milk')).toBeNull();
+    expect(onSelectResult).not.toHaveBeenCalled();
+    expect(api.getByPlaceholderText(PLACEHOLDER).props.value).toBe('milk');
+  });
+
+  it('closes the suggestions when the input loses focus', async () => {
+    mockSearch.mockResolvedValue([mockResult]);
+    const api = render(<Harness />);
+    const input = await typeAndSettle(api, 'milk');
+    expect(await api.findByText('Whole Milk')).toBeTruthy();
+
+    fireEvent(input, 'blur');
+    act(() => {
+      jest.advanceTimersByTime(200);
+    });
+
+    expect(api.queryByText('Whole Milk')).toBeNull();
   });
 
   it('shows an error message when the search fails', async () => {
     mockSearch.mockRejectedValue(new Error('Network error'));
-
-    const { findByText } = render(
-      <FoodSearchInput value="milk" onChangeText={jest.fn()} onSelectResult={jest.fn()} />
-    );
-
-    await act(async () => {
-      jest.advanceTimersByTime(400);
-    });
-
-    const errMsg = await findByText(/Could not reach Open Food Facts/i);
-    expect(errMsg).toBeTruthy();
+    const api = render(<Harness />);
+    await typeAndSettle(api, 'milk');
+    expect(await api.findByText(/Could not reach Open Food Facts/i)).toBeTruthy();
   });
 
   it('shows kcal/100g in result metadata', async () => {
     mockSearch.mockResolvedValue([mockResult]);
-
-    const { findByText } = render(
-      <FoodSearchInput value="milk" onChangeText={jest.fn()} onSelectResult={jest.fn()} />
-    );
-
-    await act(async () => {
-      jest.advanceTimersByTime(400);
-    });
-
-    // Metadata line includes "61 kcal/100g"
-    const meta = await findByText(/61 kcal\/100g/);
-    expect(meta).toBeTruthy();
+    const api = render(<Harness />);
+    await typeAndSettle(api, 'milk');
+    expect(await api.findByText(/61 kcal\/100g/)).toBeTruthy();
   });
 });
