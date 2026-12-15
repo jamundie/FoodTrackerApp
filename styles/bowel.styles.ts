@@ -75,6 +75,23 @@ export const bowelStyles = StyleSheet.create({
     color: '#7c3aed',
   },
 
+  // Volume selector (five options, so it wraps instead of sharing one row like urgency)
+  volumeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 8,
+  },
+  volumeButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#ddd',
+    backgroundColor: '#fff',
+    alignItems: 'center',
+  },
+
   // Pain level slider row
   painRow: {
     flexDirection: 'row',

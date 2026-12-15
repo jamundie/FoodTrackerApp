@@ -93,11 +93,14 @@ export type BristolType = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export type BowelUrgency = 'none' | 'mild' | 'moderate' | 'urgent';
 
+export type BowelVolume = 'trace' | 'little' | 'average' | 'above_average' | 'large';
+
 export type BowelEntry = {
   id: string;
   timestamp: string;          // ISO date-time
   falseAlarm: boolean;        // sensation to go but no movement
   bristolType?: BristolType;  // absent when falseAlarm is true
+  volume?: BowelVolume;       // absent when falseAlarm is true or the user left it unset
   urgency: BowelUrgency;
   hasBlood: boolean;          // always false when falseAlarm is true
   painLevel: number;          // 0–10 (0 = no pain)
@@ -120,6 +123,14 @@ export const BOWEL_URGENCY_LABELS: Record<BowelUrgency, string> = {
   mild: 'Mild',
   moderate: 'Moderate',
   urgent: 'Urgent',
+};
+
+export const BOWEL_VOLUME_LABELS: Record<BowelVolume, string> = {
+  trace: 'Next to none',
+  little: 'Little',
+  average: 'Average',
+  above_average: 'Above average',
+  large: 'Large',
 };
 
 export type TrackingData = {

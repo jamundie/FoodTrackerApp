@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { Alert } from 'react-native';
 import { useTracking } from './TrackingContext';
-import { BowelEntry, BristolType, BowelUrgency } from '../types/tracking';
+import { BowelEntry, BristolType, BowelUrgency, BowelVolume } from '../types/tracking';
 import { generateId, createTimestamp, getCurrentTimeSlot } from '../utils/dateUtils';
 import { useDefaultDateTime } from './useDefaultDateTime';
 
@@ -10,6 +10,7 @@ export type BowelFormState = {
   selectedTime: { hours: number; minutes: number };
   falseAlarm: boolean;
   bristolType: BristolType;
+  volume: BowelVolume | undefined;
   urgency: BowelUrgency;
   hasBlood: boolean;
   painLevel: number;
@@ -21,6 +22,7 @@ const defaultFormState = (): BowelFormState => ({
   selectedTime: getCurrentTimeSlot(),
   falseAlarm: false,
   bristolType: 4,
+  volume: undefined,
   urgency: 'none',
   hasBlood: false,
   painLevel: 0,
@@ -66,12 +68,16 @@ export const useBowelEntryForm = () => {
       ...prev,
       falseAlarm: !prev.falseAlarm,
       // clear stool-specific fields when switching to false alarm
-      ...(prev.falseAlarm ? {} : { hasBlood: false }),
+      ...(prev.falseAlarm ? {} : { hasBlood: false, volume: undefined }),
     }));
   }, []);
 
   const setBristolType = useCallback((type: BristolType) => {
     setForm((prev) => ({ ...prev, bristolType: type }));
+  }, []);
+
+  const toggleVolume = useCallback((volume: BowelVolume) => {
+    setForm((prev) => ({ ...prev, volume: prev.volume === volume ? undefined : volume }));
   }, []);
 
   const setUrgency = useCallback((urgency: BowelUrgency) => {
@@ -104,6 +110,7 @@ export const useBowelEntryForm = () => {
       timestamp: createTimestamp(form.selectedDate, form.selectedTime),
       falseAlarm: form.falseAlarm,
       bristolType: form.falseAlarm ? undefined : form.bristolType,
+      volume: form.falseAlarm ? undefined : form.volume,
       urgency: form.urgency,
       hasBlood: form.falseAlarm ? false : form.hasBlood,
       painLevel: form.painLevel,
@@ -136,6 +143,7 @@ export const useBowelEntryForm = () => {
     handleTimeSelect,
     toggleFalseAlarm,
     setBristolType,
+    toggleVolume,
     setUrgency,
     toggleBlood,
     setPainLevel,
