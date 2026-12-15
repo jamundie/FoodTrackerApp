@@ -2,7 +2,8 @@
  * FoodSearchInput — ingredient name field with Open Food Facts live search.
  *
  * Replaces the plain TextInput for ingredient name. As the user types, results
- * from OFF appear in a dropdown. Tapping a result populates the name and all
+ * from OFF appear in an inline suggestion list (in layout flow, so it never
+ * covers other form fields) with a Close button. Tapping a result populates the name and all
  * available nutrition fields. The user can still type freely for manual entry —
  * submitting without selecting a result works exactly as before.
  *
@@ -21,6 +22,7 @@ import {
   ActivityIndicator,
   StyleSheet,
   Image,
+  Keyboard,
 } from 'react-native';
 import { searchFoodByName, FoodSearchResult } from '../lib/openFoodFactsService';
 
@@ -42,8 +44,13 @@ export default function FoodSearchInput({
   const [error, setError] = useState<string | null>(null);
   const [showDropdown, setShowDropdown] = useState(false);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inputRef = useRef<TextInput>(null);
   // Track the active query so stale responses from slow requests are discarded.
   const activeQuery = useRef<string>('');
+  // Search only runs for text the user typed, not for prefilled or selected values.
+  const userEdited = useRef(false);
+  const focused = useRef(false);
 
   const runSearch = useCallback(async (query: string) => {
     activeQuery.current = query;
@@ -60,7 +67,7 @@ export default function FoodSearchInput({
       const hits = await searchFoodByName(query);
       if (activeQuery.current !== query) return; // stale — discard
       setResults(hits);
-      setShowDropdown(hits.length > 0);
+      setShowDropdown(hits.length > 0 && focused.current);
     } catch {
       if (activeQuery.current !== query) return;
       setError('Could not reach Open Food Facts. Check your connection.');
@@ -71,6 +78,7 @@ export default function FoodSearchInput({
   }, []);
 
   useEffect(() => {
+    if (!userEdited.current) return;
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
     debounceTimer.current = setTimeout(() => runSearch(value), 350);
     return () => {
@@ -78,34 +86,63 @@ export default function FoodSearchInput({
     };
   }, [value, runSearch]);
 
-  const handleSelect = (result: FoodSearchResult) => {
-    onChangeText(result.productName);
-    onSelectResult(result);
-    // Clear all search state so nothing lingers after selection
+  useEffect(() => {
+    return () => {
+      if (blurTimer.current) clearTimeout(blurTimer.current);
+    };
+  }, []);
+
+  const closeDropdown = () => {
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    activeQuery.current = '';
+    userEdited.current = false;
     setShowDropdown(false);
     setResults([]);
-    setError(null);
     setLoading(false);
-    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+  };
+
+  const handleSelect = (result: FoodSearchResult) => {
+    closeDropdown();
+    setError(null);
+    onChangeText(result.productName);
+    onSelectResult(result);
+    Keyboard.dismiss();
+  };
+
+  const handleDismiss = () => {
+    closeDropdown();
+    inputRef.current?.blur();
+    Keyboard.dismiss();
   };
 
   const handleChangeText = (text: string) => {
+    userEdited.current = true;
     onChangeText(text);
   };
 
+  const handleFocus = () => {
+    focused.current = true;
+    if (blurTimer.current) clearTimeout(blurTimer.current);
+  };
+
   const handleBlur = () => {
+    focused.current = false;
     // Small delay so a tap on a dropdown result fires before we close it
-    setTimeout(() => setShowDropdown(false), 150);
+    blurTimer.current = setTimeout(closeDropdown, 150);
   };
 
   return (
     <View style={styles.wrapper}>
       <View style={styles.inputRow}>
         <TextInput
+          ref={inputRef}
           style={styles.input}
           value={value}
           onChangeText={handleChangeText}
+          onFocus={handleFocus}
           onBlur={handleBlur}
+          onSubmitEditing={closeDropdown}
+          returnKeyType="done"
           placeholder={placeholder}
           placeholderTextColor="#999"
           autoCorrect={false}
@@ -126,6 +163,18 @@ export default function FoodSearchInput({
 
       {showDropdown && results.length > 0 && (
         <View style={styles.dropdown}>
+          <View style={styles.dropdownHeader}>
+            <Text style={styles.dropdownHeaderText}>Suggestions</Text>
+            <TouchableOpacity
+              onPress={handleDismiss}
+              testID="food-search-dismiss"
+              accessibilityRole="button"
+              accessibilityLabel="Close suggestions"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Text style={styles.dropdownDismissText}>Close</Text>
+            </TouchableOpacity>
+          </View>
           {/* Plain ScrollView instead of FlatList — max 10 items, no virtualization
               needed, and avoids the nested VirtualizedList warning from the parent
               ScrollView on the food screen. */}
@@ -178,10 +227,7 @@ export default function FoodSearchInput({
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
-    position: 'relative',
-    zIndex: 100,
-  },
+  wrapper: {},
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -208,24 +254,34 @@ const styles = StyleSheet.create({
     marginLeft: 2,
   },
   dropdown: {
-    position: 'absolute',
-    top: '100%',
-    left: 0,
-    right: 0,
+    marginTop: 4,
     backgroundColor: '#fff',
     borderWidth: 1,
     borderColor: '#ddd',
     borderRadius: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
-    elevation: 6,
-    maxHeight: 260,
-    zIndex: 200,
+    overflow: 'hidden',
+  },
+  dropdownHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    backgroundColor: '#f7f7f7',
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  dropdownHeaderText: {
+    fontSize: 12,
+    color: '#687076',
+  },
+  dropdownDismissText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#007AFF',
   },
   list: {
-    borderRadius: 8,
+    maxHeight: 200,
   },
   resultRow: {
     flexDirection: 'row',

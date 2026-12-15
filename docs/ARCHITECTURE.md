@@ -341,7 +341,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 | Feature | Status | Notes |
 |---|---|---|
 | Food tracking | Complete | Form with Open Food Facts live search, per-ingredient macro tracking, daily summary, photo (encrypted upload/download), Supabase-persisted |
-| Nutrition lookup | Complete | `FoodSearchInput` queries Open Food Facts; results auto-fill calories + protein/carbs/fat; manual entry preserved |
+| Nutrition lookup | Complete | `FoodSearchInput` queries Open Food Facts as the user types; results show in an inline, dismissible suggestion list (closes on Close, blur, or selection) and auto-fill calories + protein/carbs/fat; manual entry preserved |
 | Macro tracking | Complete | `Ingredient` carries `calculatedProtein/Carbs/Fat`; `FoodEntry` carries `totalProtein/Carbs/Fat`; `calculateTotals()` in `foodHelpers.ts` |
 | Nutrition goals | Complete | `UserProfile` carries `dailyCalorieGoal/ProteinGoal/CarbGoal/FatGoal`; set in Profile tab; shown in `DailySummaryCard` |
 | Daily summary | Complete | `DailySummaryCard` on Home — today's calorie + macro progress bars vs goals; context-driven, no props |
