@@ -6,13 +6,39 @@ import { Buffer } from 'buffer';
 import * as FileSystem from 'expo-file-system';
 import { supabase } from '@/lib/supabase';
 import { Ingredient } from '@/types/ingredient';
-import { FoodEntry, WaterEntry, BowelEntry, BristolType, BowelUrgency, UserProfile, HealthReport } from '@/types/tracking';
+import { FoodEntry, WaterEntry, BowelEntry, BristolType, BowelUrgency, UserProfile, HealthReport, TrackingData } from '@/types/tracking';
 import { generateId } from '@/utils/dateUtils';
 import { encryptPhoto, decryptPhoto } from '@/utils/photoEncryption';
 
 // ── helpers ──────────────────────────────────────────────────
 
 const toISOString = (ts: string) => new Date(ts).toISOString();
+
+export type EntryQueryOptions = {
+  /** Inclusive lower bound on timestamp (ISO). */
+  since?: string;
+  /** Inclusive upper bound on timestamp (ISO) — the pagination cursor; callers dedupe by id. */
+  until?: string;
+  /** Page size; with `offset` selects a page of the newest-first ordering. */
+  limit?: number;
+  offset?: number;
+};
+
+export type EntryCounts = { food: number; water: number; bowel: number };
+
+const EXPORT_PAGE_SIZE = 1000;
+
+function applyWindow<Q extends {
+  gte(column: string, value: string): Q;
+  lte(column: string, value: string): Q;
+  range(from: number, to: number): Q;
+}>(query: Q, { since, until, limit, offset = 0 }: EntryQueryOptions): Q {
+  let q = query;
+  if (since) q = q.gte('timestamp', since);
+  if (until) q = q.lte('timestamp', until);
+  if (limit !== undefined) q = q.range(offset, offset + limit - 1);
+  return q;
+}
 
 // ── user profile ─────────────────────────────────────────────
 
@@ -59,14 +85,22 @@ export async function upsertUserProfile(userId: string, profile: UserProfile): P
 
 // ── food entries ─────────────────────────────────────────────
 
-export async function fetchFoodEntries(userId: string): Promise<FoodEntry[]> {
-  const { data: entries, error } = await supabase
-    .from('food_entries')
-    .select('*, food_ingredients(*)')
-    .eq('user_id', userId)
-    .order('timestamp', { ascending: false });
+export const fetchFoodEntries = (userId: string, options: EntryQueryOptions = {}): Promise<FoodEntry[]> =>
+  loadFoodEntries(userId, options).catch(() => []);
 
-  if (error || !entries) return [];
+async function loadFoodEntries(userId: string, options: EntryQueryOptions): Promise<FoodEntry[]> {
+  const { data: entries, error } = await applyWindow(
+    supabase
+      .from('food_entries')
+      .select('*, food_ingredients(*)')
+      .eq('user_id', userId)
+      .order('timestamp', { ascending: false })
+      .order('id'),
+    options,
+  );
+
+  if (error) throw new Error(`fetchFoodEntries failed: ${error.message}`);
+  if (!entries) return [];
 
   return entries.map((row) => ({
     id: row.id,
@@ -145,14 +179,22 @@ export async function updateFoodEntry(userId: string, entry: FoodEntry): Promise
 
 // ── water entries ─────────────────────────────────────────────
 
-export async function fetchWaterEntries(userId: string): Promise<WaterEntry[]> {
-  const { data: entries, error } = await supabase
-    .from('water_entries')
-    .select('*, water_ingredients(*)')
-    .eq('user_id', userId)
-    .order('timestamp', { ascending: false });
+export const fetchWaterEntries = (userId: string, options: EntryQueryOptions = {}): Promise<WaterEntry[]> =>
+  loadWaterEntries(userId, options).catch(() => []);
 
-  if (error || !entries) return [];
+async function loadWaterEntries(userId: string, options: EntryQueryOptions): Promise<WaterEntry[]> {
+  const { data: entries, error } = await applyWindow(
+    supabase
+      .from('water_entries')
+      .select('*, water_ingredients(*)')
+      .eq('user_id', userId)
+      .order('timestamp', { ascending: false })
+      .order('id'),
+    options,
+  );
+
+  if (error) throw new Error(`fetchWaterEntries failed: ${error.message}`);
+  if (!entries) return [];
 
   return entries.map((row) => ({
     id: row.id,
@@ -216,14 +258,22 @@ export async function updateWaterEntry(userId: string, entry: WaterEntry): Promi
 
 // ── bowel entries ─────────────────────────────────────────────
 
-export async function fetchBowelEntries(userId: string): Promise<BowelEntry[]> {
-  const { data: entries, error } = await supabase
-    .from('bowel_entries')
-    .select('*')
-    .eq('user_id', userId)
-    .order('timestamp', { ascending: false });
+export const fetchBowelEntries = (userId: string, options: EntryQueryOptions = {}): Promise<BowelEntry[]> =>
+  loadBowelEntries(userId, options).catch(() => []);
 
-  if (error || !entries) return [];
+async function loadBowelEntries(userId: string, options: EntryQueryOptions): Promise<BowelEntry[]> {
+  const { data: entries, error } = await applyWindow(
+    supabase
+      .from('bowel_entries')
+      .select('*')
+      .eq('user_id', userId)
+      .order('timestamp', { ascending: false })
+      .order('id'),
+    options,
+  );
+
+  if (error) throw new Error(`fetchBowelEntries failed: ${error.message}`);
+  if (!entries) return [];
 
   return entries.map((row) => ({
     id: row.id,
@@ -252,6 +302,45 @@ export async function insertBowelEntry(userId: string, entry: BowelEntry): Promi
     photo_storage_path: entry.photoUri ?? null,
   });
   if (error) throw new Error(`insertBowelEntry failed: ${error.message}`);
+}
+
+// ── counts and bulk reads ─────────────────────────────────────
+
+/** Total rows per entry type, via head-only count queries (no row payload). Failed counts resolve to 0. */
+export async function fetchEntryCounts(userId: string): Promise<EntryCounts> {
+  const count = async (table: 'food_entries' | 'water_entries' | 'bowel_entries') => {
+    const { count: total, error } = await supabase
+      .from(table)
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId);
+    return error ? 0 : total ?? 0;
+  };
+  const [food, water, bowel] = await Promise.all([
+    count('food_entries'),
+    count('water_entries'),
+    count('bowel_entries'),
+  ]);
+  return { food, water, bowel };
+}
+
+async function loadAllPages<T>(loadPage: (offset: number) => Promise<T[]>): Promise<T[]> {
+  const all: T[] = [];
+  for (let offset = 0; ; offset += EXPORT_PAGE_SIZE) {
+    const page = await loadPage(offset);
+    all.push(...page);
+    if (page.length < EXPORT_PAGE_SIZE) return all;
+  }
+}
+
+/** Every entry at or after `since` (everything when omitted), paged past the API row cap. Throws on failure so exports are never silently truncated. */
+export async function fetchAllEntriesSince(userId: string, since?: string): Promise<TrackingData> {
+  const page = (offset: number): EntryQueryOptions => ({ since, limit: EXPORT_PAGE_SIZE, offset });
+  const [foodEntries, waterEntries, bowelEntries] = await Promise.all([
+    loadAllPages((offset) => loadFoodEntries(userId, page(offset))),
+    loadAllPages((offset) => loadWaterEntries(userId, page(offset))),
+    loadAllPages((offset) => loadBowelEntries(userId, page(offset))),
+  ]);
+  return { foodEntries, waterEntries, bowelEntries };
 }
 
 // ── health reports ────────────────────────────────────────────

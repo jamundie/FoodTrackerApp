@@ -61,3 +61,4 @@ This directory tracks major technical decisions made during the development of t
 | [TDR-027](./decisions/027-compact-ingredient-list-with-add-ingredient-modal.md) | Compact Ingredient List with AddIngredientModal | 2026-09-06 | Accepted |
 | [TDR-028](./decisions/028-meal-photo-analysis-via-supabase-edge-function.md) | Meal Photo Analysis via Supabase Edge Function | 2026-10-05 | Accepted |
 | [TDR-029](./decisions/029-xlsx-data-export.md) | Multi-Tab XLSX Data Export via Native Share Sheet | 2026-10-05 | Accepted |
+| [TDR-030](./decisions/030-windowed-entry-loading-and-pagination.md) | Windowed Entry Loading with "Load more" Pagination | 2026-12-15 | Accepted |

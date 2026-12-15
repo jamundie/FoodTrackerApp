@@ -1,7 +1,8 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import { View, TouchableOpacity, Text } from 'react-native';
-import { TrackingProvider, useTracking } from '../TrackingContext';
+import { TrackingProvider, useTracking, PAGE_SIZE, INITIAL_LOAD_DAYS } from '../TrackingContext';
+import { fetchFoodEntries, fetchEntryCounts } from '../../lib/trackingService';
 import { FoodEntry, WaterEntry, UserProfile } from '../../types/tracking';
 
 // ── Mock AuthContext — overrides global jest.setup.ts mock for this test file ──
@@ -176,5 +177,120 @@ describe('TrackingContext — userProfile', () => {
 
     await waitFor(() => expect(getByTestId('display-name').props.children).toBe('Alice'));
     expect(getByTestId('default-preset').props.children).toBe('pint');
+  });
+
+  describe('windowed loading', () => {
+    const mockFetchFood = fetchFoodEntries as jest.Mock;
+    const mockFetchCounts = fetchEntryCounts as jest.Mock;
+
+    const food = (id: string, timestamp: string): FoodEntry => ({
+      id, mealName: id, category: 'Lunch', timestamp, ingredients: [],
+    });
+
+    const LoadMoreComponent = () => {
+      const { data, counts, hasMore, loadMore, loading } = useTracking();
+      return (
+        <View>
+          <Text testID="loading">{loading ? 'loading' : 'ready'}</Text>
+          <Text testID="loaded">{data.foodEntries.map((e) => e.id).join(',')}</Text>
+          <Text testID="count">{counts.food}</Text>
+          <Text testID="has-more">{String(hasMore.food)}</Text>
+          <TouchableOpacity onPress={() => loadMore('food')} testID="load-more">
+            <Text>more</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    };
+
+    const renderProvider = async () => {
+      const utils = render(
+        <TrackingProvider>
+          <LoadMoreComponent />
+        </TrackingProvider>
+      );
+      await waitFor(() => expect(utils.getByTestId('loading').props.children).toBe('ready'));
+      return utils;
+    };
+
+    afterEach(() => {
+      mockFetchFood.mockReset().mockResolvedValue([]);
+      mockFetchCounts.mockReset().mockResolvedValue({ food: 0, water: 0, bowel: 0 });
+    });
+
+    it('limits the initial fetch to the lookback window', async () => {
+      await renderProvider();
+
+      const [userId, options] = mockFetchFood.mock.calls[0];
+      expect(userId).toBe('test-user-id');
+      const daysBack = (Date.now() - new Date(options.since).getTime()) / 86_400_000;
+      expect(daysBack).toBeGreaterThanOrEqual(INITIAL_LOAD_DAYS);
+      expect(daysBack).toBeLessThan(INITIAL_LOAD_DAYS + 1);
+      expect(options.limit).toBeUndefined();
+    });
+
+    it('reports total counts and hasMore from the count query', async () => {
+      mockFetchFood.mockResolvedValueOnce([food('a', '2025-08-04T12:00:00.000Z')]);
+      mockFetchCounts.mockResolvedValueOnce({ food: 45, water: 0, bowel: 0 });
+      const { getByTestId } = await renderProvider();
+
+      expect(getByTestId('count').props.children).toBe(45);
+      expect(getByTestId('has-more').props.children).toBe('true');
+    });
+
+    it('appends the next page of older entries and stops when everything is loaded', async () => {
+      mockFetchFood.mockResolvedValueOnce([food('new', '2025-08-04T12:00:00.000Z')]);
+      mockFetchCounts.mockResolvedValueOnce({ food: 3, water: 0, bowel: 0 });
+      const { getByTestId } = await renderProvider();
+
+      mockFetchFood.mockResolvedValueOnce([
+        food('old1', '2025-06-01T12:00:00.000Z'),
+        food('old2', '2025-05-01T12:00:00.000Z'),
+      ]);
+      fireEvent.press(getByTestId('load-more'));
+
+      await waitFor(() => expect(getByTestId('loaded').props.children).toBe('new,old1,old2'));
+      expect(getByTestId('has-more').props.children).toBe('false');
+      const [, pageOptions] = mockFetchFood.mock.calls[1];
+      expect(pageOptions.limit).toBe(PAGE_SIZE);
+      expect(pageOptions.until).toBe(mockFetchFood.mock.calls[0][1].since);
+    });
+
+    it('does not duplicate entries returned again at the cursor boundary', async () => {
+      mockFetchFood.mockResolvedValueOnce([food('a', '2025-08-04T12:00:00.000Z')]);
+      mockFetchCounts.mockResolvedValueOnce({ food: 3, water: 0, bowel: 0 });
+      const { getByTestId } = await renderProvider();
+
+      mockFetchFood.mockResolvedValueOnce([
+        food('b', '2025-06-01T12:00:00.000Z'),
+        food('c', '2025-05-01T12:00:00.000Z'),
+      ]);
+      fireEvent.press(getByTestId('load-more'));
+      await waitFor(() => expect(getByTestId('loaded').props.children).toBe('a,b,c'));
+
+      mockFetchFood.mockResolvedValueOnce([
+        food('c', '2025-05-01T12:00:00.000Z'),
+        food('d', '2025-04-01T12:00:00.000Z'),
+      ]);
+      fireEvent.press(getByTestId('load-more'));
+      await waitFor(() => expect(getByTestId('loaded').props.children).toBe('a,b,c,d'));
+
+      const [, secondPage] = mockFetchFood.mock.calls[2];
+      expect(secondPage.until).toBe('2025-05-01T12:00:00.000Z');
+      expect(secondPage.limit).toBe(PAGE_SIZE + 1);
+    });
+
+    it('increments the total when an entry is added', async () => {
+      mockFetchCounts.mockResolvedValueOnce({ food: 10, water: 0, bowel: 0 });
+      const { getByTestId } = render(
+        <TrackingProvider>
+          <TestTrackingComponent />
+          <LoadMoreComponent />
+        </TrackingProvider>
+      );
+      await waitFor(() => expect(getByTestId('count').props.children).toBe(10));
+
+      fireEvent.press(getByTestId('add-food-entry-button'));
+      await waitFor(() => expect(getByTestId('count').props.children).toBe(11));
+    });
   });
 });

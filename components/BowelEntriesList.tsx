@@ -2,14 +2,19 @@ import React from 'react';
 import { View } from 'react-native';
 import { ThemedText } from './ThemedText';
 import { BowelEntry, BRISTOL_DESCRIPTIONS, BOWEL_URGENCY_LABELS } from '../types/tracking';
+import LoadMoreButton from './LoadMoreButton';
 import { styles } from '../styles/food.styles';
 import { bowelStyles } from '../styles/bowel.styles';
 
 export interface BowelEntriesListProps {
   bowelEntries: BowelEntry[];
+  totalCount?: number;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
 }
 
-export default function BowelEntriesList({ bowelEntries }: BowelEntriesListProps) {
+export default function BowelEntriesList({ bowelEntries, totalCount, hasMore, loadingMore, onLoadMore }: BowelEntriesListProps) {
   if (bowelEntries.length === 0) {
     return null;
   }
@@ -17,11 +22,11 @@ export default function BowelEntriesList({ bowelEntries }: BowelEntriesListProps
   return (
     <View style={styles.recentSection}>
       <ThemedText type="defaultSemiBold" style={styles.sectionTitle}>
-        Recent Bowel Entries ({bowelEntries.length})
+        Recent Bowel Entries ({totalCount ?? bowelEntries.length})
       </ThemedText>
       {bowelEntries
+        .slice()
         .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-        .slice(0, 5)
         .map((entry) => (
           <View key={entry.id} style={styles.entryCard}>
             <ThemedText type="defaultSemiBold" style={bowelStyles.entryCardType}>
@@ -50,6 +55,7 @@ export default function BowelEntriesList({ bowelEntries }: BowelEntriesListProps
             </ThemedText>
           </View>
         ))}
+      {hasMore && onLoadMore && <LoadMoreButton loading={loadingMore} onPress={onLoadMore} testID="load-more-bowel" />}
     </View>
   );
 }

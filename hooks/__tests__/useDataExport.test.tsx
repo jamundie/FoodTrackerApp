@@ -3,11 +3,13 @@ import { renderHook, act } from '@testing-library/react-native';
 import { useDataExport } from '../useDataExport';
 import { useTracking } from '../TrackingContext';
 import { shareWorkbook } from '../../utils/exportWorkbook';
+import { fetchAllEntriesSince } from '../../lib/trackingService';
 
 jest.mock('../TrackingContext');
 jest.mock('../../utils/exportWorkbook');
 
 const mockUseTracking = useTracking as jest.Mock;
+const mockFetchAll = fetchAllEntriesSince as jest.Mock;
 const mockShare = shareWorkbook as jest.Mock;
 
 const ts = (daysAgo: number) => {
@@ -20,17 +22,49 @@ describe('useDataExport', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockShare.mockResolvedValue(undefined);
-    mockUseTracking.mockReturnValue({
-      data: {
-        foodEntries: [{
-          id: 'f1', mealName: 'Toast', category: 'Breakfast', timestamp: ts(1),
-          ingredients: [], totalCalories: 200,
-        }],
-        waterEntries: [],
-        bowelEntries: [],
-      },
-      userProfile: null,
+    mockUseTracking.mockReturnValue({ userProfile: null });
+    mockFetchAll.mockResolvedValue({
+      foodEntries: [{
+        id: 'f1', mealName: 'Toast', category: 'Breakfast', timestamp: ts(1),
+        ingredients: [], totalCalories: 200,
+      }],
+      waterEntries: [],
+      bowelEntries: [],
     });
+  });
+
+  it('fetches only the chosen range (plus lookback buffer) from the server', async () => {
+    const { result } = renderHook(() => useDataExport());
+    await act(async () => {
+      await result.current.exportData('7d');
+    });
+
+    const [userId, since] = mockFetchAll.mock.calls[0];
+    expect(userId).toBe('test-user-id');
+    const daysBack = (Date.now() - new Date(since).getTime()) / 86_400_000;
+    expect(daysBack).toBeGreaterThan(8);
+    expect(daysBack).toBeLessThan(10);
+  });
+
+  it('fetches every entry for an all-time export', async () => {
+    const { result } = renderHook(() => useDataExport());
+    await act(async () => {
+      await result.current.exportData('all');
+    });
+
+    expect(mockFetchAll).toHaveBeenCalledWith('test-user-id');
+    expect(mockShare).toHaveBeenCalledTimes(1);
+  });
+
+  it('surfaces a fetch failure instead of exporting partial data', async () => {
+    mockFetchAll.mockRejectedValueOnce(new Error('fetchFoodEntries failed: timeout'));
+    const { result } = renderHook(() => useDataExport());
+    await act(async () => {
+      await result.current.exportData('30d');
+    });
+
+    expect(mockShare).not.toHaveBeenCalled();
+    expect(result.current.error).toBe('fetchFoodEntries failed: timeout');
   });
 
   it('builds the workbook for the chosen range and shares it', async () => {

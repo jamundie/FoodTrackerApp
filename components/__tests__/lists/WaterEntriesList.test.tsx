@@ -124,3 +124,22 @@ describe('WaterEntriesList', () => {
     expect(getByText('1 ingredient')).toBeTruthy();
   });
 });
+
+describe('WaterEntriesList pagination', () => {
+  const entry: WaterEntry = {
+    id: 'w1', entryName: 'Glass', timestamp: '2025-08-04T12:00:00.000Z',
+    ingredients: [], volumePresetId: 'glass', volumeMl: 250, totalVolume: 250,
+  };
+
+  test('shows Load more only when more entries exist and calls onLoadMore', () => {
+    const onLoadMore = jest.fn();
+    const { getByTestId, queryByTestId, rerender } = render(
+      <WaterEntriesList waterEntries={[entry]} hasMore onLoadMore={onLoadMore} />
+    );
+    fireEvent.press(getByTestId('load-more-water'));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+
+    rerender(<WaterEntriesList waterEntries={[entry]} hasMore={false} onLoadMore={onLoadMore} />);
+    expect(queryByTestId('load-more-water')).toBeNull();
+  });
+});

@@ -56,6 +56,14 @@ export const getPeriodDateRange = (days: number, referenceDate: Date = new Date(
   return { periodStart: toDateOnly(start), periodEnd: toDateOnly(end) };
 };
 
+/** Local midnight `days` days before the reference date — the lower bound of the initial data load. */
+export const getLookbackStart = (days: number, referenceDate: Date = new Date()): Date => {
+  const start = new Date(referenceDate);
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - days);
+  return start;
+};
+
 export type ExportRangeKey = '7d' | '30d' | 'all';
 
 export type ExportRange = {

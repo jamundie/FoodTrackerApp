@@ -20,7 +20,7 @@ This is a React Native food tracking app built with Expo Router, TypeScript, and
 
 ### State Management Strategy
 - **Auth state**: Use `useAuth()` from `hooks/AuthContext.tsx`
-- **Global tracking state**: Use `TrackingContext` in `hooks/TrackingContext.tsx`. Current context shape: `data` (food/water entries), `userProfile` (display name, age, weight, height, daily water goal, default volume preset), `loading`, `addFoodEntry`, `addWaterEntry`, `updateUserProfile`. All action functions are `async`.
+- **Global tracking state**: Use `TrackingContext` in `hooks/TrackingContext.tsx`. Current context shape: `data` (food/water/bowel entries — the loaded window only, last 30 days plus pages loaded on demand), `counts` (total entries per type), `hasMore`, `loadingMore`, `loadMore(type)`, `userProfile` (display name, age, weight, height, daily water goal, default volume preset), `loading`, `addFoodEntry`, `addWaterEntry`, `addBowelEntry`, `updateUserProfile`, delete/update actions. All action functions are `async`.
 - **Local state**: Use React's `useState` for component-specific UI state
 - **Form state**: Use custom hooks like `useFoodEntryForm` / `useWaterEntryForm` for complex form logic. Form hooks may read from `userProfile` to seed default values (e.g. `defaultVolumePresetId`).
 - Never introduce Redux or other state libraries - stick to React Context pattern
@@ -30,6 +30,10 @@ This is a React Native food tracking app built with Expo Router, TypeScript, and
 - All Supabase DB, storage, and Edge Function calls go through `lib/trackingService.ts` — never call `supabase.from()`, `supabase.storage`, or `supabase.functions.invoke()` directly from components or hooks
 - Supabase client singleton is in `lib/supabase.ts` — import from there, never instantiate inline
 - `TrackingContext` uses `user?.id` (not the whole `user` object) as `useEffect` dependency to prevent re-running when the auth provider returns a new object reference on re-render
+
+### Windowed Data Loading
+- Never fetch an unbounded entry history. Initial load is the last `INITIAL_LOAD_DAYS` (30); older entries come from `loadMore(type)` (`PAGE_SIZE` 20, timestamp cursor, dedupe by id). Show totals from `counts`, not `data.*.length`, and render `LoadMoreButton` while `hasMore[type]` is true
+- Anything needing data beyond the window (e.g. export) fetches it on demand via `trackingService` (`fetchAllEntriesSince`) instead of reading `useTracking().data`
 
 ### Standalone Data Hooks (outside TrackingContext)
 - Not every feature belongs in `TrackingContext`'s boot-time `Promise.all` load. Opt-in/infrequently-visited data (e.g. `hooks/useHealthReports.ts`) should be its own hook with its own `useState`/`useEffect`, fetching only when mounted — this keeps `TrackingContext`'s shape stable and avoids growing every app-start load for features most sessions won't touch

@@ -12,7 +12,7 @@ import { styles } from '../../styles/food.styles';
 import { bowelStyles } from '../../styles/bowel.styles';
 
 export default function BowelScreen() {
-  const { data } = useTracking();
+  const { data, counts, hasMore, loadingMore, loadMore } = useTracking();
   const {
     form,
     photoUri,
@@ -63,7 +63,13 @@ export default function BowelScreen() {
           <Text style={bowelStyles.submitButtonText}>Log Entry</Text>
         </TouchableOpacity>
 
-        <BowelEntriesList bowelEntries={data.bowelEntries} />
+        <BowelEntriesList
+          bowelEntries={data.bowelEntries}
+          totalCount={counts.bowel}
+          hasMore={hasMore.bowel}
+          loadingMore={loadingMore.bowel}
+          onLoadMore={() => loadMore('bowel')}
+        />
       </ThemedView>
 
       <DatePickerModal
