@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, within } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import FoodEntriesList from '../../FoodEntriesList';
 import { FoodEntry } from '../../../types/tracking';
@@ -112,6 +112,16 @@ describe('FoodEntriesList', () => {
     );
     fireEvent.press(getByTestId('edit-food-entry-1'));
     expect(onEdit).toHaveBeenCalledWith(mockFoodEntries[0]);
+  });
+
+  test('places edit and delete buttons in the same header row as the meal name', () => {
+    const { getByTestId } = render(
+      <FoodEntriesList foodEntries={[mockFoodEntries[0]]} onEditEntry={jest.fn()} onDeleteEntry={jest.fn()} />
+    );
+    const header = within(getByTestId('food-entry-header-1'));
+    expect(header.getByText('Chicken Salad')).toBeTruthy();
+    expect(header.getByTestId('edit-food-entry-1')).toBeTruthy();
+    expect(header.getByTestId('delete-food-entry-1')).toBeTruthy();
   });
 
   test('renders delete button and shows confirmation alert', () => {

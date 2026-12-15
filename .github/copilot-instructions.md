@@ -214,7 +214,7 @@ This is the repo's first Edge Function + cross-runtime shared module pair. Follo
 - The parent screen passes `key={entry.id}` on the modal so the hook remounts with fresh state each time a different entry is selected for editing.
 - `onSuccess` is wired to `onClose` so the modal closes automatically on a successful save.
 - Storage-path `photoUri` values (non-`file://`) are dropped when seeding the edit form — only local `file://` URIs are displayable.
-- `FoodEntriesList` / `WaterEntriesList` render Edit/Delete buttons only when the optional `onEditEntry` / `onDeleteEntry` props are provided. Delete confirmation is handled inside the list component via `Alert.alert`.
+- `FoodEntriesList` / `WaterEntriesList` render compact Edit/Delete icon buttons (`entryIconButton`, Ionicons `pencil`/`trash`) in a header row beside the entry title (`entryCardHeader`), not on a separate row below, only when the optional `onEditEntry` / `onDeleteEntry` props are provided. Delete confirmation is handled inside the list component via `Alert.alert`.
 - The entry list no longer caps at 3 — all entries are shown in reverse-chronological order.
 
 

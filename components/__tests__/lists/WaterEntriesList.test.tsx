@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, within } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import WaterEntriesList from '../../WaterEntriesList';
 import { WaterEntry } from '../../../types/tracking';
@@ -101,6 +101,16 @@ describe('WaterEntriesList', () => {
     );
     fireEvent.press(getByTestId('edit-water-entry-1'));
     expect(onEdit).toHaveBeenCalledWith(mockWaterEntries[0]);
+  });
+
+  it('places edit and delete buttons in the same header row as the entry name', () => {
+    const { getByTestId } = render(
+      <WaterEntriesList waterEntries={[mockWaterEntries[0]]} onEditEntry={jest.fn()} onDeleteEntry={jest.fn()} />
+    );
+    const header = within(getByTestId('water-entry-header-1'));
+    expect(header.getByText('Morning hydration')).toBeTruthy();
+    expect(header.getByTestId('edit-water-entry-1')).toBeTruthy();
+    expect(header.getByTestId('delete-water-entry-1')).toBeTruthy();
   });
 
   it('renders delete button and shows confirmation alert', () => {

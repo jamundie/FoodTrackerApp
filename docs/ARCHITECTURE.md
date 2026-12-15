@@ -118,11 +118,11 @@ components/
 ├── AddIngredientModal.tsx # Shared single-ingredient add/edit modal — `mode="food"` wires FoodSearchInput + BarcodeScannerModal, `mode="water"` is plain fields
 ├── CategoryModal.tsx     # Category selection modal
 ├── TimePickerModal.tsx   # 15-minute slot picker; scrolls to the nearest past slot each time it opens
-├── FoodEntriesList.tsx   # Rendered list of past food entries
+├── FoodEntriesList.tsx   # Rendered list of past food entries (edit/delete icons share the title row)
 ├── WaterInfoForm.tsx     # Water entry metadata form (name, volume preset, date/time)
 ├── WaterVolumeSelector.tsx  # Modal dropdown for selecting drink-size preset
 ├── WaterIngredientsForm.tsx # Compact ingredient row list (water, inside a Collapsible) — same AddIngredientModal in `mode="water"`
-├── WaterEntriesList.tsx  # Rendered list of past water entries
+├── WaterEntriesList.tsx  # Rendered list of past water entries (edit/delete icons share the title row)
 ├── BowelEntryForm.tsx    # Bristol type, optional volume, urgency, pain, blood toggle, notes
 ├── BowelEntriesList.tsx  # Rendered list of past bowel entries
 ├── ProfileForm.tsx       # User profile form (name, age, weight, height, goals, default glass)

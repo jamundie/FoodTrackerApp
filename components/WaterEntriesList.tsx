@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, TouchableOpacity, Alert } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { ThemedText } from './ThemedText';
 import { WaterEntry, VOLUME_PRESETS } from '../types/tracking';
 import LoadMoreButton from './LoadMoreButton';
@@ -44,7 +45,33 @@ export default function WaterEntriesList({ waterEntries, onEditEntry, onDeleteEn
           const presetLabel = preset ? preset.label : entry.volumePresetId;
           return (
             <View key={entry.id} style={styles.entryCard}>
-              <ThemedText type="defaultSemiBold">{entry.entryName}</ThemedText>
+              <View style={styles.entryCardHeader} testID={`water-entry-header-${entry.id}`}>
+                <ThemedText type="defaultSemiBold" style={styles.entryCardTitle}>{entry.entryName}</ThemedText>
+                {(onEditEntry || onDeleteEntry) && (
+                  <View style={styles.entryCardActions}>
+                    {onEditEntry && (
+                      <TouchableOpacity
+                        style={[styles.entryIconButton, styles.editButton]}
+                        onPress={() => onEditEntry(entry)}
+                        accessibilityLabel={`Edit ${entry.entryName}`}
+                        testID={`edit-water-entry-${entry.id}`}
+                      >
+                        <Ionicons name="pencil" size={16} color="#007AFF" />
+                      </TouchableOpacity>
+                    )}
+                    {onDeleteEntry && (
+                      <TouchableOpacity
+                        style={[styles.entryIconButton, styles.deleteButton]}
+                        onPress={() => handleDelete(entry)}
+                        accessibilityLabel={`Delete ${entry.entryName}`}
+                        testID={`delete-water-entry-${entry.id}`}
+                      >
+                        <Ionicons name="trash" size={16} color="#ff4444" />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
+              </View>
               <ThemedText type="default" style={styles.hint}>
                 {presetLabel} • {entry.totalVolume ?? entry.volumeMl} ml
               </ThemedText>
@@ -56,28 +83,6 @@ export default function WaterEntriesList({ waterEntries, onEditEntry, onDeleteEn
               <ThemedText type="default" style={styles.hint}>
                 {new Date(entry.timestamp).toLocaleString()}
               </ThemedText>
-              {(onEditEntry || onDeleteEntry) && (
-                <View style={styles.entryActions}>
-                  {onEditEntry && (
-                    <TouchableOpacity
-                      style={[styles.entryActionButton, styles.editButton]}
-                      onPress={() => onEditEntry(entry)}
-                      testID={`edit-water-entry-${entry.id}`}
-                    >
-                      <ThemedText style={styles.editButtonText}>Edit</ThemedText>
-                    </TouchableOpacity>
-                  )}
-                  {onDeleteEntry && (
-                    <TouchableOpacity
-                      style={[styles.entryActionButton, styles.deleteButton]}
-                      onPress={() => handleDelete(entry)}
-                      testID={`delete-water-entry-${entry.id}`}
-                    >
-                      <ThemedText style={styles.deleteButtonText}>Delete</ThemedText>
-                    </TouchableOpacity>
-                  )}
-                </View>
-              )}
             </View>
           );
         })
