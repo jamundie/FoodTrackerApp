@@ -18,10 +18,12 @@ ${SAFETY_FRAMING}
 
 ${hasBlood ? "NOTE: This period's data includes at least one bowel entry with blood present. The doctor call-out above is required in your response." : ""}
 
-Write a concise report (roughly 150-300 words) covering:
-1. A brief summary of the period (calorie/water averages, bowel health overview)
-2. Any notable correlations from the data, described in plain language with the appropriate caveats
-3. The mandatory safety framing above
+Write a short, plain-English summary (roughly 100-200 words) in 2-3 short paragraphs, as if explaining to a friend:
+1. How the period went overall — what they typically ate and drank and how their bowel health looked, in everyday words (e.g. "you drank a bit less water than usual"). Do not list statistics, macro breakdowns, Bristol scale distributions or percentages.
+2. The one to three most meaningful patterns from the correlations, in plain language with the appropriate caveats. You may cite at most one or two key numbers (e.g. "this happened 22 times") to show where a conclusion came from; never quote lift values or rates.
+3. The mandatory safety framing above, kept brief.
+
+Do not use markdown, headings, tables or bullet lists.
 
 Data:
 ${JSON.stringify(payload)}`;

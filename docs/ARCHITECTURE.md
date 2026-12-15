@@ -126,7 +126,7 @@ components/
 ├── BowelEntriesList.tsx  # Rendered list of past bowel entries
 ├── ProfileForm.tsx       # User profile form (name, age, weight, height, goals, default glass)
 ├── HealthReportGenerator.tsx # Period picker (7/30/90d) + generate button/loading, Stats tab
-├── HealthReportsList.tsx      # Past health reports newest-first, AI text + correlations, Stats tab
+├── HealthReportsList.tsx      # Past health reports newest-first as collapsible cards (newest open), plain-English AI summary + top 3 evidence lines, Stats tab
 ├── DataExportCard.tsx         # Range picker (7d/30d/all) + Export to Excel button, Stats tab
 ├── Themed*/              # Design system components
 └── __tests__/            # Component tests
@@ -349,7 +349,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 | User profile | Complete | Display name, age, weight, height, water goal, glass size, nutrition goals — Supabase-persisted |
 | Auth | Complete | Email/password, session in device keychain |
 | Bowel movement tracking | Complete | Bristol scale 1–7 (optional on false alarm), false alarm flag, urgency, pain level 0–10, blood flag, notes — Supabase-persisted via `bowel_entries` |
-| Health reports (Edge Function + client + UI) | Complete | `supabase/functions/generate-health-report` computes deterministic stats/correlations via `lib/insightsEngine.ts`, sends only that compact payload to Gemini, and persists to `health_reports`. UI lives in a "Health Reports" section on the Stats tab (`app/(tabs)/stats.tsx`): `HealthReportGenerator` (7/30/90-day period picker + generate button, loading state) and `HealthReportsList` (past reports newest-first, AI text + correlation summaries, insufficient-data messaging when a report has no surfaced correlations) |
+| Health reports (Edge Function + client + UI) | Complete | `supabase/functions/generate-health-report` computes deterministic stats/correlations via `lib/insightsEngine.ts`, sends only that compact payload to Gemini, and persists to `health_reports`. UI lives in a "Health Reports" section on the Stats tab (`app/(tabs)/stats.tsx`): `HealthReportGenerator` (7/30/90-day period picker + generate button, loading state) and `HealthReportsList` (past reports newest-first as collapsible cards, only the newest expanded by default; plain-English AI summary plus up to 3 strongest evidence lines, insufficient-data messaging when a report has no surfaced correlations) |
 
 | Home dashboard | Mostly real | `DailySummaryCard` + summary cards + 7-day chart use real data; 2500 kcal reference line in `ProgressChart` is still hardcoded |
 

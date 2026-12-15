@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { render, fireEvent } from '@testing-library/react-native';
 import HealthReportsList from '../../HealthReportsList';
 import { HealthReport } from '../../../types/tracking';
 
@@ -44,11 +44,44 @@ describe('HealthReportsList', () => {
     expect(getByText(baseReport.aiReportText)).toBeTruthy();
   });
 
-  it('renders a formatted correlation line from a well-formed correlation', () => {
-    const { getByText } = render(<HealthReportsList reports={[baseReport]} />);
+  it('expands only the newest report by default', () => {
+    const older: HealthReport = { ...baseReport, id: 'report-old', aiReportText: 'Older narrative.' };
+    const { getByText, queryByText } = render(<HealthReportsList reports={[baseReport, older]} />);
+    expect(getByText(baseReport.aiReportText)).toBeTruthy();
+    expect(queryByText('Older narrative.')).toBeNull();
+  });
+
+  it('toggles a report open and closed when its header is pressed', () => {
+    const older: HealthReport = { ...baseReport, id: 'report-old', aiReportText: 'Older narrative.' };
+    const { getByTestId, getByText, queryByText } = render(<HealthReportsList reports={[baseReport, older]} />);
+
+    fireEvent.press(getByTestId('report-toggle-report-old'));
+    expect(getByText('Older narrative.')).toBeTruthy();
+
+    fireEvent.press(getByTestId('report-toggle-report-old'));
+    expect(queryByText('Older narrative.')).toBeNull();
+  });
+
+  it('renders a human-readable evidence line without lift multipliers', () => {
+    const { getByText, queryByText } = render(<HealthReportsList reports={[baseReport]} />);
     expect(
-      getByText(/Loose stools was 2\.6x more likely within 24h of dairy — based on 22 occurrences\./)
+      getByText(/Loose stools showed up more often within 24h of dairy \(logged 22 times\)\./)
     ).toBeTruthy();
+    expect(queryByText(/2\.6x/)).toBeNull();
+  });
+
+  it('limits evidence to the three strongest correlations', () => {
+    const many: HealthReport = {
+      ...baseReport,
+      correlations: ['a', 'b', 'c', 'd'].map((tag, i) => ({
+        ...baseReport.correlations[0],
+        tag,
+        lift: i + 1,
+      })),
+    };
+    const { queryByText } = render(<HealthReportsList reports={[many]} />);
+    expect(queryByText(/of d \(/)).toBeTruthy();
+    expect(queryByText(/of a \(/)).toBeNull();
   });
 
   it('renders the insufficient-data message when correlations is empty', () => {
@@ -81,13 +114,13 @@ describe('HealthReportsList', () => {
     expect(getByText('2026-07-01 – 2026-07-30')).toBeTruthy();
   });
 
-  it('uses singular "occurrence" when exposedCount is 1', () => {
+  it('uses singular "time" when exposedCount is 1', () => {
     const singleOccurrence: HealthReport = {
       ...baseReport,
       id: 'report-4',
       correlations: [{ ...baseReport.correlations[0], exposedCount: 1 }],
     };
     const { getByText } = render(<HealthReportsList reports={[singleOccurrence]} />);
-    expect(getByText(/based on 1 occurrence\./)).toBeTruthy();
+    expect(getByText(/logged 1 time\)/)).toBeTruthy();
   });
 });
