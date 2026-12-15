@@ -241,6 +241,15 @@ export const statsStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#eee',
   },
+  reportCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  reportCardHeaderText: {
+    flex: 1,
+  },
   reportCardPeriod: {
     fontSize: 14,
     color: '#11181C',
