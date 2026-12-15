@@ -117,6 +117,7 @@ components/
 ├── IngredientForm.tsx    # Compact ingredient row list (food) — edit/delete icons, "+ Add Ingredient" opens AddIngredientModal
 ├── AddIngredientModal.tsx # Shared single-ingredient add/edit modal — `mode="food"` wires FoodSearchInput + BarcodeScannerModal, `mode="water"` is plain fields
 ├── CategoryModal.tsx     # Category selection modal
+├── TimePickerModal.tsx   # 15-minute slot picker; scrolls to the nearest past slot each time it opens
 ├── FoodEntriesList.tsx   # Rendered list of past food entries
 ├── WaterInfoForm.tsx     # Water entry metadata form (name, volume preset, date/time)
 ├── WaterVolumeSelector.tsx  # Modal dropdown for selecting drink-size preset
@@ -144,6 +145,10 @@ components/
 - Managed by `hooks/AuthContext.tsx`
 - Exposes: `user`, `session`, `loading`, `signIn`, `signUp`, `signOut`
 - Session persisted to device keychain via `expo-secure-store`
+
+#### Default Date/Time (`useDefaultDateTime`)
+- `hooks/useDefaultDateTime.ts` keeps an untouched date/time default current for the new-entry forms (`useFoodEntryForm`, `useWaterEntryForm`, `useBowelEntryForm`; disabled when editing). It re-applies "now" rounded down to the previous 15-minute slot (`getCurrentTimeSlot` in `utils/dateUtils.ts`, never a future time) on tab focus and when the app returns to the foreground, via `hooks/useRefreshOnFocus.ts` (`useFocusEffect` + `AppState`)
+- Picking a date or time marks the default as touched so it is no longer overwritten; a successful submit resets that flag
 
 #### Global Tracking State (TrackingContext)
 - Managed by `hooks/TrackingContext.tsx`
@@ -301,7 +306,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 
 ### Testing Strategy
 - **Framework**: Jest + `@testing-library/react-native`
-- **Global mocks**: `jest.setup.ts` mocks `lib/supabase`, `lib/trackingService`, `hooks/AuthContext`, and `expo-secure-store` so all tests run without network or native modules
+- **Global mocks**: `jest.setup.ts` mocks `lib/supabase`, `lib/trackingService`, `hooks/AuthContext`, `hooks/useRefreshOnFocus` (needs a navigation container) and `expo-secure-store` so all tests run without network or native modules
 - **Async pattern**: Tests that render `TrackingProvider` must wait for the initial `load()` to settle (`await waitFor(() => loading === 'ready')`) before asserting on context-driven state, to avoid race conditions with optimistic updates
 - **Test organization**: `components/__tests__/forms/`, `lists/`, `modals/`, `screens/`
 

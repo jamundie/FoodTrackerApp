@@ -262,6 +262,9 @@ npm run ios            # iOS build
 - Use `utils/dateUtils.ts` for consistent timestamp creation
 - Always work with ISO strings for persistence
 - Local Date objects only for UI components
+- Default "now" for a new entry's time comes from `getCurrentTimeSlot()` (rounds down to the previous 15-minute slot, never the future). New-entry form hooks wrap it in `useDefaultDateTime` so the untouched default refreshes on tab focus / app foreground; call `markTouched()` in date/time select handlers and `reset()` in `resetForm`
+- `TimePickerModal` scrolls to the current slot via `onLayout` on that row; keep this when changing its row layout
+- Screens/hooks that need focus-based refresh use `hooks/useRefreshOnFocus` (globally mocked in `jest.setup.ts`; `jest.unmock` it to test it directly)
 
 ### Food Entry Processing
 - Use `utils/foodHelpers.ts` for calorie calculations
@@ -319,7 +322,7 @@ npm run ios            # iOS build
 2. **ID generation**: Use consistent UUID patterns for new entities
 3. **Unit handling**: Support g/ml/piece units consistently
 4. **Calorie calculations**: Handle missing nutritional data gracefully
-5. **Date/time precision**: Use 15-minute intervals for time selections
+5. **Date/time precision**: Use 15-minute intervals for time selections; default to the previous slot, never a future one
 
 ## Graphify — Orient Before Reading Docs
 

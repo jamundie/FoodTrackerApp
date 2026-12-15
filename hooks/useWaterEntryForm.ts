@@ -5,7 +5,8 @@ import { Ingredient, IngredientFormData } from '../types/ingredient';
 import { VolumePreset, VolumePresetId, VOLUME_PRESETS, WaterEntry } from '../types/tracking';
 import { WaterInfoData } from '../components/WaterInfoForm';
 import { processWaterIngredients, createWaterEntry } from '../utils/waterHelpers';
-import { createTimestamp } from '../utils/dateUtils';
+import { createTimestamp, getCurrentTimeSlot } from '../utils/dateUtils';
+import { useDefaultDateTime } from './useDefaultDateTime';
 
 function ingredientToFormData(ing: Ingredient): IngredientFormData {
   return {
@@ -41,8 +42,15 @@ export const useWaterEntryForm = (initialEntry?: WaterEntry, onSuccess?: () => v
     initialEntry ? entryToWaterInfo(initialEntry) : {
       entryName: '',
       selectedDate: new Date(),
-      selectedTime: { hours: new Date().getHours(), minutes: 0 },
+      selectedTime: getCurrentTimeSlot(),
     }
+  );
+
+  const { markTouched, reset: resetDefaultDateTime } = useDefaultDateTime(
+    !isEditing,
+    useCallback((selectedDate, selectedTime) => {
+      setWaterInfo(prev => ({ ...prev, selectedDate, selectedTime }));
+    }, []),
   );
 
   const [volumePresetId, setVolumePresetId] = useState<VolumePresetId>(
@@ -82,14 +90,16 @@ export const useWaterEntryForm = (initialEntry?: WaterEntry, onSuccess?: () => v
   }, []);
 
   const handleDateSelect = useCallback((date: Date) => {
+    markTouched();
     setWaterInfo(prev => ({ ...prev, selectedDate: date }));
     setShowDatePicker(false);
-  }, []);
+  }, [markTouched]);
 
   const handleTimeSelect = useCallback((hours: number, minutes: number) => {
+    markTouched();
     setWaterInfo(prev => ({ ...prev, selectedTime: { hours, minutes } }));
     setShowTimePicker(false);
-  }, []);
+  }, [markTouched]);
 
   const handleEntryNameUpdate = useCallback((name: string) => {
     setWaterInfo(prev => ({ ...prev, entryName: name }));
@@ -107,11 +117,12 @@ export const useWaterEntryForm = (initialEntry?: WaterEntry, onSuccess?: () => v
     setWaterInfo({
       entryName: '',
       selectedDate: new Date(),
-      selectedTime: { hours: new Date().getHours(), minutes: 0 },
+      selectedTime: getCurrentTimeSlot(),
     });
+    resetDefaultDateTime();
     setVolumePresetId(defaultPresetId);
     setIngredients([]);
-  }, [defaultPresetId]);
+  }, [defaultPresetId, resetDefaultDateTime]);
 
   const handleSubmit = useCallback(async () => {
     if (submitting) return;

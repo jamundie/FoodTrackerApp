@@ -2,7 +2,8 @@ import { useState, useCallback } from 'react';
 import { Alert } from 'react-native';
 import { useTracking } from './TrackingContext';
 import { BowelEntry, BristolType, BowelUrgency } from '../types/tracking';
-import { generateId, createTimestamp } from '../utils/dateUtils';
+import { generateId, createTimestamp, getCurrentTimeSlot } from '../utils/dateUtils';
+import { useDefaultDateTime } from './useDefaultDateTime';
 
 export type BowelFormState = {
   selectedDate: Date;
@@ -17,7 +18,7 @@ export type BowelFormState = {
 
 const defaultFormState = (): BowelFormState => ({
   selectedDate: new Date(),
-  selectedTime: { hours: new Date().getHours(), minutes: 0 },
+  selectedTime: getCurrentTimeSlot(),
   falseAlarm: false,
   bristolType: 4,
   urgency: 'none',
@@ -29,6 +30,12 @@ const defaultFormState = (): BowelFormState => ({
 export const useBowelEntryForm = () => {
   const { addBowelEntry } = useTracking();
   const [form, setForm] = useState<BowelFormState>(defaultFormState());
+  const { markTouched, reset: resetDefaultDateTime } = useDefaultDateTime(
+    true,
+    useCallback((selectedDate, selectedTime) => {
+      setForm((prev) => ({ ...prev, selectedDate, selectedTime }));
+    }, []),
+  );
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [photoUri, setPhotoUri] = useState<string | undefined>(undefined);
@@ -43,14 +50,16 @@ export const useBowelEntryForm = () => {
   }, []);
 
   const handleDateSelect = useCallback((date: Date) => {
+    markTouched();
     setForm((prev) => ({ ...prev, selectedDate: date }));
     setShowDatePicker(false);
-  }, []);
+  }, [markTouched]);
 
   const handleTimeSelect = useCallback((hours: number, minutes: number) => {
+    markTouched();
     setForm((prev) => ({ ...prev, selectedTime: { hours, minutes } }));
     setShowTimePicker(false);
-  }, []);
+  }, [markTouched]);
 
   const toggleFalseAlarm = useCallback(() => {
     setForm((prev) => ({
@@ -83,8 +92,9 @@ export const useBowelEntryForm = () => {
 
   const resetForm = useCallback(() => {
     setForm(defaultFormState());
+    resetDefaultDateTime();
     setPhotoUri(undefined);
-  }, []);
+  }, [resetDefaultDateTime]);
 
   const handleSubmit = useCallback(async () => {
     if (submitting) return;
