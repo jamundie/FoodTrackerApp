@@ -44,7 +44,7 @@ docs/         # ARCHITECTURE.md, TECHNICAL_DECISIONS.md, TDRs
 
 ## Graphify — Orient Before Reading Docs
 
-This repo has a pre-built, committed knowledge graph at `.graphify/` (`graph.json`, `GRAPH_REPORT.md`). A `.husky/post-commit` hook keeps it structurally current automatically — do not rebuild it manually unless `graphify` reports it stale.
+This repo has a pre-built, committed knowledge graph at `.graphify/` (`graph.json`, `GRAPH_REPORT.md`). It is refreshed manually, periodically — there is no commit hook. Refresh with `npx graphifyy@latest update . --scope all --no-description`, then commit the changed `.graphify/` files as their own `chore: refresh graphify graph` commit. Do not refresh it as part of feature commits.
 
 **Before reading `docs/ARCHITECTURE.md`, `docs/TECHNICAL_DECISIONS.md`, or grepping across the codebase for context on existing code**, query the graph first — it's cheaper and more targeted:
 
@@ -55,11 +55,9 @@ npx graphifyy@latest minimal-context <file> --graph .graphify/graph.json # compa
 npx graphifyy@latest path <source> <target> --graph .graphify/graph.json # how two nodes connect
 ```
 
-Fall back to reading full docs/source only when the graph doesn't answer the question (e.g. it lacks semantic/conceptual detail, or `check-update` reports it stale relative to `HEAD`).
+Fall back to reading full docs/source only when the graph doesn't answer the question (e.g. it lacks semantic/conceptual detail, or `check-update` shows it is stale; it may lag behind recent commits).
 
-**If a task introduces a new pattern or concept** (new hook category, new architectural pattern, new domain type) that the graph should know about semantically — not just structurally — update `.graphify/.graphify_semantic.json` per `.opencode/skills/graphify/SKILL.md`'s incremental workflow, then re-run `extract --semantic`, before closing the task. The post-commit hook only handles structural (AST-derived) freshness; semantic authoring is a judgment call the hook can't make.
-
-**Expected one-commit lag — do not "fix" it with a standalone commit.** After every commit, the hook restages `.graphify/graph.json`/`GRAPH_REPORT.md`/`scope.json` with `head` set to the commit that just landed — but that restaged file describes a commit that's already sealed, so `check-update`/`scope.json` will always show the graph one commit behind `HEAD` until something else is committed. This is expected and self-resolving: the staged delta rides along with whatever the next real commit is. Committing it on its own just advances `HEAD` again and reproduces the same one-commit lag immediately — it cannot converge that way, so don't try.
+**If a task introduces a new pattern or concept** (new hook category, new architectural pattern, new domain type) that the graph should know about semantically — not just structurally — update `.graphify/.graphify_semantic.json` per `.opencode/skills/graphify/SKILL.md`'s incremental workflow, then re-run `extract --semantic`, before closing the task. `update` only refreshes structural (AST-derived) data; semantic authoring is a separate judgment call.
 
 ## Documentation Protocol
 

@@ -323,7 +323,7 @@ npm run ios            # iOS build
 
 ## Graphify — Orient Before Reading Docs
 
-This repo has a pre-built, committed knowledge graph at `.graphify/` (`graph.json`, `GRAPH_REPORT.md`). A `.husky/post-commit` hook keeps it structurally current automatically.
+This repo has a pre-built, committed knowledge graph at `.graphify/` (`graph.json`, `GRAPH_REPORT.md`). It is refreshed manually and periodically (no commit hook), so it may lag recent commits. See `AGENTS.md`'s Graphify section for the refresh command.
 
 **Before reading `docs/ARCHITECTURE.md`, `docs/TECHNICAL_DECISIONS.md`, or grepping across the codebase for context on existing code**, query the graph first:
 
