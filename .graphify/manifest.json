@@ -44,16 +44,16 @@
     "hash": "7176fa5426fc15dc8c267e50b6280ed3"
   },
   "app/(tabs)/bowel.tsx": {
-    "mtime": 1777061867594.66,
-    "hash": "c73d1f0c6196abb7c862d994db2329ea"
+    "mtime": 1797326720858.4006,
+    "hash": "b4154724ea79913c8090cd0d3702e8fc"
   },
   "app/(tabs)/food.tsx": {
-    "mtime": 1780241643353.8542,
-    "hash": "acc7a274930a126b31b08c698ab4bc76"
+    "mtime": 1797326720858.7073,
+    "hash": "741e38705266c19f656f744a1d0599eb"
   },
   "app/(tabs)/index.tsx": {
-    "mtime": 1780234145132.4102,
-    "hash": "20068b5f8d64be70ebd098e418129300"
+    "mtime": 1797326720858.8708,
+    "hash": "cd0cc067629e06c1b4e2d3a658ac289a"
   },
   "app/(tabs)/profile.tsx": {
     "mtime": 1774715577203.9285,
@@ -64,8 +64,8 @@
     "hash": "98bc4807d653606dedd23b08dced7ba0"
   },
   "app/(tabs)/water.tsx": {
-    "mtime": 1780240172604.3257,
-    "hash": "8b70a2bfa9c44021fdce000b781ed710"
+    "mtime": 1797326720859.0737,
+    "hash": "386527663eeb58ee1738a29007cb2c00"
   },
   "app/+html.tsx": {
     "mtime": 1751643241106.9565,
@@ -84,8 +84,8 @@
     "hash": "8fc7a520543679a79421ba4e2dbcfe90"
   },
   "components/BowelEntriesList.tsx": {
-    "mtime": 1777060183844.5137,
-    "hash": "480385d09cb407134ff875f5d7621025"
+    "mtime": 1797326720859.3054,
+    "hash": "7c7c25931cba0a25b693d447755d33fc"
   },
   "components/BowelEntryForm.tsx": {
     "mtime": 1777062565593.851,
@@ -104,8 +104,8 @@
     "hash": "6343ca33245b6447b12b435fe50baddd"
   },
   "components/FoodEntriesList.tsx": {
-    "mtime": 1780240430571.17,
-    "hash": "b0c6c97b7b2d3576b0cb70325c9c5ab5"
+    "mtime": 1797326720859.499,
+    "hash": "af2868a73a6ea64dd7d9e540f1db42a5"
   },
   "components/IngredientForm.tsx": {
     "mtime": 1791209004265.0964,
@@ -148,8 +148,8 @@
     "hash": "ef046c5702ef16d2e80898d9f33b399d"
   },
   "components/WaterEntriesList.tsx": {
-    "mtime": 1780240436654.1353,
-    "hash": "2154c5d61480521a03ccd3ab64ee5548"
+    "mtime": 1797326720860.1174,
+    "hash": "68924070d62c387ee13c24b6010ae856"
   },
   "components/WaterInfoForm.tsx": {
     "mtime": 1773412602452.202,
@@ -196,16 +196,16 @@
     "hash": "8a7d7952f78a8aaa574ab1cdba8ac467"
   },
   "components/__tests__/lists/FoodEntriesList.test.tsx": {
-    "mtime": 1780240454393.556,
-    "hash": "3d78c0deca4889560c9a501902114acf"
+    "mtime": 1797326720860.4897,
+    "hash": "1d52579e0e9df8114dd10b21a5c0d3de"
   },
   "components/__tests__/lists/RecentActivities.test.tsx": {
     "mtime": 1777059732284.7483,
     "hash": "6e3d378e28fcd3232d44ef4ae990742d"
   },
   "components/__tests__/lists/WaterEntriesList.test.tsx": {
-    "mtime": 1780240466986.8154,
-    "hash": "507f50e3f39cdb65792ac49f648672cd"
+    "mtime": 1797326720860.8452,
+    "hash": "7e4150dccfcac14923fb281d87a1fa79"
   },
   "components/__tests__/modals/CategoryModal.test.tsx": {
     "mtime": 1761318478888.4497,
@@ -240,12 +240,12 @@
     "hash": "fae110c4e866724c4788d370928419e3"
   },
   "hooks/TrackingContext.tsx": {
-    "mtime": 1780239850340.4165,
-    "hash": "adf3c8ef23722b451bf115b6408a3989"
+    "mtime": 1797326720862.1648,
+    "hash": "9c7ae4619a7ce51e41d9fdf934fa1d1d"
   },
   "hooks/__tests__/TrackingContext.test.tsx": {
-    "mtime": 1774716132237.0479,
-    "hash": "ef4ab125ec37c5a7117d30a2df4970a4"
+    "mtime": 1797326720862.396,
+    "hash": "e0b020c3f3ef70ce90ecb4908051e3d3"
   },
   "hooks/__tests__/useWaterEntryForm.test.tsx": {
     "mtime": 1791209004267.17,
@@ -280,16 +280,16 @@
     "hash": "a8707ad1bc69671a126e2d497e2dac22"
   },
   "jest.setup.ts": {
-    "mtime": 1791210512188.3806,
-    "hash": "702a1ccc9ba7dd10f7b96fc535d175d0"
+    "mtime": 1797326720862.9587,
+    "hash": "10b9e33a7873902e98c719fc3ccd9874"
   },
   "lib/supabase.ts": {
     "mtime": 1774715316756.2969,
     "hash": "b9f1f4647dfa38dd05259539b61f753a"
   },
   "lib/trackingService.ts": {
-    "mtime": 1791209023792.1829,
-    "hash": "9a60cacb2d0c62db7c2091a8de5651e0"
+    "mtime": 1797326720863.5027,
+    "hash": "b91b338e1406eaf2cf4f6d7a2e60285a"
   },
   "scripts/reset-project.js": {
     "mtime": 499162500000,
@@ -304,8 +304,8 @@
     "hash": "a152d7b3c7470c758f82718f8aebd866"
   },
   "styles/food.styles.ts": {
-    "mtime": 1791209004267.8953,
-    "hash": "b4d63dcd3ec9bb7be1171b8855711bae"
+    "mtime": 1797326720865.6836,
+    "hash": "a164b56f78d88e8c3a9b55078d4703a4"
   },
   "styles/index.styles.ts": {
     "mtime": 1773403126968.878,
@@ -360,8 +360,8 @@
     "hash": "1c76d7793382552d638e75dca8af1da0"
   },
   "utils/dateUtils.ts": {
-    "mtime": 1791210431994.6987,
-    "hash": "984a17491829bdf073c87eda05bbf103"
+    "mtime": 1797326720865.894,
+    "hash": "a25933aced73dbc0aa51cef22f1e48a4"
   },
   "utils/foodHelpers.ts": {
     "mtime": 1780243374974.9592,
@@ -376,24 +376,24 @@
     "hash": "500e47352fe48f2e92bf85638edc5a46"
   },
   "AGENTS.md": {
-    "mtime": 1788645155420.9436,
-    "hash": "49447c30a39f3acbae5ad8ddc22d8559"
+    "mtime": 1797329616612.352,
+    "hash": "ac44a56ec1aab320d26bbbe69d0c51f4"
   },
   "README.md": {
     "mtime": 1791209023790.703,
     "hash": "1e9215667d3a0f42b4b9e933a10536d9"
   },
   "docs/ARCHITECTURE.md": {
-    "mtime": 1791211715197.5413,
-    "hash": "a36760bd2aeb9d70cf2a2179220cf454"
+    "mtime": 1797329422539.465,
+    "hash": "990d2dbcad18391a05249d6b5ef02d2e"
   },
   "docs/README.md": {
-    "mtime": 1788644680722.556,
+    "mtime": 1797329594570.475,
     "hash": "24a9df721c6961f52fe54f442bf085bd"
   },
   "docs/TECHNICAL_DECISIONS.md": {
-    "mtime": 1791210630983.4893,
-    "hash": "4d4fbca9891777ed416413e9de13865c"
+    "mtime": 1797329594570.8174,
+    "hash": "b4b58436b55114767861e57e96e2287e"
   },
   "android/app/src/main/res/drawable-hdpi/splashscreen_logo.png": {
     "mtime": 1751708853296.8904,
@@ -568,8 +568,8 @@
     "hash": "97c3dd89718a87050af6a7ec142fc08d"
   },
   "styles/stats.styles.ts": {
-    "mtime": 1791210502661.0374,
-    "hash": "1a35fd734ed2e3fd78761f6ad775244b"
+    "mtime": 1797329422539.7283,
+    "hash": "f252ddf6ff8651952758eba77ada12e9"
   },
   "supabase/migrations/005_macros.sql": {
     "mtime": 1780231960672.593,
@@ -600,16 +600,16 @@
     "hash": "1dbf150974dabbaec4c71baa3108b6b3"
   },
   "components/HealthReportsList.tsx": {
-    "mtime": 1788640906864.6738,
-    "hash": "9706671c5f4d2061923e3780a520ac71"
+    "mtime": 1797329422538.9133,
+    "hash": "3da350b01dd5a8151621a23a3cf37d06"
   },
   "components/__tests__/forms/HealthReportGenerator.test.tsx": {
     "mtime": 1788640906864.8428,
     "hash": "044ec9c9bee7961fe0b128148a08f0bd"
   },
   "components/__tests__/lists/HealthReportsList.test.tsx": {
-    "mtime": 1788640906864.9963,
-    "hash": "176a24f8c38e6738a994dd9f7ef2941c"
+    "mtime": 1797329422539.1772,
+    "hash": "d700b4a08bd69ff803d1661e55f22442"
   },
   "eslint.config.js": {
     "mtime": 1788637647545.2854,
@@ -636,8 +636,8 @@
     "hash": "9e1aceee3dadc52d56bf0dce83fd4cca"
   },
   "supabase/functions/generate-health-report/gemini.ts": {
-    "mtime": 1788637647547.8796,
-    "hash": "dc88f22804a7933bb32bcb4facdc0f0c"
+    "mtime": 1797329422539.9553,
+    "hash": "f390bb664cb8fe72483e9efacfb11cb1"
   },
   "supabase/functions/generate-health-report/index.ts": {
     "mtime": 1791209023793.642,
@@ -808,16 +808,16 @@
     "hash": "a2ecadb6ebf844281d24ae8917a53d12"
   },
   "hooks/__tests__/useDataExport.test.tsx": {
-    "mtime": 1791210582594.6274,
-    "hash": "6f309e77239177df060cfcd6114c10d7"
+    "mtime": 1797326720862.5974,
+    "hash": "1033beb176473352bddb95415e1604a6"
   },
   "hooks/useDataExport.ts": {
-    "mtime": 1791210486692.316,
-    "hash": "302d1913b5b93cc3c0629555406ca40c"
+    "mtime": 1797326720862.7683,
+    "hash": "9ebb0889a0fedc1b5c82924ee1f047a7"
   },
   "lib/exportBuilder.ts": {
-    "mtime": 1791211093620.2954,
-    "hash": "65f1a5d931cd3322afc5a842e08bf89a"
+    "mtime": 1797326720863.1843,
+    "hash": "bd5fed889c31adfeb21f2b2e05620d3f"
   },
   "utils/__tests__/exportBuilder.test.ts": {
     "mtime": 1791211103012.4756,
@@ -834,5 +834,13 @@
   "docs/decisions/029-xlsx-data-export.md": {
     "mtime": 1791211715197.2178,
     "hash": "0083cb4d2193d2c74cd0870502be882e"
+  },
+  "components/LoadMoreButton.tsx": {
+    "mtime": 1797326720859.7769,
+    "hash": "71ebd730608727b8e55c79d885232539"
+  },
+  "docs/decisions/030-windowed-entry-loading-and-pagination.md": {
+    "mtime": 1797326720861.8726,
+    "hash": "29809b473bae06bfe2e5b63433474e42"
   }
 }
