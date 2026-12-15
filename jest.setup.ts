@@ -38,6 +38,8 @@ jest.mock('./lib/trackingService', () => ({
   fetchFoodEntries: jest.fn().mockResolvedValue([]),
   fetchWaterEntries: jest.fn().mockResolvedValue([]),
   fetchBowelEntries: jest.fn().mockResolvedValue([]),
+  fetchEntryCounts: jest.fn().mockResolvedValue({ food: 0, water: 0, bowel: 0 }),
+  fetchAllEntriesSince: jest.fn().mockResolvedValue({ foodEntries: [], waterEntries: [], bowelEntries: [] }),
   fetchUserProfile: jest.fn().mockResolvedValue(null),
   insertFoodEntry: jest.fn().mockResolvedValue(undefined),
   insertWaterEntry: jest.fn().mockResolvedValue(undefined),

@@ -297,6 +297,19 @@ export const styles = StyleSheet.create({
   recentSection: {
     marginTop: 32,
   },
+  loadMoreButton: {
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#007bff",
+    padding: 12,
+    alignItems: "center",
+    marginTop: 4,
+  },
+  loadMoreButtonText: {
+    color: "#007bff",
+    fontSize: 16,
+    fontWeight: "600",
+  },
   entryCard: {
     backgroundColor: "#fff",
     borderRadius: 8,

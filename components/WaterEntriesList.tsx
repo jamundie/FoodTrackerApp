@@ -2,15 +2,20 @@ import React from 'react';
 import { View, TouchableOpacity, Alert } from 'react-native';
 import { ThemedText } from './ThemedText';
 import { WaterEntry, VOLUME_PRESETS } from '../types/tracking';
+import LoadMoreButton from './LoadMoreButton';
 import { styles } from '../styles/food.styles';
 
 export interface WaterEntriesListProps {
   waterEntries: WaterEntry[];
   onEditEntry?: (entry: WaterEntry) => void;
   onDeleteEntry?: (id: string) => void;
+  totalCount?: number;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
 }
 
-export default function WaterEntriesList({ waterEntries, onEditEntry, onDeleteEntry }: WaterEntriesListProps) {
+export default function WaterEntriesList({ waterEntries, onEditEntry, onDeleteEntry, totalCount, hasMore, loadingMore, onLoadMore }: WaterEntriesListProps) {
   if (waterEntries.length === 0) {
     return null;
   }
@@ -29,7 +34,7 @@ export default function WaterEntriesList({ waterEntries, onEditEntry, onDeleteEn
   return (
     <View style={styles.recentSection}>
       <ThemedText type="defaultSemiBold" style={styles.sectionTitle}>
-        Recent Water Entries ({waterEntries.length})
+        Recent Water Entries ({totalCount ?? waterEntries.length})
       </ThemedText>
       {waterEntries
         .slice()
@@ -77,6 +82,7 @@ export default function WaterEntriesList({ waterEntries, onEditEntry, onDeleteEn
           );
         })
       }
+      {hasMore && onLoadMore && <LoadMoreButton loading={loadingMore} onPress={onLoadMore} testID="load-more-water" />}
     </View>
   );
 }

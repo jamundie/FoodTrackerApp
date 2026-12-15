@@ -2,15 +2,20 @@ import React from 'react';
 import { View, TouchableOpacity, Alert } from 'react-native';
 import { ThemedText } from './ThemedText';
 import { FoodEntry } from '../types/tracking';
+import LoadMoreButton from './LoadMoreButton';
 import { styles } from '../styles/food.styles';
 
 export interface FoodEntriesListProps {
   foodEntries: FoodEntry[];
   onEditEntry?: (entry: FoodEntry) => void;
   onDeleteEntry?: (id: string) => void;
+  totalCount?: number;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
 }
 
-export default function FoodEntriesList({ foodEntries, onEditEntry, onDeleteEntry }: FoodEntriesListProps) {
+export default function FoodEntriesList({ foodEntries, onEditEntry, onDeleteEntry, totalCount, hasMore, loadingMore, onLoadMore }: FoodEntriesListProps) {
   if (foodEntries.length === 0) {
     return null;
   }
@@ -29,7 +34,7 @@ export default function FoodEntriesList({ foodEntries, onEditEntry, onDeleteEntr
   return (
     <View style={styles.recentSection}>
       <ThemedText type="defaultSemiBold" style={styles.sectionTitle}>
-        Recent Entries ({foodEntries.length})
+        Recent Entries ({totalCount ?? foodEntries.length})
       </ThemedText>
       {foodEntries
         .slice()
@@ -70,6 +75,7 @@ export default function FoodEntriesList({ foodEntries, onEditEntry, onDeleteEntr
           </View>
         ))
       }
+      {hasMore && onLoadMore && <LoadMoreButton loading={loadingMore} onPress={onLoadMore} testID="load-more-food" />}
     </View>
   );
 }

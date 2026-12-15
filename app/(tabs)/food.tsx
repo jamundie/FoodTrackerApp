@@ -16,7 +16,7 @@ import { styles } from "../../styles/food.styles";
 import { FoodEntry } from "../../types/tracking";
 
 export default function FoodScreen() {
-  const { data, deleteFoodEntry } = useTracking();
+  const { data, counts, hasMore, loadingMore, loadMore, deleteFoodEntry } = useTracking();
   const [editingEntry, setEditingEntry] = useState<FoodEntry | null>(null);
 
   const {
@@ -95,6 +95,10 @@ export default function FoodScreen() {
           foodEntries={data.foodEntries}
           onEditEntry={setEditingEntry}
           onDeleteEntry={deleteFoodEntry}
+          totalCount={counts.food}
+          hasMore={hasMore.food}
+          loadingMore={loadingMore.food}
+          onLoadMore={() => loadMore('food')}
         />
       </ThemedView>
 

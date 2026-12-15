@@ -10,7 +10,7 @@ import DailySummaryCard from "@/components/DailySummaryCard";
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { data, userProfile } = useTracking();
+  const { data, counts, userProfile } = useTracking();
 
   return (
     <ScrollView 
@@ -36,7 +36,7 @@ export default function HomeScreen() {
           >
             <PlaceholderCircle backgroundColor="#F9A8D4FF"></PlaceholderCircle>
             <Text>Food Intake</Text>
-            <Text style={styles.cardCount}>{data.foodEntries.length} entries</Text>
+            <Text style={styles.cardCount}>{counts.food} entries</Text>
           </Pressable>
           <Pressable 
             style={styles.card} 
@@ -45,7 +45,7 @@ export default function HomeScreen() {
           >
             <PlaceholderCircle backgroundColor="#93C5FDFF"></PlaceholderCircle>
             <Text>Water Intake</Text>
-            <Text style={styles.cardCount}>{data.waterEntries.length} glasses</Text>
+            <Text style={styles.cardCount}>{counts.water} glasses</Text>
           </Pressable>
           <Pressable
             style={styles.card}
@@ -63,7 +63,7 @@ export default function HomeScreen() {
           >
             <PlaceholderCircle backgroundColor="#C4B5FDFF"></PlaceholderCircle>
             <Text>Bowel</Text>
-            <Text style={styles.cardCount}>{data.bowelEntries.length} entries</Text>
+            <Text style={styles.cardCount}>{counts.bowel} entries</Text>
           </Pressable>
         </View>
       </View>

@@ -61,6 +61,7 @@ Food Tracker App is a React Native application built with Expo, designed for tra
 │  fetchFoodEntries / insertFoodEntry                    │
 │  fetchWaterEntries / insertWaterEntry                  │
 │  fetchBowelEntries / insertBowelEntry                  │
+│  fetchEntryCounts / fetchAllEntriesSince               │
 │  fetchUserProfile / upsertUserProfile                  │
 │  uploadPhoto / getDecryptedPhotoUri                    │
 └──────────────────────┬────────────────────────────────┘
@@ -148,8 +149,9 @@ components/
 - Managed by `hooks/TrackingContext.tsx`
 - Depends on `useAuth()` — loads data for signed-in user, clears on sign-out
 - Uses `user?.id` (not the whole `user` object) as `useEffect` dependency to avoid re-running on object reference changes
+- **Windowed loading**: sign-in loads only the last 30 days of entries plus total counts (`fetchEntryCounts`). `counts`, `hasMore`, `loadingMore` and `loadMore(type)` expose the totals and page older entries (20 at a time, timestamp cursor, deduped by id) for the Food/Water/Bowel lists. See TDR-030
 - **Optimistic updates**: `addFoodEntry` / `addWaterEntry` update local state immediately before the Supabase write resolves
-- User tracking data (food, water intake)
+- User tracking data (food, water, bowel): the loaded window only — recent 30 days plus any pages loaded via "Load more"; totals live in `counts`
 - User profile (`userProfile`: display name, age, weight, height, daily water goal, default glass volume preset)
 
 #### Local State
@@ -166,6 +168,8 @@ components/
 ### 4. Persistence Layer
 
 `lib/trackingService.ts` isolates all Supabase DB and storage calls. `TrackingContext` never imports from `lib/supabase.ts` directly — it only calls service functions. This makes the persistence layer swappable and trivially mockable in tests.
+
+**Entry queries:** `fetchFoodEntries` / `fetchWaterEntries` / `fetchBowelEntries` accept `{ since, until, limit, offset }` and order newest-first with `id` as a tiebreaker. `fetchEntryCounts` uses head-only exact counts. `fetchAllEntriesSince` pages 1000 rows at a time for the XLSX export (`hooks/useDataExport.ts`) and throws on failure so exports are never truncated. `components/LoadMoreButton.tsx` is the shared "Load more" control used by `FoodEntriesList`, `WaterEntriesList` and `BowelEntriesList`.
 
 **Meal photos flow:**
 1. User picks/captures photo → local `file://` URI stored in form state
@@ -368,7 +372,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 - Stress tracking not started (no screen, no types, no DB table)
 - 2500 kcal reference line in `ProgressChart` is hardcoded — not yet wired to `userProfile.dailyCalorieGoal`
 - Data export is mobile-only (`expo-sharing` is unsupported on web) and builds the whole workbook in memory on the JS thread; fine for personal-scale histories.
-- Stats-tab charts still read the full in-memory history from `TrackingContext` and aggregate client-side — fine for personal use; may need pagination if entry counts grow large. Health reports no longer share this limitation: `generate-health-report` runs server-side date-range queries against the new reporting indexes (migration `008_reporting_indexes.sql`), so report generation cost doesn't grow with total history size
+- `TrackingContext.data` holds only the last 30 days plus any pages loaded via "Load more" (TDR-030). Stats-tab charts and Home aggregates aggregate that window client-side, which covers the 7/30-day periods; anything older needs "Load more" or the export. Counts are fetched once at sign-in. Health reports are unaffected: `generate-health-report` runs server-side date-range queries against the new reporting indexes (migration `008_reporting_indexes.sql`), so report generation cost doesn't grow with total history size
 - Photo encryption key tied to device install — reinstalling the app permanently loses access to previously uploaded photos
 - No offline support — app requires network for data operations
 - CI uses Node 18 but `.nvmrc` pins Node 20 — align before changing CI

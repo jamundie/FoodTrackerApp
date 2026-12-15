@@ -60,8 +60,8 @@
     "hash": "0d5ea1fc1215b3bc521997d42d7b9c8e"
   },
   "app/(tabs)/stats.tsx": {
-    "mtime": 1788640906863.6863,
-    "hash": "9df283fe6175412952d42c1f59c0d06c"
+    "mtime": 1791210496960.0962,
+    "hash": "98bc4807d653606dedd23b08dced7ba0"
   },
   "app/(tabs)/water.tsx": {
     "mtime": 1780240172604.3257,
@@ -280,8 +280,8 @@
     "hash": "a8707ad1bc69671a126e2d497e2dac22"
   },
   "jest.setup.ts": {
-    "mtime": 1788637958421.8687,
-    "hash": "6c96b200a105d97587b3217f3bbeae3e"
+    "mtime": 1791210512188.3806,
+    "hash": "702a1ccc9ba7dd10f7b96fc535d175d0"
   },
   "lib/supabase.ts": {
     "mtime": 1774715316756.2969,
@@ -360,8 +360,8 @@
     "hash": "1c76d7793382552d638e75dca8af1da0"
   },
   "utils/dateUtils.ts": {
-    "mtime": 1788640906866.7964,
-    "hash": "7015f961193f020c97522133e1347718"
+    "mtime": 1791210431994.6987,
+    "hash": "984a17491829bdf073c87eda05bbf103"
   },
   "utils/foodHelpers.ts": {
     "mtime": 1780243374974.9592,
@@ -384,16 +384,16 @@
     "hash": "1e9215667d3a0f42b4b9e933a10536d9"
   },
   "docs/ARCHITECTURE.md": {
-    "mtime": 1791209023791.0625,
-    "hash": "344befe94be5f18980aeacb76c678136"
+    "mtime": 1791211715197.5413,
+    "hash": "a36760bd2aeb9d70cf2a2179220cf454"
   },
   "docs/README.md": {
     "mtime": 1788644680722.556,
     "hash": "24a9df721c6961f52fe54f442bf085bd"
   },
   "docs/TECHNICAL_DECISIONS.md": {
-    "mtime": 1791209023791.3499,
-    "hash": "b2fe7cfd7f57fde755849d06e6272fd5"
+    "mtime": 1791210630983.4893,
+    "hash": "4d4fbca9891777ed416413e9de13865c"
   },
   "android/app/src/main/res/drawable-hdpi/splashscreen_logo.png": {
     "mtime": 1751708853296.8904,
@@ -568,8 +568,8 @@
     "hash": "97c3dd89718a87050af6a7ec142fc08d"
   },
   "styles/stats.styles.ts": {
-    "mtime": 1788640906866.2295,
-    "hash": "e4e10561d6bd2f11bdc998a8a4fc8105"
+    "mtime": 1791210502661.0374,
+    "hash": "1a35fd734ed2e3fd78761f6ad775244b"
   },
   "supabase/migrations/005_macros.sql": {
     "mtime": 1780231960672.593,
@@ -798,5 +798,41 @@
   "utils/authErrors.ts": {
     "mtime": 1791209120780.4683,
     "hash": "72cc035375f6240c00491cc4f63776d7"
+  },
+  "components/DataExportCard.tsx": {
+    "mtime": 1791210495279.157,
+    "hash": "fe84ba59834f5f956053fdfc5201fca6"
+  },
+  "components/__tests__/forms/DataExportCard.test.tsx": {
+    "mtime": 1791210577373.4045,
+    "hash": "a2ecadb6ebf844281d24ae8917a53d12"
+  },
+  "hooks/__tests__/useDataExport.test.tsx": {
+    "mtime": 1791210582594.6274,
+    "hash": "6f309e77239177df060cfcd6114c10d7"
+  },
+  "hooks/useDataExport.ts": {
+    "mtime": 1791210486692.316,
+    "hash": "302d1913b5b93cc3c0629555406ca40c"
+  },
+  "lib/exportBuilder.ts": {
+    "mtime": 1791211093620.2954,
+    "hash": "65f1a5d931cd3322afc5a842e08bf89a"
+  },
+  "utils/__tests__/exportBuilder.test.ts": {
+    "mtime": 1791211103012.4756,
+    "hash": "78d94bf7820fd50785e7f46c94b589e0"
+  },
+  "utils/__tests__/exportWorkbook.test.ts": {
+    "mtime": 1791210564766.8635,
+    "hash": "19ddf3c449bfa2e4d20013cc4e12688d"
+  },
+  "utils/exportWorkbook.ts": {
+    "mtime": 1791211342279.912,
+    "hash": "d445cd972c81545176ec355913cb7a9e"
+  },
+  "docs/decisions/029-xlsx-data-export.md": {
+    "mtime": 1791211715197.2178,
+    "hash": "0083cb4d2193d2c74cd0870502be882e"
   }
 }

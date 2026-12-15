@@ -137,3 +137,24 @@ describe('FoodEntriesList', () => {
     expect(getAllByText('Snack').length).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe('FoodEntriesList pagination', () => {
+  test('shows Load more only when more entries exist and calls onLoadMore', () => {
+    const onLoadMore = jest.fn();
+    const { getByTestId, queryByTestId, rerender } = render(
+      <FoodEntriesList foodEntries={mockFoodEntries} hasMore onLoadMore={onLoadMore} />
+    );
+    fireEvent.press(getByTestId('load-more-food'));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+
+    rerender(<FoodEntriesList foodEntries={mockFoodEntries} hasMore={false} onLoadMore={onLoadMore} />);
+    expect(queryByTestId('load-more-food')).toBeNull();
+  });
+
+  test('heading shows the total count rather than the loaded count', () => {
+    const { getByText } = render(
+      <FoodEntriesList foodEntries={mockFoodEntries} totalCount={120} />
+    );
+    expect(getByText('Recent Entries (120)')).toBeTruthy();
+  });
+});

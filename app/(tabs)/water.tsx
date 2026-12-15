@@ -16,7 +16,7 @@ import { waterStyles } from "../../styles/water.styles";
 import { WaterEntry } from "../../types/tracking";
 
 export default function WaterScreen() {
-  const { data, deleteWaterEntry } = useTracking();
+  const { data, counts, hasMore, loadingMore, loadMore, deleteWaterEntry } = useTracking();
   const [editingEntry, setEditingEntry] = useState<WaterEntry | null>(null);
 
   const {
@@ -74,6 +74,10 @@ export default function WaterScreen() {
           waterEntries={data.waterEntries}
           onEditEntry={setEditingEntry}
           onDeleteEntry={deleteWaterEntry}
+          totalCount={counts.water}
+          hasMore={hasMore.water}
+          loadingMore={loadingMore.water}
+          onLoadMore={() => loadMore('water')}
         />
       </ThemedView>
 
