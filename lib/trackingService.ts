@@ -6,7 +6,7 @@ import { Buffer } from 'buffer';
 import * as FileSystem from 'expo-file-system';
 import { supabase } from '@/lib/supabase';
 import { Ingredient } from '@/types/ingredient';
-import { FoodEntry, WaterEntry, BowelEntry, BristolType, BowelUrgency, UserProfile, HealthReport, TrackingData } from '@/types/tracking';
+import { FoodEntry, WaterEntry, BowelEntry, BristolType, BowelUrgency, BowelVolume, UserProfile, HealthReport, TrackingData } from '@/types/tracking';
 import { generateId } from '@/utils/dateUtils';
 import { encryptPhoto, decryptPhoto } from '@/utils/photoEncryption';
 
@@ -280,6 +280,7 @@ async function loadBowelEntries(userId: string, options: EntryQueryOptions): Pro
     timestamp: row.timestamp,
     falseAlarm: row.false_alarm,
     bristolType: row.bristol_type != null ? (row.bristol_type as BristolType) : undefined,
+    volume: row.volume != null ? (row.volume as BowelVolume) : undefined,
     urgency: row.urgency as BowelUrgency,
     hasBlood: row.has_blood,
     painLevel: row.pain_level,
@@ -295,6 +296,7 @@ export async function insertBowelEntry(userId: string, entry: BowelEntry): Promi
     timestamp: toISOString(entry.timestamp),
     false_alarm: entry.falseAlarm,
     bristol_type: entry.bristolType ?? null,
+    volume: entry.volume ?? null,
     urgency: entry.urgency,
     has_blood: entry.hasBlood,
     pain_level: entry.painLevel,

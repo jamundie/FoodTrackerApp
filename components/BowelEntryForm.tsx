@@ -6,8 +6,10 @@ import PhotoInput from './PhotoInput';
 import {
   BristolType,
   BowelUrgency,
+  BowelVolume,
   BRISTOL_DESCRIPTIONS,
   BOWEL_URGENCY_LABELS,
+  BOWEL_VOLUME_LABELS,
 } from '../types/tracking';
 import { BowelFormState } from '../hooks/useBowelEntryForm';
 import { styles } from '../styles/food.styles';
@@ -15,6 +17,7 @@ import { bowelStyles } from '../styles/bowel.styles';
 import { formatDisplayDate, formatDisplayTime } from '../utils/dateUtils';
 
 const BRISTOL_TYPES: BristolType[] = [1, 2, 3, 4, 5, 6, 7];
+const VOLUME_OPTIONS: BowelVolume[] = ['trace', 'little', 'average', 'above_average', 'large'];
 const URGENCY_OPTIONS: BowelUrgency[] = ['none', 'mild', 'moderate', 'urgent'];
 const PAIN_LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -25,6 +28,7 @@ type Props = {
   onShowTimePicker: () => void;
   onToggleFalseAlarm: () => void;
   onBristolType: (type: BristolType) => void;
+  onVolume: (volume: BowelVolume) => void;
   onUrgency: (urgency: BowelUrgency) => void;
   onToggleBlood: () => void;
   onPainLevel: (level: number) => void;
@@ -40,6 +44,7 @@ export default function BowelEntryForm({
   onShowTimePicker,
   onToggleFalseAlarm,
   onBristolType,
+  onVolume,
   onUrgency,
   onToggleBlood,
   onPainLevel,
@@ -133,6 +138,35 @@ export default function BowelEntryForm({
           <Text style={bowelStyles.bristolDescription}>
             {BRISTOL_DESCRIPTIONS[form.bristolType]}
           </Text>
+        </View>
+      )}
+
+      {/* Volume — optional, hidden for false alarms */}
+      {!form.falseAlarm && (
+        <View style={styles.inputGroup}>
+          <ThemedText type="defaultSemiBold">Volume (optional)</ThemedText>
+          <View style={bowelStyles.volumeRow}>
+            {VOLUME_OPTIONS.map((option) => (
+              <TouchableOpacity
+                key={option}
+                style={[
+                  bowelStyles.volumeButton,
+                  form.volume === option && bowelStyles.urgencyButtonSelected,
+                ]}
+                onPress={() => onVolume(option)}
+                testID={`volume-${option}`}
+              >
+                <Text
+                  style={[
+                    bowelStyles.urgencyButtonText,
+                    form.volume === option && bowelStyles.urgencyButtonTextSelected,
+                  ]}
+                >
+                  {BOWEL_VOLUME_LABELS[option]}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
       )}
 

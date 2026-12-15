@@ -117,12 +117,13 @@ components/
 ├── IngredientForm.tsx    # Compact ingredient row list (food) — edit/delete icons, "+ Add Ingredient" opens AddIngredientModal
 ├── AddIngredientModal.tsx # Shared single-ingredient add/edit modal — `mode="food"` wires FoodSearchInput + BarcodeScannerModal, `mode="water"` is plain fields
 ├── CategoryModal.tsx     # Category selection modal
-├── FoodEntriesList.tsx   # Rendered list of past food entries
+├── TimePickerModal.tsx   # 15-minute slot picker; scrolls to the nearest past slot each time it opens
+├── FoodEntriesList.tsx   # Rendered list of past food entries (edit/delete icons share the title row)
 ├── WaterInfoForm.tsx     # Water entry metadata form (name, volume preset, date/time)
 ├── WaterVolumeSelector.tsx  # Modal dropdown for selecting drink-size preset
 ├── WaterIngredientsForm.tsx # Compact ingredient row list (water, inside a Collapsible) — same AddIngredientModal in `mode="water"`
-├── WaterEntriesList.tsx  # Rendered list of past water entries
-├── BowelEntryForm.tsx    # Bristol type, urgency, pain, blood toggle, notes
+├── WaterEntriesList.tsx  # Rendered list of past water entries (edit/delete icons share the title row)
+├── BowelEntryForm.tsx    # Bristol type, optional volume, urgency, pain, blood toggle, notes
 ├── BowelEntriesList.tsx  # Rendered list of past bowel entries
 ├── ProfileForm.tsx       # User profile form (name, age, weight, height, goals, default glass)
 ├── HealthReportGenerator.tsx # Period picker (7/30/90d) + generate button/loading, Stats tab
@@ -144,6 +145,10 @@ components/
 - Managed by `hooks/AuthContext.tsx`
 - Exposes: `user`, `session`, `loading`, `signIn`, `signUp`, `signOut`
 - Session persisted to device keychain via `expo-secure-store`
+
+#### Default Date/Time (`useDefaultDateTime`)
+- `hooks/useDefaultDateTime.ts` keeps an untouched date/time default current for the new-entry forms (`useFoodEntryForm`, `useWaterEntryForm`, `useBowelEntryForm`; disabled when editing). It re-applies "now" rounded down to the previous 15-minute slot (`getCurrentTimeSlot` in `utils/dateUtils.ts`, never a future time) on tab focus and when the app returns to the foreground, via `hooks/useRefreshOnFocus.ts` (`useFocusEffect` + `AppState`)
+- Picking a date or time marks the default as touched so it is no longer overwritten; a successful submit resets that flag
 
 #### Global Tracking State (TrackingContext)
 - Managed by `hooks/TrackingContext.tsx`
@@ -301,7 +306,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 
 ### Testing Strategy
 - **Framework**: Jest + `@testing-library/react-native`
-- **Global mocks**: `jest.setup.ts` mocks `lib/supabase`, `lib/trackingService`, `hooks/AuthContext`, and `expo-secure-store` so all tests run without network or native modules
+- **Global mocks**: `jest.setup.ts` mocks `lib/supabase`, `lib/trackingService`, `hooks/AuthContext`, `hooks/useRefreshOnFocus` (needs a navigation container) and `expo-secure-store` so all tests run without network or native modules
 - **Async pattern**: Tests that render `TrackingProvider` must wait for the initial `load()` to settle (`await waitFor(() => loading === 'ready')`) before asserting on context-driven state, to avoid race conditions with optimistic updates
 - **Test organization**: `components/__tests__/forms/`, `lists/`, `modals/`, `screens/`
 
@@ -348,7 +353,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 | Water tracking | Complete | Volume preset selector, optional ingredients, optimistic updates, Supabase-persisted |
 | User profile | Complete | Display name, age, weight, height, water goal, glass size, nutrition goals — Supabase-persisted |
 | Auth | Complete | Email/password, session in device keychain |
-| Bowel movement tracking | Complete | Bristol scale 1–7 (optional on false alarm), false alarm flag, urgency, pain level 0–10, blood flag, notes — Supabase-persisted via `bowel_entries` |
+| Bowel movement tracking | Complete | Bristol scale 1–7 (optional on false alarm), false alarm flag, optional volume (next to none/little/average/above average/large; migration `010_bowel_volume.sql`), urgency, pain level 0–10, blood flag, notes — Supabase-persisted via `bowel_entries` |
 | Health reports (Edge Function + client + UI) | Complete | `supabase/functions/generate-health-report` computes deterministic stats/correlations via `lib/insightsEngine.ts`, sends only that compact payload to Gemini, and persists to `health_reports`. UI lives in a "Health Reports" section on the Stats tab (`app/(tabs)/stats.tsx`): `HealthReportGenerator` (7/30/90-day period picker + generate button, loading state) and `HealthReportsList` (past reports newest-first as collapsible cards, only the newest expanded by default; plain-English AI summary plus up to 3 strongest evidence lines, insufficient-data messaging when a report has no surfaced correlations) |
 
 | Home dashboard | Mostly real | `DailySummaryCard` + summary cards + 7-day chart use real data; 2500 kcal reference line in `ProgressChart` is still hardcoded |

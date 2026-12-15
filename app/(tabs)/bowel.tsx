@@ -24,6 +24,7 @@ export default function BowelScreen() {
     handleTimeSelect,
     toggleFalseAlarm,
     setBristolType,
+    toggleVolume,
     setUrgency,
     toggleBlood,
     setPainLevel,
@@ -47,6 +48,7 @@ export default function BowelScreen() {
           onShowTimePicker={() => setShowTimePicker(true)}
           onToggleFalseAlarm={toggleFalseAlarm}
           onBristolType={setBristolType}
+          onVolume={toggleVolume}
           onUrgency={setUrgency}
           onToggleBlood={toggleBlood}
           onPainLevel={setPainLevel}

@@ -21,7 +21,7 @@ import type {
   BowelEntry,
   Ingredient,
 } from '../types/tracking';
-import { BOWEL_URGENCY_LABELS, VOLUME_PRESETS } from '../types/tracking';
+import { BOWEL_URGENCY_LABELS, BOWEL_VOLUME_LABELS, VOLUME_PRESETS } from '../types/tracking';
 
 export type Cell = string | number | boolean | null;
 export type SheetRows = Cell[][];
@@ -97,12 +97,13 @@ function buildWaterSheet(entries: WaterEntry[]): SheetRows {
 
 function buildBowelSheet(entries: BowelEntry[]): SheetRows {
   const header: Cell[] = [
-    'Date', 'Time', 'False alarm', 'Bristol type', 'Urgency', 'Blood present', 'Pain (0-10)', 'Notes',
+    'Date', 'Time', 'False alarm', 'Bristol type', 'Volume', 'Urgency', 'Blood present', 'Pain (0-10)', 'Notes',
   ];
   const rows = entries.map((e): Cell[] => {
     const d = new Date(e.timestamp);
     return [
       toDateOnly(d), timeOnly(d), yesNo(e.falseAlarm), e.bristolType ?? null,
+      e.volume ? BOWEL_VOLUME_LABELS[e.volume] : null,
       BOWEL_URGENCY_LABELS[e.urgency] ?? e.urgency, yesNo(e.hasBlood),
       e.painLevel, e.notes ?? null,
     ];

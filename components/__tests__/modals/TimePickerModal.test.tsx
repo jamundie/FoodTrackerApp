@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
+import { ScrollView } from 'react-native';
 import TimePickerModal from '../../TimePickerModal';
 
 const mockProps = {
@@ -11,6 +12,45 @@ const mockProps = {
 describe('TimePickerModal', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  describe('initial scroll position', () => {
+    const scrollTo = ScrollView.prototype.scrollTo as jest.Mock;
+
+    beforeEach(() => {
+      scrollTo.mockClear();
+      jest.useFakeTimers().setSystemTime(new Date(2026, 0, 1, 8, 48));
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    const layoutEvent = (y: number) => ({ nativeEvent: { layout: { x: 0, y, width: 200, height: 44 } } });
+
+    it('scrolls to the nearest past slot, not the start of the list', () => {
+      const { getByTestId } = render(<TimePickerModal {...mockProps} />);
+
+      fireEvent(getByTestId('time-8-45'), 'layout', layoutEvent(1500));
+
+      expect(scrollTo).toHaveBeenCalledWith({ y: 1500 - 44 * 2, animated: false });
+    });
+
+    it('only listens for layout on the current slot', () => {
+      const { getByTestId } = render(<TimePickerModal {...mockProps} />);
+
+      expect(getByTestId('time-8-45').props.onLayout).toBeDefined();
+      expect(getByTestId('time-8-30').props.onLayout).toBeUndefined();
+      expect(getByTestId('time-9-0').props.onLayout).toBeUndefined();
+    });
+
+    it('never scrolls to a negative offset near midnight', () => {
+      jest.setSystemTime(new Date(2026, 0, 1, 0, 5));
+      const { getByTestId } = render(<TimePickerModal {...mockProps} />);
+
+      fireEvent(getByTestId('time-0-0'), 'layout', layoutEvent(0));
+
+      expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+    });
   });
 
   it('renders correctly when visible', () => {

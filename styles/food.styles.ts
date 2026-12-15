@@ -403,6 +403,24 @@ export const styles = StyleSheet.create({
     gap: 8,
     marginTop: 8,
   },
+  entryCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  entryCardTitle: {
+    flex: 1,
+  },
+  entryCardActions: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  entryIconButton: {
+    padding: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
   entryActionButton: {
     paddingHorizontal: 12,
     paddingVertical: 6,

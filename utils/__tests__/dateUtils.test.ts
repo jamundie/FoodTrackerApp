@@ -1,4 +1,4 @@
-import { formatDisplayDate, formatDisplayTime, createTimestamp, toDateOnly, getPeriodDateRange } from '../dateUtils';
+import { formatDisplayDate, formatDisplayTime, createTimestamp, toDateOnly, getPeriodDateRange, getCurrentTimeSlot } from '../dateUtils';
 
 describe('dateUtils', () => {
   describe('formatDisplayDate', () => {
@@ -23,6 +23,19 @@ describe('dateUtils', () => {
       expect(result).not.toBe('Today');
       expect(typeof result).toBe('string');
       expect(result.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('getCurrentTimeSlot', () => {
+    test.each([
+      [8, 48, 8, 45],
+      [8, 45, 8, 45],
+      [8, 44, 8, 30],
+      [0, 0, 0, 0],
+      [0, 14, 0, 0],
+      [23, 59, 23, 45],
+    ])('%i:%i rounds down to %i:%i', (h, m, expectedH, expectedM) => {
+      expect(getCurrentTimeSlot(new Date(2026, 0, 1, h, m, 59))).toEqual({ hours: expectedH, minutes: expectedM });
     });
   });
 

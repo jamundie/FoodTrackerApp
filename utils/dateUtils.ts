@@ -28,6 +28,14 @@ export const formatDisplayTime = (hours: number, minutes: number): string => {
   return `${displayHours}:${paddedMinutes} ${period}`;
 };
 
+export const TIME_SLOT_MINUTES = 15;
+
+/** Latest picker slot that is not after `now` (e.g. 08:48 -> 08:45). Never returns a future time. */
+export const getCurrentTimeSlot = (now: Date = new Date()): { hours: number; minutes: number } => ({
+  hours: now.getHours(),
+  minutes: Math.floor(now.getMinutes() / TIME_SLOT_MINUTES) * TIME_SLOT_MINUTES,
+});
+
 export const createTimestamp = (selectedDate: Date, selectedTime: { hours: number; minutes: number }): string => {
   const combinedDateTime = new Date(selectedDate);
   combinedDateTime.setHours(selectedTime.hours, selectedTime.minutes, 0, 0);

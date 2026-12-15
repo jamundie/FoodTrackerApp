@@ -141,6 +141,17 @@ describe('buildExportSheets', () => {
     expect(s.water[1][5]).toBe(300);
   });
 
+  it('exports bowel volume as a label, blank when unset', () => {
+    const s = buildExportSheets(
+      data({ bowelEntries: [bowel(at(2), { volume: 'above_average' }), bowel(at(1))] }),
+      null,
+      range7(),
+    );
+    expect(s.bowel[0][4]).toBe('Volume');
+    expect(s.bowel[1][4]).toBe('Above average');
+    expect(s.bowel[2][4]).toBeNull();
+  });
+
   it('exports false alarms with a blank Bristol type', () => {
     const s = buildExportSheets(
       data({ bowelEntries: [bowel(at(1), { falseAlarm: true, bristolType: undefined })] }),

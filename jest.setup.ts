@@ -61,6 +61,11 @@ jest.mock('./hooks/AuthContext', () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+// Screens call useFocusEffect, which needs a navigation container that tests don't render
+jest.mock('./hooks/useRefreshOnFocus', () => ({
+  useRefreshOnFocus: jest.fn(),
+}));
+
 // Mock expo-secure-store (native module — not available in Jest)
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn().mockResolvedValue(null),

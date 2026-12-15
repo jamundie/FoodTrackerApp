@@ -5,7 +5,8 @@ import { Ingredient, IngredientFormData } from '../types/ingredient';
 import { FoodEntry, FoodCategory } from '../types/tracking';
 import { MealInfoData } from '../components/MealInfoForm';
 import { processIngredients, createFoodEntry } from '../utils/foodHelpers';
-import { createTimestamp } from '../utils/dateUtils';
+import { createTimestamp, getCurrentTimeSlot } from '../utils/dateUtils';
+import { useDefaultDateTime } from './useDefaultDateTime';
 import { FoodSearchResult } from '../lib/openFoodFactsService';
 import { analyseMealPhoto } from '../lib/geminiService';
 
@@ -30,7 +31,7 @@ function defaultMealInfo(): MealInfoData {
     mealName: '',
     category: '',
     selectedDate: new Date(),
-    selectedTime: { hours: new Date().getHours(), minutes: 0 },
+    selectedTime: getCurrentTimeSlot(),
   };
 }
 
@@ -52,6 +53,13 @@ export const useFoodEntryForm = (initialEntry?: FoodEntry, onSuccess?: () => voi
     initialEntry ? entryToMealInfo(initialEntry) : defaultMealInfo()
   );
   
+  const { markTouched, reset: resetDefaultDateTime } = useDefaultDateTime(
+    !isEditing,
+    useCallback((selectedDate, selectedTime) => {
+      setMealInfo(prev => ({ ...prev, selectedDate, selectedTime }));
+    }, []),
+  );
+
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
@@ -168,20 +176,22 @@ export const useFoodEntryForm = (initialEntry?: FoodEntry, onSuccess?: () => voi
   }, []);
 
   const handleDateSelect = useCallback((date: Date) => {
+    markTouched();
     setMealInfo(prev => ({
       ...prev,
       selectedDate: date,
     }));
     setShowDatePicker(false);
-  }, []);
+  }, [markTouched]);
 
   const handleTimeSelect = useCallback((hours: number, minutes: number) => {
+    markTouched();
     setMealInfo(prev => ({
       ...prev,
       selectedTime: { hours, minutes },
     }));
     setShowTimePicker(false);
-  }, []);
+  }, [markTouched]);
 
   const handleMealNameUpdate = useCallback((name: string) => {
     setMealInfo(prev => ({
@@ -218,12 +228,13 @@ export const useFoodEntryForm = (initialEntry?: FoodEntry, onSuccess?: () => voi
       mealName: "",
       category: "",
       selectedDate: new Date(),
-      selectedTime: { hours: new Date().getHours(), minutes: 0 },
+      selectedTime: getCurrentTimeSlot(),
     });
+    resetDefaultDateTime();
     setShowCategoryDropdown(false);
     setIngredients([]);
     setPhotoUri(undefined);
-  }, []);
+  }, [resetDefaultDateTime]);
 
   const [submitting, setSubmitting] = useState(false);
 

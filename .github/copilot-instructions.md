@@ -214,7 +214,7 @@ This is the repo's first Edge Function + cross-runtime shared module pair. Follo
 - The parent screen passes `key={entry.id}` on the modal so the hook remounts with fresh state each time a different entry is selected for editing.
 - `onSuccess` is wired to `onClose` so the modal closes automatically on a successful save.
 - Storage-path `photoUri` values (non-`file://`) are dropped when seeding the edit form — only local `file://` URIs are displayable.
-- `FoodEntriesList` / `WaterEntriesList` render Edit/Delete buttons only when the optional `onEditEntry` / `onDeleteEntry` props are provided. Delete confirmation is handled inside the list component via `Alert.alert`.
+- `FoodEntriesList` / `WaterEntriesList` render compact Edit/Delete icon buttons (`entryIconButton`, Ionicons `pencil`/`trash`) in a header row beside the entry title (`entryCardHeader`), not on a separate row below, only when the optional `onEditEntry` / `onDeleteEntry` props are provided. Delete confirmation is handled inside the list component via `Alert.alert`.
 - The entry list no longer caps at 3 — all entries are shown in reverse-chronological order.
 
 
@@ -262,6 +262,9 @@ npm run ios            # iOS build
 - Use `utils/dateUtils.ts` for consistent timestamp creation
 - Always work with ISO strings for persistence
 - Local Date objects only for UI components
+- Default "now" for a new entry's time comes from `getCurrentTimeSlot()` (rounds down to the previous 15-minute slot, never the future). New-entry form hooks wrap it in `useDefaultDateTime` so the untouched default refreshes on tab focus / app foreground; call `markTouched()` in date/time select handlers and `reset()` in `resetForm`
+- `TimePickerModal` scrolls to the current slot via `onLayout` on that row; keep this when changing its row layout
+- Screens/hooks that need focus-based refresh use `hooks/useRefreshOnFocus` (globally mocked in `jest.setup.ts`; `jest.unmock` it to test it directly)
 
 ### Food Entry Processing
 - Use `utils/foodHelpers.ts` for calorie calculations
@@ -319,7 +322,7 @@ npm run ios            # iOS build
 2. **ID generation**: Use consistent UUID patterns for new entities
 3. **Unit handling**: Support g/ml/piece units consistently
 4. **Calorie calculations**: Handle missing nutritional data gracefully
-5. **Date/time precision**: Use 15-minute intervals for time selections
+5. **Date/time precision**: Use 15-minute intervals for time selections; default to the previous slot, never a future one
 
 ## Graphify — Orient Before Reading Docs
 
