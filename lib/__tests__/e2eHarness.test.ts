@@ -9,9 +9,8 @@ const { assertLocalBundle, assertLocalSupabase } = require('../../e2e/guard') as
   assertLocalBundle: (bundle: string) => void;
   assertLocalSupabase: (url: string) => void;
 };
-const { createServer, KNOWN_BARCODE } = require('../../e2e/stub-server') as {
+const { createServer } = require('../../e2e/stub-server') as {
   createServer: () => Server;
-  KNOWN_BARCODE: string;
 };
 
 const root = path.resolve(__dirname, '../..');
@@ -70,13 +69,6 @@ describe('e2e stub server', () => {
       hit.products.map((p: { product_name: string }) => p.product_name),
       miss.products,
     ]).toEqual([['E2E Oat Porridge'], []]);
-  });
-
-  it('answers the known barcode and reports any other as not found', async () => {
-    const known = await (await fetch(`${base}/api/v2/product/${KNOWN_BARCODE}.json`)).json();
-    const unknown = await (await fetch(`${base}/api/v2/product/1.json`)).json();
-
-    expect([known.status, unknown.status]).toEqual([1, 0]);
   });
 
   it('returns detected ingredients to a vision request and prose to a text request', async () => {

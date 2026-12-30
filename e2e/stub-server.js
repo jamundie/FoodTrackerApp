@@ -1,7 +1,6 @@
 const http = require('node:http');
 
 const PORT = 54399;
-const KNOWN_BARCODE = '5000000000017';
 
 const OAT_PORRIDGE = {
   product_name: 'E2E Oat Porridge',
@@ -48,10 +47,6 @@ function route(method, url, body) {
     const query = new URL(url, 'http://stub').searchParams.get('search_terms') ?? '';
     return { products: /oat/i.test(query) ? [OAT_PORRIDGE] : [] };
   }
-  if (method === 'GET' && pathname === `/api/v2/product/${KNOWN_BARCODE}.json`) {
-    return { status: 1, product: OAT_PORRIDGE };
-  }
-  if (method === 'GET' && pathname.startsWith('/api/v2/product/')) return { status: 0 };
   return null;
 }
 
@@ -68,7 +63,7 @@ function createServer() {
   });
 }
 
-module.exports = { createServer, PORT, KNOWN_BARCODE, REPORT_TEXT };
+module.exports = { createServer, PORT, REPORT_TEXT };
 
 if (require.main === module) {
   createServer().listen(PORT, '0.0.0.0', () => console.log(`e2e stub server on :${PORT}`));
