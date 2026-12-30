@@ -8,6 +8,8 @@ const {
   updateWaterEntry,
   deleteFoodEntry,
   deleteWaterEntry,
+  insertFoodEntry,
+  insertWaterEntry,
   fetchFoodEntries,
   fetchWaterEntries,
   fetchBowelEntries,
@@ -158,5 +160,91 @@ describe('trackingService read failures', () => {
     await expect(fetchBowelEntries('u1')).resolves.toEqual([
       expect.objectContaining({ id: 'b1', bristolType: 4, volume: undefined }),
     ]);
+  });
+});
+
+describe('trackingService food/water write payloads', () => {
+  const ingredient = {
+    id: 'i1',
+    name: 'Oats',
+    amount: 40,
+    unit: 'g' as const,
+    caloriesPer100g: 370,
+    nutritionData: { caloriesPer100g: 370, proteinPer100g: 13 },
+    calculatedCalories: 148,
+    calculatedProtein: 5,
+  };
+
+  const capture = () => {
+    const calls: { table: string; method: string; payload: unknown }[] = [];
+    (supabase.from as jest.Mock).mockImplementation((table: string) => {
+      const builder: Record<string, jest.Mock> = {};
+      for (const method of ['insert', 'update', 'delete'])
+        builder[method] = jest.fn().mockImplementation((payload?: unknown) => {
+          calls.push({ table, method, payload });
+          return builder;
+        });
+      builder.eq = jest.fn().mockReturnValue(builder);
+      builder.select = jest.fn().mockReturnValue(builder);
+      (builder as unknown as PromiseLike<Result>).then = ((resolve: (r: Result) => unknown) =>
+        resolve({ data: [{ id: 'x' }], error: null })) as never;
+      return builder;
+    });
+    return calls;
+  };
+
+  it('inserts a food entry then its ingredients with macro columns and the food_entry_id link', async () => {
+    const calls = capture();
+    await insertFoodEntry('u1', { ...food, ingredients: [ingredient] });
+
+    expect(calls.map((c) => `${c.method} ${c.table}`)).toEqual([
+      'insert food_entries',
+      'insert food_ingredients',
+    ]);
+    expect(calls[0].payload).toMatchObject({ id: 'f1', user_id: 'u1', meal_name: 'Lunch' });
+    expect(calls[1].payload).toEqual([
+      expect.objectContaining({
+        id: 'i1',
+        food_entry_id: 'f1',
+        user_id: 'u1',
+        name: 'Oats',
+        calories_per_100g: 370,
+        protein_per_100g: 13,
+        calculated_protein: 5,
+      }),
+    ]);
+  });
+
+  it('inserts water ingredients with only the water columns and the water_entry_id link', async () => {
+    const calls = capture();
+    await insertWaterEntry('u1', { ...water, ingredients: [ingredient] });
+
+    expect(calls.map((c) => `${c.method} ${c.table}`)).toEqual([
+      'insert water_entries',
+      'insert water_ingredients',
+    ]);
+    const [row] = calls[1].payload as Record<string, unknown>[];
+    expect(row).toMatchObject({ water_entry_id: 'w1', user_id: 'u1', calories_per_100g: 370 });
+    expect(row).not.toHaveProperty('food_entry_id');
+    expect(row).not.toHaveProperty('protein_per_100g');
+  });
+
+  it('skips the ingredient insert when there are none', async () => {
+    const calls = capture();
+    await insertWaterEntry('u1', water);
+    expect(calls.map((c) => c.table)).toEqual(['water_entries']);
+  });
+
+  it('replaces ingredients on update: update parent, delete old, insert new', async () => {
+    const calls = capture();
+    await updateFoodEntry('u1', { ...food, ingredients: [ingredient] });
+
+    expect(calls.map((c) => `${c.method} ${c.table}`)).toEqual([
+      'update food_entries',
+      'delete food_ingredients',
+      'insert food_ingredients',
+    ]);
+    expect(calls[0].payload).not.toHaveProperty('id');
+    expect(calls[0].payload).not.toHaveProperty('user_id');
   });
 });

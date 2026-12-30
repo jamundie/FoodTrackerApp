@@ -177,6 +177,8 @@ components/
 
 **Error handling:** every Supabase call is wrapped in `exec` / `execMaybe` / `execCount` from `lib/exec.ts`, which throws a `ServiceError` (`"<operation> failed: <detail>"`) on failure; `expectRows` makes an update that matched nothing (RLS) an error. Fetchers throw rather than returning `[]`. `TrackingContext` exposes `loadError` / `retryLoad`, rendered by `components/LoadErrorBanner.tsx` in the tabs layout. Photo helpers (`uploadPhoto`, `getDecryptedPhotoUri`) keep returning `null` on failure and `deletePhoto` is best-effort. Child ingredient rows are removed by `on delete cascade`, not client-side. See TDR-031.
 
+**Shared row mappers:** `lib/entryMappers.ts` maps food/water/bowel DB rows (and nested ingredient rows) to domain types. It is imported by `trackingService.ts` and by the `generate-health-report` edge function (`db.ts`), so the two cannot drift; it is listed with the other Deno-shared files in `eslint.config.js` and uses explicit `.ts` specifiers. Food and water insert/update/delete share one generic implementation in `trackingService.ts` (`insertEntry` / `updateEntry` / `deleteEntry`, parameterised by an `EntryKind` that names the tables and builds the per-table ingredient columns).
+
 **Entry queries:** `fetchFoodEntries` / `fetchWaterEntries` / `fetchBowelEntries` accept `{ since, until, limit, offset }` and order newest-first with `id` as a tiebreaker. `fetchEntryCounts` uses head-only exact counts. `fetchAllEntriesSince` pages 1000 rows at a time for the XLSX export (`hooks/useDataExport.ts`) and throws on failure so exports are never truncated. `components/LoadMoreButton.tsx` is the shared "Load more" control used by `FoodEntriesList`, `WaterEntriesList` and `BowelEntriesList`.
 
 **Meal photos flow:**
@@ -244,7 +246,7 @@ The app's first Supabase Edge Function (Deno runtime), introduced to fix the pre
 
 Gemini Vision meal-photo analysis, moved server-side (TDR-028) so the key is not in the app bundle.
 
-**Flow:** client sends `{ imageBase64, mimeType }` with the user's session JWT → function validates MIME type (jpeg/png/webp/gif) and size (~10 MB base64 cap) → calls `gemini-2.5-flash` (thinking disabled) with the nutrition-analysis prompt → parses the JSON array → returns `{ ingredients }`. Errors are returned as `{ error }` JSON; the client surfaces them via `extractFunctionErrorMessage` in `lib/trackingService.ts`. Shares the `GEMINI_API_KEY` secret with `generate-health-report`.
+**Flow:** client sends `{ imageBase64, mimeType }` with the user's session JWT → function validates MIME type (jpeg/png/webp/gif) and size (~10 MB base64 cap) → calls `gemini-2.5-flash` (thinking disabled) with the nutrition-analysis prompt → parses the JSON array → returns `{ ingredients }`. Errors are returned as `{ error }` JSON; the client surfaces them via `extractFunctionErrorMessage` in `lib/trackingService.ts`. Shares the `GEMINI_API_KEY` secret with `generate-health-report`; both functions make the REST call through `supabase/functions/_shared/gemini.ts` (`generateContent`) and keep only their own prompt and response handling.
 
 ### `lib/insightsEngine.ts` + `lib/ingredientTags.ts` (shared modules)
 

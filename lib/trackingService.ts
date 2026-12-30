@@ -8,12 +8,17 @@ import { exec, execCount, execMaybe } from '@/lib/exec';
 import { supabase } from '@/lib/supabase';
 import { Ingredient } from '@/types/ingredient';
 import {
+  mapBowelEntryRow,
+  mapFoodEntryRow,
+  mapWaterEntryRow,
+  type BowelEntryRow,
+  type FoodEntryRow,
+  type WaterEntryRow,
+} from '@/lib/entryMappers';
+import {
   FoodEntry,
   WaterEntry,
   BowelEntry,
-  BristolType,
-  BowelUrgency,
-  BowelVolume,
   UserProfile,
   HealthReport,
   TrackingData,
@@ -115,7 +120,7 @@ export async function fetchFoodEntries(
   userId: string,
   options: EntryQueryOptions = {},
 ): Promise<FoodEntry[]> {
-  const entries = await exec(
+  const entries: FoodEntryRow[] = await exec(
     'fetchFoodEntries',
     applyWindow(
       supabase
@@ -128,93 +133,17 @@ export async function fetchFoodEntries(
     ),
   );
 
-  return entries.map((row) => ({
-    id: row.id,
-    mealName: row.meal_name,
-    category: row.category,
-    timestamp: row.timestamp,
-    totalCalories: row.total_calories ?? undefined,
-    totalProtein: row.total_protein ?? undefined,
-    totalCarbs: row.total_carbs ?? undefined,
-    totalFat: row.total_fat ?? undefined,
-    totalFiber: row.total_fiber ?? undefined,
-    // photo_storage_path stored here; resolved to signed URL by the hook that displays it
-    photoUri: row.photo_storage_path ?? undefined,
-    ingredients: (row.food_ingredients as any[]).map(mapIngredientRow),
-  }));
+  return entries.map(mapFoodEntryRow);
 }
 
-export async function insertFoodEntry(userId: string, entry: FoodEntry): Promise<void> {
-  await exec(
-    'insertFoodEntry',
-    supabase.from('food_entries').insert({
-      id: entry.id,
-      user_id: userId,
-      meal_name: entry.mealName,
-      category: entry.category,
-      timestamp: toISOString(entry.timestamp),
-      total_calories: entry.totalCalories ?? null,
-      total_protein: entry.totalProtein ?? null,
-      total_carbs: entry.totalCarbs ?? null,
-      total_fat: entry.totalFat ?? null,
-      total_fiber: entry.totalFiber ?? null,
-      photo_storage_path: entry.photoUri ?? null,
-    }),
-  );
+export const insertFoodEntry = (userId: string, entry: FoodEntry) =>
+  insertEntry(FOOD, userId, entry, foodEntryFields(entry));
 
-  if (entry.ingredients.length > 0) {
-    await exec(
-      'insertFoodIngredients',
-      supabase
-        .from('food_ingredients')
-        .insert(entry.ingredients.map((ing) => mapFoodIngredientToRow(ing, userId, entry.id))),
-    );
-  }
-}
+export const deleteFoodEntry = (userId: string, entryId: string) =>
+  deleteEntry(FOOD, userId, entryId);
 
-export async function deleteFoodEntry(userId: string, entryId: string): Promise<void> {
-  await exec(
-    'deleteFoodEntry',
-    supabase.from('food_entries').delete().eq('id', entryId).eq('user_id', userId),
-  );
-}
-
-export async function updateFoodEntry(userId: string, entry: FoodEntry): Promise<void> {
-  await exec(
-    'updateFoodEntry',
-    supabase
-      .from('food_entries')
-      .update({
-        meal_name: entry.mealName,
-        category: entry.category,
-        timestamp: toISOString(entry.timestamp),
-        total_calories: entry.totalCalories ?? null,
-        total_protein: entry.totalProtein ?? null,
-        total_carbs: entry.totalCarbs ?? null,
-        total_fat: entry.totalFat ?? null,
-        total_fiber: entry.totalFiber ?? null,
-        photo_storage_path: entry.photoUri ?? null,
-      })
-      .eq('id', entry.id)
-      .eq('user_id', userId)
-      .select('id'),
-    { expectRows: true },
-  );
-
-  // Replace ingredients: delete old, insert new
-  await exec(
-    'deleteFoodIngredients',
-    supabase.from('food_ingredients').delete().eq('food_entry_id', entry.id),
-  );
-  if (entry.ingredients.length > 0) {
-    await exec(
-      'updateFoodIngredients',
-      supabase
-        .from('food_ingredients')
-        .insert(entry.ingredients.map((ing) => mapFoodIngredientToRow(ing, userId, entry.id))),
-    );
-  }
-}
+export const updateFoodEntry = (userId: string, entry: FoodEntry) =>
+  updateEntry(FOOD, userId, entry, foodEntryFields(entry));
 
 // ── water entries ─────────────────────────────────────────────
 
@@ -222,7 +151,7 @@ export async function fetchWaterEntries(
   userId: string,
   options: EntryQueryOptions = {},
 ): Promise<WaterEntry[]> {
-  const entries = await exec(
+  const entries: WaterEntryRow[] = await exec(
     'fetchWaterEntries',
     applyWindow(
       supabase
@@ -235,79 +164,17 @@ export async function fetchWaterEntries(
     ),
   );
 
-  return entries.map((row) => ({
-    id: row.id,
-    entryName: row.entry_name,
-    timestamp: row.timestamp,
-    volumePresetId: row.volume_preset_id,
-    volumeMl: row.volume_ml,
-    totalVolume: row.total_volume ?? undefined,
-    ingredients: (row.water_ingredients as any[]).map(mapIngredientRow),
-  }));
+  return entries.map(mapWaterEntryRow);
 }
 
-export async function insertWaterEntry(userId: string, entry: WaterEntry): Promise<void> {
-  await exec(
-    'insertWaterEntry',
-    supabase.from('water_entries').insert({
-      id: entry.id,
-      user_id: userId,
-      entry_name: entry.entryName,
-      timestamp: toISOString(entry.timestamp),
-      volume_preset_id: entry.volumePresetId,
-      volume_ml: entry.volumeMl,
-      total_volume: entry.totalVolume ?? null,
-    }),
-  );
+export const insertWaterEntry = (userId: string, entry: WaterEntry) =>
+  insertEntry(WATER, userId, entry, waterEntryFields(entry));
 
-  if (entry.ingredients.length > 0) {
-    await exec(
-      'insertWaterIngredients',
-      supabase
-        .from('water_ingredients')
-        .insert(entry.ingredients.map((ing) => mapWaterIngredientToRow(ing, userId, entry.id))),
-    );
-  }
-}
+export const deleteWaterEntry = (userId: string, entryId: string) =>
+  deleteEntry(WATER, userId, entryId);
 
-export async function deleteWaterEntry(userId: string, entryId: string): Promise<void> {
-  await exec(
-    'deleteWaterEntry',
-    supabase.from('water_entries').delete().eq('id', entryId).eq('user_id', userId),
-  );
-}
-
-export async function updateWaterEntry(userId: string, entry: WaterEntry): Promise<void> {
-  await exec(
-    'updateWaterEntry',
-    supabase
-      .from('water_entries')
-      .update({
-        entry_name: entry.entryName,
-        timestamp: toISOString(entry.timestamp),
-        volume_preset_id: entry.volumePresetId,
-        volume_ml: entry.volumeMl,
-        total_volume: entry.totalVolume ?? null,
-      })
-      .eq('id', entry.id)
-      .eq('user_id', userId)
-      .select('id'),
-    { expectRows: true },
-  );
-
-  await exec(
-    'deleteWaterIngredients',
-    supabase.from('water_ingredients').delete().eq('water_entry_id', entry.id),
-  );
-  if (entry.ingredients.length > 0) {
-    await exec(
-      'updateWaterIngredients',
-      supabase
-        .from('water_ingredients')
-        .insert(entry.ingredients.map((ing) => mapWaterIngredientToRow(ing, userId, entry.id))),
-    );
-  }
-}
+export const updateWaterEntry = (userId: string, entry: WaterEntry) =>
+  updateEntry(WATER, userId, entry, waterEntryFields(entry));
 
 // ── bowel entries ─────────────────────────────────────────────
 
@@ -315,7 +182,7 @@ export async function fetchBowelEntries(
   userId: string,
   options: EntryQueryOptions = {},
 ): Promise<BowelEntry[]> {
-  const entries = await exec(
+  const entries: BowelEntryRow[] = await exec(
     'fetchBowelEntries',
     applyWindow(
       supabase
@@ -328,18 +195,7 @@ export async function fetchBowelEntries(
     ),
   );
 
-  return entries.map((row) => ({
-    id: row.id,
-    timestamp: row.timestamp,
-    falseAlarm: row.false_alarm,
-    bristolType: row.bristol_type != null ? (row.bristol_type as BristolType) : undefined,
-    volume: row.volume != null ? (row.volume as BowelVolume) : undefined,
-    urgency: row.urgency as BowelUrgency,
-    hasBlood: row.has_blood,
-    painLevel: row.pain_level,
-    notes: row.notes ?? undefined,
-    photoUri: row.photo_storage_path ?? undefined,
-  }));
+  return entries.map(mapBowelEntryRow);
 }
 
 export async function insertBowelEntry(userId: string, entry: BowelEntry): Promise<void> {
@@ -566,66 +422,143 @@ function mapHealthReportRow(row: any): HealthReport {
   };
 }
 
-function mapIngredientRow(row: any): Ingredient {
-  const nd = {
-    caloriesPer100g: row.calories_per_100g ?? undefined,
-    proteinPer100g: row.protein_per_100g ?? undefined,
-    carbsPer100g: row.carbs_per_100g ?? undefined,
-    fatPer100g: row.fat_per_100g ?? undefined,
-    fiberPer100g: row.fiber_per_100g ?? undefined,
-    sugarPer100g: row.sugar_per_100g ?? undefined,
-    saltPer100g: row.salt_per_100g ?? undefined,
-  };
-  const hasNutrition = nd.caloriesPer100g !== undefined;
-  return {
-    id: row.id,
-    name: row.name,
-    amount: Number(row.amount),
-    unit: row.unit,
-    nutritionData: hasNutrition ? nd : undefined,
-    caloriesPer100g: nd.caloriesPer100g,
-    calculatedCalories: row.calculated_calories ?? undefined,
-    calculatedProtein: row.calculated_protein ?? undefined,
-    calculatedCarbs: row.calculated_carbs ?? undefined,
-    calculatedFat: row.calculated_fat ?? undefined,
-    calculatedFiber: row.calculated_fiber ?? undefined,
-  };
-}
+// ── food/water entry + ingredient write paths ─────────────────
 
-function mapFoodIngredientToRow(ing: Ingredient, userId: string, entryId: string) {
-  const nd = ing.nutritionData;
-  return {
-    id: ing.id,
-    food_entry_id: entryId,
-    user_id: userId,
-    name: ing.name,
-    amount: ing.amount,
-    unit: ing.unit,
-    calories_per_100g: ing.caloriesPer100g ?? nd?.caloriesPer100g ?? null,
-    protein_per_100g: nd?.proteinPer100g ?? null,
-    carbs_per_100g: nd?.carbsPer100g ?? null,
-    fat_per_100g: nd?.fatPer100g ?? null,
-    fiber_per_100g: nd?.fiberPer100g ?? null,
-    sugar_per_100g: nd?.sugarPer100g ?? null,
-    salt_per_100g: nd?.saltPer100g ?? null,
-    calculated_calories: ing.calculatedCalories ?? null,
-    calculated_protein: ing.calculatedProtein ?? null,
-    calculated_carbs: ing.calculatedCarbs ?? null,
-    calculated_fat: ing.calculatedFat ?? null,
-    calculated_fiber: ing.calculatedFiber ?? null,
-    nutrition_source: null, // populated by future Gemini hook
-  };
-}
+type EntryKind = {
+  entryTable: 'food_entries' | 'water_entries';
+  ingredientTable: 'food_ingredients' | 'water_ingredients';
+  entryIdColumn: 'food_entry_id' | 'water_entry_id';
+  label: 'Food' | 'Water';
+  toIngredientRow: (ing: Ingredient) => Record<string, unknown>;
+};
 
-function mapWaterIngredientToRow(ing: Ingredient, userId: string, entryId: string) {
-  return {
-    id: ing.id,
-    water_entry_id: entryId,
-    user_id: userId,
-    name: ing.name,
-    amount: ing.amount,
-    unit: ing.unit,
+const FOOD: EntryKind = {
+  entryTable: 'food_entries',
+  ingredientTable: 'food_ingredients',
+  entryIdColumn: 'food_entry_id',
+  label: 'Food',
+  toIngredientRow: (ing) => {
+    const nd = ing.nutritionData;
+    return {
+      calories_per_100g: ing.caloriesPer100g ?? nd?.caloriesPer100g ?? null,
+      protein_per_100g: nd?.proteinPer100g ?? null,
+      carbs_per_100g: nd?.carbsPer100g ?? null,
+      fat_per_100g: nd?.fatPer100g ?? null,
+      fiber_per_100g: nd?.fiberPer100g ?? null,
+      sugar_per_100g: nd?.sugarPer100g ?? null,
+      salt_per_100g: nd?.saltPer100g ?? null,
+      calculated_calories: ing.calculatedCalories ?? null,
+      calculated_protein: ing.calculatedProtein ?? null,
+      calculated_carbs: ing.calculatedCarbs ?? null,
+      calculated_fat: ing.calculatedFat ?? null,
+      calculated_fiber: ing.calculatedFiber ?? null,
+    };
+  },
+};
+
+const WATER: EntryKind = {
+  entryTable: 'water_entries',
+  ingredientTable: 'water_ingredients',
+  entryIdColumn: 'water_entry_id',
+  label: 'Water',
+  toIngredientRow: (ing) => ({
     calories_per_100g: ing.caloriesPer100g ?? null,
     calculated_calories: ing.calculatedCalories ?? null,
-  };
+  }),
+};
+
+const foodEntryFields = (entry: FoodEntry) => ({
+  meal_name: entry.mealName,
+  category: entry.category,
+  timestamp: toISOString(entry.timestamp),
+  total_calories: entry.totalCalories ?? null,
+  total_protein: entry.totalProtein ?? null,
+  total_carbs: entry.totalCarbs ?? null,
+  total_fat: entry.totalFat ?? null,
+  total_fiber: entry.totalFiber ?? null,
+  photo_storage_path: entry.photoUri ?? null,
+});
+
+const waterEntryFields = (entry: WaterEntry) => ({
+  entry_name: entry.entryName,
+  timestamp: toISOString(entry.timestamp),
+  volume_preset_id: entry.volumePresetId,
+  volume_ml: entry.volumeMl,
+  total_volume: entry.totalVolume ?? null,
+});
+
+type EntryWithIngredients = { id: string; ingredients: Ingredient[] };
+
+const ingredientRows = (
+  kind: EntryKind,
+  userId: string,
+  entry: EntryWithIngredients,
+): Record<string, unknown>[] =>
+  entry.ingredients.map((ing) => ({
+    id: ing.id,
+    [kind.entryIdColumn]: entry.id,
+    user_id: userId,
+    name: ing.name,
+    amount: ing.amount,
+    unit: ing.unit,
+    ...kind.toIngredientRow(ing),
+  }));
+
+async function insertIngredients(
+  kind: EntryKind,
+  operation: string,
+  userId: string,
+  entry: EntryWithIngredients,
+) {
+  if (entry.ingredients.length === 0) return;
+  await exec(
+    operation,
+    supabase.from(kind.ingredientTable).insert(ingredientRows(kind, userId, entry)),
+  );
+}
+
+async function insertEntry(
+  kind: EntryKind,
+  userId: string,
+  entry: EntryWithIngredients,
+  fields: Record<string, unknown>,
+): Promise<void> {
+  await exec(
+    `insert${kind.label}Entry`,
+    supabase.from(kind.entryTable).insert({ id: entry.id, user_id: userId, ...fields }),
+  );
+  await insertIngredients(kind, `insert${kind.label}Ingredients`, userId, entry);
+}
+
+async function updateEntry(
+  kind: EntryKind,
+  userId: string,
+  entry: EntryWithIngredients,
+  fields: Record<string, unknown>,
+): Promise<void> {
+  await exec(
+    `update${kind.label}Entry`,
+    supabase
+      .from(kind.entryTable)
+      .update(fields)
+      .eq('id', entry.id)
+      .eq('user_id', userId)
+      .select('id'),
+    { expectRows: true },
+  );
+
+  // Replace ingredients: delete old, insert new
+  await exec(
+    `delete${kind.label}Ingredients`,
+    supabase.from(kind.ingredientTable).delete().eq(kind.entryIdColumn, entry.id),
+  );
+  await insertIngredients(kind, `update${kind.label}Ingredients`, userId, entry);
+}
+
+// Ingredient rows are removed by the table's ON DELETE CASCADE.
+async function deleteEntry(kind: EntryKind, userId: string, entryId: string): Promise<void> {
+  await exec(
+    `delete${kind.label}Entry`,
+    supabase.from(kind.entryTable).delete().eq('id', entryId).eq('user_id', userId),
+  );
 }

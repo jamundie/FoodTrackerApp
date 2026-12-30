@@ -32,6 +32,10 @@ This is a React Native food tracking app built with Expo Router, TypeScript, and
 - Supabase client singleton is in `lib/supabase.ts` — import from there, never instantiate inline
 - `TrackingContext` uses `user?.id` (not the whole `user` object) as `useEffect` dependency to prevent re-running when the auth provider returns a new object reference on re-render
 
+### Shared code
+- Row-to-domain mapping lives once in `lib/entryMappers.ts` (shared with the edge function; keep it free of RN/Deno APIs and use `.ts` import specifiers). Food/water writes go through the generic `insertEntry`/`updateEntry`/`deleteEntry` in `trackingService.ts`; add a new `EntryKind` rather than copying them
+- Edge functions call Gemini through `supabase/functions/_shared/gemini.ts`; don't add another `fetch` to the Gemini API
+
 ### Mutations
 - Every `TrackingContext` add/update/delete goes through `runMutation`: persist first, then update state, rethrow on failure. No optimistic updates, no swallowed errors. Callers `await` the mutation and `Alert.alert` on failure; new mutations need a success and a failure test
 

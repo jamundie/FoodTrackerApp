@@ -7,6 +7,7 @@ const prettierConfig = require('eslint-config-prettier/flat');
 const denoSharedFiles = [
   'lib/insightsEngine.ts',
   'lib/ingredientTags.ts',
+  'lib/entryMappers.ts',
   'utils/dateUtils.ts',
   'types/tracking.ts',
   'types/ingredient.ts',

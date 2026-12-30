@@ -75,5 +75,6 @@ jobs:
       - name: Deno check
         run: |
           for fn in supabase/functions/*/; do
+            case "$fn" in */_*) continue ;; esac
             deno check --config "${fn}deno.json" "${fn}index.ts"
           done

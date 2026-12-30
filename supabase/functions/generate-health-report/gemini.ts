@@ -1,8 +1,6 @@
-// Gemini text generation for the health report narrative.
-// Mirrors the REST call shape used by lib/geminiService.ts (vision, client-side),
-// but this is a text-only prompt and the key is read from an Edge Function secret
-// (GEMINI_API_KEY) — never EXPO_PUBLIC_* — closing the gap flagged in TDR-021.
-const MODEL = "gemini-2.5-flash";
+// Gemini text generation for the health report narrative. The raw REST call lives in
+// ../_shared/gemini.ts; this file owns the prompt and report-specific handling.
+import { GEMINI_MODEL, generateContent } from "../_shared/gemini.ts";
 
 const SAFETY_FRAMING = `IMPORTANT — include all of the following in your response, worded naturally:
 - This report is not medical advice. It highlights statistical patterns only.
@@ -29,46 +27,18 @@ Data:
 ${JSON.stringify(payload)}`;
 }
 
-type GeminiResponse = {
-  candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  error?: { message: string; code: number };
-};
-
 /** Generates the AI report text from a compact stats/correlation payload. Never receives raw entries. */
 export async function generateReportText(
   payload: unknown,
   hasBlood: boolean,
 ): Promise<{ text: string; model: string }> {
-  const apiKey = Deno.env.get("GEMINI_API_KEY") ?? "";
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY secret is not configured. Run: supabase secrets set GEMINI_API_KEY=...");
-  }
-
-  const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`;
-
-  const response = await fetch(apiUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: buildPrompt(payload, hasBlood) }] }],
-      // thinkingBudget: 0 disables 2.5 Flash's internal "thinking" tokens, which
-      // otherwise eat into maxOutputTokens and can truncate the visible report text.
-      generationConfig: {
-        temperature: 0.4,
-        maxOutputTokens: 1024,
-        thinkingConfig: { thinkingBudget: 0 },
-      },
-    }),
+  const raw = await generateContent([{ text: buildPrompt(payload, hasBlood) }], {
+    temperature: 0.4,
+    maxOutputTokens: 1024,
   });
 
-  const json: GeminiResponse = await response.json();
-
-  if (!response.ok || json.error) {
-    throw new Error(json.error?.message ?? `Gemini API error ${response.status}`);
-  }
-
-  const text = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  const text = raw.trim();
   if (!text) throw new Error("Gemini returned an empty report");
 
-  return { text, model: MODEL };
+  return { text, model: GEMINI_MODEL };
 }
