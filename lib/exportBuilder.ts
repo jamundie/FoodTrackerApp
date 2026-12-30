@@ -8,6 +8,7 @@ import {
   aggregateDailyStats,
   computeCorrelations,
   extractTriggerExposures,
+  LOOKBACK_BUFFER_MS,
   MIN_EXPOSED_SAMPLE_SIZE,
 } from './insightsEngine';
 import { tagIngredient } from './ingredientTags';
@@ -33,9 +34,6 @@ export type ExportSheets = {
   dailySummary: SheetRows;
   patterns: SheetRows;
 };
-
-// Matches LOOKBACK_BUFFER_DAYS in the generate-health-report Edge Function.
-export const LOOKBACK_BUFFER_MS = 2 * 24 * 60 * 60 * 1000;
 
 const MAX_DAYS = 3660; // guards against absurd all-time ranges from bad timestamps
 

@@ -60,3 +60,6 @@ supabase/.temp/
 !.graphify/GRAPH_REPORT.md
 !.graphify/manifest.json
 !.graphify/scope.json
+
+# Deno (edge functions)
+deno.lock

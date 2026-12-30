@@ -240,11 +240,13 @@ The app's first Supabase Edge Function (Deno runtime), introduced to fix the pre
 **Flow:**
 1. Client calls the function with `{ periodStart, periodEnd }` (`YYYY-MM-DD`), authenticated via the user's session JWT — no service-role key, RLS applies throughout
 2. Rate limit check: rejects with `429` if the caller already has ≥5 `health_reports` rows generated in the last 24h
-3. Fetches `food_entries`, `water_entries`, `bowel_entries` for the period, widened by a 2-day lookback buffer on food/water only (so a bowel entry near the period start can still see triggers just before it)
+3. Fetches `food_entries`, `water_entries`, `bowel_entries` for the period, widened by the shared `LOOKBACK_BUFFER_MS` (`lib/insightsEngine.ts`, the longest lookback window, 48h) on food/water only (so a bowel entry near the period start can still see triggers just before it)
 4. Computes `summary_stats` and `correlations` via `lib/insightsEngine.ts` — the **same shared module** used by the Stats screen, imported by relative path into the Deno function (see below)
 5. Sends only that compact JSON (never raw entry logs) to Gemini (`gemini-2.5-flash`, thinking disabled to avoid output truncation) with a report-writing prompt hard-coding the "not medical advice" and correlation-≠-causation framing
-6. A code-level backstop (`ensureBloodCallout`) appends a doctor recommendation if the model's own text somehow omits it despite `hasBlood === true` in the period's data — the mandatory safety call-out never depends solely on prompt compliance
+6. A code-level backstop (`ensureBloodCallout` in `safety.ts`) appends a fixed safety block when `hasBlood === true` and no sentence firmly tells the reader to see a doctor (negated or hedged mentions such as "no need to see a doctor" do not count) — the mandatory safety call-out never depends solely on prompt compliance
 7. Inserts the result into `health_reports` and returns it to the caller
+
+**Tests:** `deno test --allow-env` in each function directory (TDR-038), run by the `deno` CI job. Handlers are exported as `handleRequest` and tested with a stubbed Gemini `fetch` and a real supabase-js client over an in-memory PostgREST (`supabase/functions/_shared/testing.ts`).
 
 **Secrets:** the Gemini key is stored as an Edge Function secret (`GEMINI_API_KEY`, via `supabase secrets set`), never `EXPO_PUBLIC_*`. Local dev reads it from `supabase/functions/.env` (gitignored).
 

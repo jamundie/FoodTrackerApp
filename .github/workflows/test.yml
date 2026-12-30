@@ -79,6 +79,13 @@ jobs:
             deno check --config "${fn}deno.json" "${fn}index.ts"
           done
 
+      - name: Deno tests
+        run: |
+          for fn in supabase/functions/*/; do
+            case "$fn" in */_*) continue ;; esac
+            deno test --allow-env --config "${fn}deno.json" "$fn"
+          done
+
   integration:
     name: Integration tests (local Supabase)
     runs-on: ubuntu-latest

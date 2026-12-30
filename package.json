@@ -25,7 +25,8 @@
     ],
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/lib/__tests__/integration/"
+      "/lib/__tests__/integration/",
+      "/supabase/functions/"
     ],
     "globalSetup": "<rootDir>/jest.globalSetup.js"
   },
