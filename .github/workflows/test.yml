@@ -106,7 +106,8 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.116.0
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Start local Supabase (applies migrations and seed.sql)
         run: supabase start -x realtime,studio,imgproxy,edge-runtime,logflare,vector,mailpit,supavisor,postgres-meta
