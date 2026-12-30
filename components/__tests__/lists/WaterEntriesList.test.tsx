@@ -154,6 +154,24 @@ describe('WaterEntriesList', () => {
     );
   });
 
+  it('confirming delete calls onDeleteEntry and alerts when it fails', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const onDelete = jest.fn().mockRejectedValue(new Error('denied'));
+    const { getByTestId } = render(
+      <WaterEntriesList waterEntries={[mockWaterEntries[0]]} onDeleteEntry={onDelete} />,
+    );
+    fireEvent.press(getByTestId('delete-water-entry-1'));
+    const buttons = alertSpy.mock.calls[alertSpy.mock.calls.length - 1][2] as {
+      text: string;
+      onPress?: () => Promise<void>;
+    }[];
+    await buttons.find((b) => b.text === 'Delete')!.onPress!();
+
+    expect(onDelete).toHaveBeenCalledWith('1');
+    expect(alertSpy).toHaveBeenLastCalledWith('Error', 'Failed to delete entry. Please try again.');
+    alertSpy.mockRestore();
+  });
+
   it('uses correct plural form for ingredients', () => {
     const { getByText } = render(<WaterEntriesList waterEntries={[mockWaterEntries[0]]} />);
     expect(getByText('1 ingredient')).toBeTruthy();

@@ -156,7 +156,7 @@ components/
 - Uses `user?.id` (not the whole `user` object) as `useEffect` dependency to avoid re-running on object reference changes
 - **Windowed loading**: sign-in loads only the last 30 days of entries plus total counts (`fetchEntryCounts`). `counts`, `hasMore`, `loadingMore` and `loadMore(type)` expose the totals and page older entries (20 at a time, timestamp cursor, deduped by id) for the Food/Water/Bowel lists. See TDR-030
 - **Load errors**: a failed initial load or `loadMore` sets `loadError` (cleared on the next success; loaded entries are kept) and `retryLoad()` re-runs the initial load. See TDR-031
-- **Optimistic updates**: `addFoodEntry` / `addWaterEntry` update local state immediately before the Supabase write resolves
+- **Persist-first mutations**: every add/update/delete goes through `runMutation`, which awaits the Supabase write and only then updates local state; failures are rethrown for the caller to surface (profile save, entry forms and list deletes show an alert). See TDR-032
 - User tracking data (food, water, bowel): the loaded window only — recent 30 days plus any pages loaded via "Load more"; totals live in `counts`
 - User profile (`userProfile`: display name, age, weight, height, daily water goal, default glass volume preset)
 
@@ -310,7 +310,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 ### Testing Strategy
 - **Framework**: Jest + `@testing-library/react-native`
 - **Global mocks**: `jest.setup.ts` mocks `lib/supabase`, `lib/trackingService`, `hooks/AuthContext`, `hooks/useRefreshOnFocus` (needs a navigation container) and `expo-secure-store` so all tests run without network or native modules
-- **Async pattern**: Tests that render `TrackingProvider` must wait for the initial `load()` to settle (`await waitFor(() => loading === 'ready')`) before asserting on context-driven state, to avoid race conditions with optimistic updates
+- **Async pattern**: Tests that render `TrackingProvider` must wait for the initial `load()` to settle (`await waitFor(() => loading === 'ready')`) before asserting on context-driven state, to avoid race conditions with in-flight loads
 - **Test organization**: `components/__tests__/forms/`, `lists/`, `modals/`, `screens/`
 
 ### Code Quality
@@ -353,7 +353,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 | Macro tracking | Complete | `Ingredient` carries `calculatedProtein/Carbs/Fat`; `FoodEntry` carries `totalProtein/Carbs/Fat`; `calculateTotals()` in `foodHelpers.ts` |
 | Nutrition goals | Complete | `UserProfile` carries `dailyCalorieGoal/ProteinGoal/CarbGoal/FatGoal`; set in Profile tab; shown in `DailySummaryCard` |
 | Daily summary | Complete | `DailySummaryCard` on Home — today's calorie + macro progress bars vs goals; context-driven, no props |
-| Water tracking | Complete | Volume preset selector, optional ingredients, optimistic updates, Supabase-persisted |
+| Water tracking | Complete | Volume preset selector, optional ingredients, Supabase-persisted |
 | User profile | Complete | Display name, age, weight, height, water goal, glass size, nutrition goals — Supabase-persisted |
 | Auth | Complete | Email/password, session in device keychain |
 | Bowel movement tracking | Complete | Bristol scale 1–7 (optional on false alarm), false alarm flag, optional volume (next to none/little/average/above average/large; migration `010_bowel_volume.sql`), urgency, pain level 0–10, blood flag, notes — Supabase-persisted via `bowel_entries` |

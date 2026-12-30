@@ -216,140 +216,118 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
     bowel: totals.bowel > data.bowelEntries.length,
   };
 
-  const addFoodEntry = useCallback(
-    async (entry: FoodEntry) => {
+  // Every mutation persists first and only then touches local state, so a concurrent load()
+  // cannot overwrite it and a failure leaves state untouched. Failures are rethrown for the caller to surface.
+  const runMutation = useCallback(
+    async (name: string, mutate: (userId: string) => Promise<void>) => {
       if (!userId) return;
-
-      const persistedEntry = await withUploadedPhoto(userId, entry);
-
-      // Persist first — then update local state so load() cannot race and overwrite
-      await insertFoodEntry(userId, persistedEntry);
-      setData((prev) => ({
-        ...prev,
-        foodEntries: [persistedEntry, ...prev.foodEntries],
-      }));
-      setTotals((prev) => ({ ...prev, food: prev.food + 1 }));
-    },
-    [userId],
-  );
-
-  const addWaterEntry = useCallback(
-    async (entry: WaterEntry) => {
-      if (!userId) return;
-
-      setData((prev) => ({
-        ...prev,
-        waterEntries: [entry, ...prev.waterEntries],
-      }));
-      setTotals((prev) => ({ ...prev, water: prev.water + 1 }));
-
       try {
-        await insertWaterEntry(userId, entry);
+        await mutate(userId);
       } catch (err) {
-        console.error('[TrackingContext] addWaterEntry:', err);
-        setData((prev) => ({
-          ...prev,
-          waterEntries: prev.waterEntries.filter((e) => e.id !== entry.id),
-        }));
-        setTotals((prev) => ({ ...prev, water: Math.max(prev.water - 1, 0) }));
-      }
-    },
-    [userId],
-  );
-
-  const addBowelEntry = useCallback(
-    async (entry: BowelEntry) => {
-      if (!userId) return;
-
-      // Persist first — local state update after so a concurrent load() cannot race and overwrite
-      try {
-        const persistedEntry = await withUploadedPhoto(userId, entry);
-        await insertBowelEntry(userId, persistedEntry);
-        setData((prev) => ({
-          ...prev,
-          bowelEntries: [persistedEntry, ...prev.bowelEntries],
-        }));
-        setTotals((prev) => ({ ...prev, bowel: prev.bowel + 1 }));
-      } catch (err) {
-        console.error('[TrackingContext] addBowelEntry:', err);
+        console.error(`[TrackingContext] ${name}:`, err);
         throw err;
       }
     },
     [userId],
   );
 
+  const addFoodEntry = useCallback(
+    (entry: FoodEntry) =>
+      runMutation('addFoodEntry', async (uid) => {
+        const persistedEntry = await withUploadedPhoto(uid, entry);
+        await insertFoodEntry(uid, persistedEntry);
+        setData((prev) => ({ ...prev, foodEntries: [persistedEntry, ...prev.foodEntries] }));
+        setTotals((prev) => ({ ...prev, food: prev.food + 1 }));
+      }),
+    [runMutation],
+  );
+
+  const addWaterEntry = useCallback(
+    (entry: WaterEntry) =>
+      runMutation('addWaterEntry', async (uid) => {
+        await insertWaterEntry(uid, entry);
+        setData((prev) => ({ ...prev, waterEntries: [entry, ...prev.waterEntries] }));
+        setTotals((prev) => ({ ...prev, water: prev.water + 1 }));
+      }),
+    [runMutation],
+  );
+
+  const addBowelEntry = useCallback(
+    (entry: BowelEntry) =>
+      runMutation('addBowelEntry', async (uid) => {
+        const persistedEntry = await withUploadedPhoto(uid, entry);
+        await insertBowelEntry(uid, persistedEntry);
+        setData((prev) => ({ ...prev, bowelEntries: [persistedEntry, ...prev.bowelEntries] }));
+        setTotals((prev) => ({ ...prev, bowel: prev.bowel + 1 }));
+      }),
+    [runMutation],
+  );
+
   const updateUserProfile = useCallback(
-    async (profile: UserProfile) => {
-      if (!userId) return;
-      setUserProfile(profile);
-      try {
-        await upsertUserProfile(userId, profile);
-      } catch (err) {
-        console.error('[TrackingContext] updateUserProfile:', err);
-      }
-    },
-    [userId],
+    (profile: UserProfile) =>
+      runMutation('updateUserProfile', async (uid) => {
+        await upsertUserProfile(uid, profile);
+        setUserProfile(profile);
+      }),
+    [runMutation],
   );
 
   const deleteFoodEntry = useCallback(
-    async (id: string) => {
-      if (!userId) return;
-      await svcDeleteFoodEntry(userId, id);
-      setData((prev) => ({
-        ...prev,
-        foodEntries: prev.foodEntries.filter((e) => e.id !== id),
-      }));
-      setTotals((prev) => ({ ...prev, food: Math.max(prev.food - 1, 0) }));
-    },
-    [userId],
+    (id: string) =>
+      runMutation('deleteFoodEntry', async (uid) => {
+        await svcDeleteFoodEntry(uid, id);
+        setData((prev) => ({ ...prev, foodEntries: prev.foodEntries.filter((e) => e.id !== id) }));
+        setTotals((prev) => ({ ...prev, food: Math.max(prev.food - 1, 0) }));
+      }),
+    [runMutation],
   );
 
   const deleteWaterEntry = useCallback(
-    async (id: string) => {
-      if (!userId) return;
-      await svcDeleteWaterEntry(userId, id);
-      setData((prev) => ({
-        ...prev,
-        waterEntries: prev.waterEntries.filter((e) => e.id !== id),
-      }));
-      setTotals((prev) => ({ ...prev, water: Math.max(prev.water - 1, 0) }));
-    },
-    [userId],
+    (id: string) =>
+      runMutation('deleteWaterEntry', async (uid) => {
+        await svcDeleteWaterEntry(uid, id);
+        setData((prev) => ({
+          ...prev,
+          waterEntries: prev.waterEntries.filter((e) => e.id !== id),
+        }));
+        setTotals((prev) => ({ ...prev, water: Math.max(prev.water - 1, 0) }));
+      }),
+    [runMutation],
   );
 
   const updateFoodEntry = useCallback(
-    async (entry: FoodEntry) => {
-      if (!userId) return;
-      const previousPhoto = dataRef.current.foodEntries.find((e) => e.id === entry.id)?.photoUri;
-      const persistedEntry = await withUploadedPhoto(userId, entry);
-      if (entry.photoUri && !persistedEntry.photoUri) throw new Error('Photo upload failed');
+    (entry: FoodEntry) =>
+      runMutation('updateFoodEntry', async (uid) => {
+        const previousPhoto = dataRef.current.foodEntries.find((e) => e.id === entry.id)?.photoUri;
+        const persistedEntry = await withUploadedPhoto(uid, entry);
+        if (entry.photoUri && !persistedEntry.photoUri) throw new Error('Photo upload failed');
 
-      await svcUpdateFoodEntry(userId, persistedEntry);
-      if (
-        previousPhoto &&
-        !isLocalPhotoUri(previousPhoto) &&
-        previousPhoto !== persistedEntry.photoUri
-      ) {
-        await deletePhoto(previousPhoto);
-      }
-      setData((prev) => ({
-        ...prev,
-        foodEntries: prev.foodEntries.map((e) => (e.id === entry.id ? persistedEntry : e)),
-      }));
-    },
-    [userId],
+        await svcUpdateFoodEntry(uid, persistedEntry);
+        if (
+          previousPhoto &&
+          !isLocalPhotoUri(previousPhoto) &&
+          previousPhoto !== persistedEntry.photoUri
+        ) {
+          await deletePhoto(previousPhoto);
+        }
+        setData((prev) => ({
+          ...prev,
+          foodEntries: prev.foodEntries.map((e) => (e.id === entry.id ? persistedEntry : e)),
+        }));
+      }),
+    [runMutation],
   );
 
   const updateWaterEntry = useCallback(
-    async (entry: WaterEntry) => {
-      if (!userId) return;
-      await svcUpdateWaterEntry(userId, entry);
-      setData((prev) => ({
-        ...prev,
-        waterEntries: prev.waterEntries.map((e) => (e.id === entry.id ? entry : e)),
-      }));
-    },
-    [userId],
+    (entry: WaterEntry) =>
+      runMutation('updateWaterEntry', async (uid) => {
+        await svcUpdateWaterEntry(uid, entry);
+        setData((prev) => ({
+          ...prev,
+          waterEntries: prev.waterEntries.map((e) => (e.id === entry.id ? entry : e)),
+        }));
+      }),
+    [runMutation],
   );
 
   return (

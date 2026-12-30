@@ -32,6 +32,9 @@ This is a React Native food tracking app built with Expo Router, TypeScript, and
 - Supabase client singleton is in `lib/supabase.ts` — import from there, never instantiate inline
 - `TrackingContext` uses `user?.id` (not the whole `user` object) as `useEffect` dependency to prevent re-running when the auth provider returns a new object reference on re-render
 
+### Mutations
+- Every `TrackingContext` add/update/delete goes through `runMutation`: persist first, then update state, rethrow on failure. No optimistic updates, no swallowed errors. Callers `await` the mutation and `Alert.alert` on failure; new mutations need a success and a failure test
+
 ### Windowed Data Loading
 - Never fetch an unbounded entry history. Initial load is the last `INITIAL_LOAD_DAYS` (30); older entries come from `loadMore(type)` (`PAGE_SIZE` 20, timestamp cursor, dedupe by id). Show totals from `counts`, not `data.*.length`, and render `LoadMoreButton` while `hasMore[type]` is true
 - Anything needing data beyond the window (e.g. export) fetches it on demand via `trackingService` (`fetchAllEntriesSince`) instead of reading `useTracking().data`
@@ -242,7 +245,7 @@ npm run ios            # iOS build
   await waitFor(() => expect(getByTestId('context-loading').props.children).toBe('ready'));
   // Now safe to interact and assert on state
   ```
-  This prevents a race where `load()` resolves after an optimistic update and overwrites it with empty data.
+  This prevents a race where `load()` resolves after a mutation and overwrites it with empty data.
 - **Test Organization**: Component tests must be organized into appropriate subfolders within `components/__tests__/`:
   - `forms/` - for form components (e.g., `IngredientForm`, `MealInfoForm`)
   - `lists/` - for list/display components (e.g., `FoodEntriesList`, `RecentActivities`)
