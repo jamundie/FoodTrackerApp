@@ -52,7 +52,7 @@ export default function SignUpScreen() {
 
   if (success) {
     return (
-      <View style={s.container}>
+      <View style={s.container} testID="signup-success">
         <View style={s.card}>
           <Text style={s.title}>Check your email</Text>
           <Text style={[s.subtitle, s.subtitleFlush]}>
@@ -62,7 +62,10 @@ export default function SignUpScreen() {
           </Text>
         </View>
         <View style={s.switchRow}>
-          <TouchableOpacity onPress={() => router.replace('/(auth)/sign-in')}>
+          <TouchableOpacity
+            onPress={() => router.replace('/(auth)/sign-in')}
+            testID="signup-back-to-sign-in"
+          >
             <Text style={s.switchLink}>Back to Sign In</Text>
           </TouchableOpacity>
         </View>
@@ -83,7 +86,7 @@ export default function SignUpScreen() {
           <Text style={s.subtitle}>Invite-only — contact the app owner for access</Text>
 
           {error && (
-            <View style={s.errorBox}>
+            <View style={s.errorBox} testID="signup-error">
               <Text style={s.errorText}>{error}</Text>
             </View>
           )}
@@ -101,6 +104,7 @@ export default function SignUpScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             textContentType="emailAddress"
+            testID="signup-email-input"
           />
 
           <Text style={s.fieldLabel}>Password</Text>
@@ -114,6 +118,7 @@ export default function SignUpScreen() {
             placeholderTextColor="#aaa"
             secureTextEntry
             textContentType="newPassword"
+            testID="signup-password-input"
           />
 
           <Text style={s.fieldLabel}>Confirm Password</Text>
@@ -127,12 +132,14 @@ export default function SignUpScreen() {
             placeholderTextColor="#aaa"
             secureTextEntry
             textContentType="newPassword"
+            testID="signup-confirm-input"
           />
 
           <TouchableOpacity
             style={[s.primaryButton, loading && s.primaryButtonDisabled]}
             onPress={handleSignUp}
             disabled={loading}
+            testID="signup-submit-button"
           >
             {loading ? (
               <ActivityIndicator color="#fff" />
@@ -144,7 +151,10 @@ export default function SignUpScreen() {
 
         <View style={s.switchRow}>
           <Text style={s.switchText}>Already have an account?</Text>
-          <TouchableOpacity onPress={() => router.replace('/(auth)/sign-in')}>
+          <TouchableOpacity
+            onPress={() => router.replace('/(auth)/sign-in')}
+            testID="goto-sign-in-link"
+          >
             <Text style={s.switchLink}> Sign In</Text>
           </TouchableOpacity>
         </View>

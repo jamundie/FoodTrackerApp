@@ -11,6 +11,8 @@ Welcome to the Food Tracker App documentation! This directory contains comprehen
   - Performance considerations
   - Component hierarchies
 
+- **[FEATURES.md](./FEATURES.md)** - Feature map: every screen and feature, its files and its stable `testID`s (checked by a test)
+
 ### Technical Decisions
 - **[TECHNICAL_DECISIONS.md](./TECHNICAL_DECISIONS.md)** - Index of decision records (TDRs), one per file under **[decisions/](./decisions/)**
   - Major architectural choices

@@ -13,14 +13,14 @@ export default function ProfileScreen() {
   const { signOut, user } = useAuth();
 
   return (
-    <ScrollView style={[styles.container, profileStyles.container]}>
+    <ScrollView style={[styles.container, profileStyles.container]} testID="profile-screen">
       <ThemedView style={styles.content}>
         <ThemedText type="title" style={styles.title}>
           My Profile
         </ThemedText>
 
         {user?.email && (
-          <View style={profileStyles.card}>
+          <View style={profileStyles.card} testID="profile-signed-in-card">
             <Text style={[profileStyles.fieldLabel, profileStyles.signedInLabel]}>
               Signed in as
             </Text>
@@ -35,6 +35,7 @@ export default function ProfileScreen() {
         <TouchableOpacity
           style={[profileStyles.saveButton, profileStyles.signOutButton]}
           onPress={signOut}
+          testID="sign-out-button"
         >
           <Text style={profileStyles.saveButtonText}>Sign Out</Text>
         </TouchableOpacity>

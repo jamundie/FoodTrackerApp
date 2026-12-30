@@ -69,7 +69,7 @@ export default function DailySummaryCard() {
   const remaining = calGoal ? Math.max(calGoal - todayTotals.calories, 0) : null;
 
   return (
-    <View style={styles.card}>
+    <View style={styles.card} testID="daily-summary-card">
       <Text style={styles.heading}>Today</Text>
 
       {/* Calorie ring summary */}

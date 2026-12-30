@@ -18,7 +18,7 @@ utils/        # Pure helpers: dateUtils, foodHelpers, waterHelpers, photoEncrypt
 styles/       # StyleSheet files, one per screen/component group
 constants/    # Colors.ts — light/dark palette tokens
 supabase/     # migrations/ (applied by CI), functions/ (Deno edge functions: analyse-meal-photo, generate-health-report, _shared)
-docs/         # ARCHITECTURE.md, TECHNICAL_DECISIONS.md, decisions/ (one TDR per file)
+docs/         # ARCHITECTURE.md, FEATURES.md (feature map), TECHNICAL_DECISIONS.md, decisions/ (one TDR per file)
 scripts/      # Dev tooling (graphify-check)
 ```
 
@@ -69,6 +69,7 @@ Modules imported by both the app and Deno edge functions (`lib/insightsEngine.ts
 Docs are for judgement and history, not for restating code.
 
 - **TDR** (`docs/decisions/NNN-slug.md` plus a row in `docs/TECHNICAL_DECISIONS.md`; check the index for the next number) for: a new dependency, screen or navigation pattern, change to context shape, persistence change, new component category or test folder, or a changed architectural pattern. Not for bug fixes, refactors, or new components that follow an existing pattern. Template: Date, Status, Context, Decision (with alternatives), Consequences.
+- **`docs/FEATURES.md`**: the feature map and its `testID`s. Name features and screens as it does. Adding, removing or renaming a `testID` in `app/` or `components/` means updating it in the same change; `lib/__tests__/featureMap.test.ts` fails otherwise.
 - **`docs/ARCHITECTURE.md`**: update it when you add or remove a screen, table, edge function, dependency or data flow. Delete stale text rather than appending. Do not add detail the code already shows.
 - **`docs/diagrams/`**: update when component structure or `TrackingContext` data flow changes. Load the `drawio` skill (`.opencode/skills/drawio/`) before authoring draw.io XML.
 - This file: update when the project structure or a convention changes.

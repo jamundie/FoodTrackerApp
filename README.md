@@ -54,7 +54,7 @@ A mobile-first app for tracking food and water intake, with progress snapshots a
 - **[Architecture Overview](./docs/ARCHITECTURE.md)** - Complete technical architecture with diagrams
 - **[Feature Documentation](./docs/FEATURES.md)** - Comprehensive user-facing feature guide
 - **[Technical Decisions](./docs/TECHNICAL_DECISIONS.md)** - Decision records and rationale  
-- **[Component Diagrams](./docs/COMPONENT_DIAGRAMS.md)** - Visual component structure and roadmap
+- **[Diagrams](./docs/diagrams/)** - System overview and component hierarchy
 - **[Documentation Index](./docs/README.md)** - Navigation guide for all docs
 
 ---

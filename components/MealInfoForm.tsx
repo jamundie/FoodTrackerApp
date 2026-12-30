@@ -51,12 +51,17 @@ export default function MealInfoForm({
           onChangeText={onUpdateMealName}
           placeholder="e.g., Lasagne, Chicken Salad"
           placeholderTextColor="#999"
+          testID="meal-name-input"
         />
       </View>
 
       <View style={styles.inputGroup}>
         <ThemedText type="defaultSemiBold">Category</ThemedText>
-        <TouchableOpacity style={styles.dropdownButton} onPress={onShowCategoryDropdown}>
+        <TouchableOpacity
+          style={styles.dropdownButton}
+          onPress={onShowCategoryDropdown}
+          testID="category-picker-button"
+        >
           <Text style={[styles.dropdownButtonText, !mealInfo.category && styles.placeholderText]}>
             {mealInfo.category || 'Select a category'}
           </Text>

@@ -14,6 +14,7 @@ export default function HomeScreen() {
 
   return (
     <ScrollView
+      testID="home-screen"
       style={styles.container}
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={true}
@@ -68,7 +69,7 @@ export default function HomeScreen() {
           </Pressable>
         </View>
       </View>
-      <View style={styles.progressSnapshot}>
+      <View style={styles.progressSnapshot} testID="progress-snapshot">
         <Text style={styles.header}>Progress Snapshot</Text>
         <ProgressChart
           foodEntries={data.foodEntries}

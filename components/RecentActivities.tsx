@@ -71,7 +71,7 @@ export default function RecentActivities({
   };
 
   return (
-    <View style={styles.recentActivities}>
+    <View style={styles.recentActivities} testID="recent-activities">
       <Text style={styles.header}>Recent Activities</Text>
 
       {allActivities.length === 0 ? (
