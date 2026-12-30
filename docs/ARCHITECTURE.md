@@ -327,7 +327,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 - **Integration tests** (TDR-036): `npm run test:integration` runs `lib/__tests__/integration/` against a local Supabase (`supabase start`, `supabase db reset`) with the real client and the real `lib/trackingService.ts`, no `jest.setup.ts` mocks. `supabase/seed.sql` provides three users (alice, bob, carol; password in `fixtures.ts`) and a fixed dataset. Suites: `trackingService` CRUD, pagination and `fetchAllEntriesSince`; `rls` cross-user isolation for every table and the `user-photos` bucket; `policyCoverage`, which instruments the client and fails if a table operation the service performs has no policy. They are excluded from `npm test` and run in the `integration` CI job.
 
 ### Code Quality
-- **Husky**: Pre-commit hooks
+- **Husky**: pre-commit runs `lint-staged` (eslint `--fix`, Prettier); pre-push runs `npm test`
 - **TypeScript**: Compile-time error checking
 - **Expo Lint**: Code style consistency
 
@@ -335,7 +335,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 - **Development**: `expo start` with development build
 - **Android**: `npm run android`
 - **iOS**: `npm run ios`
-- **Supabase migrations**: SQL files in `supabase/migrations/`, numbered sequentially (001 → 013). Local/first-time setup runs them manually in the Supabase Dashboard SQL Editor; pushes to `main` deploy them automatically to production via `.github/workflows/supabase-migrations.yml` (Supabase CLI `db push`)
+- **Supabase migrations**: SQL files in `supabase/migrations/`, numbered sequentially. `supabase start` applies them locally; pushes to `main` deploy them automatically to production via `.github/workflows/supabase-migrations.yml` (Supabase CLI `db push`)
 
 ## Scalability Considerations
 
@@ -372,7 +372,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 | Bowel movement tracking | Complete (add, edit, delete) | Bristol scale 1–7 (optional on false alarm), false alarm flag, optional volume (next to none/little/average/above average/large; migration `010_bowel_volume.sql`), urgency, pain level 0–10, blood flag, notes — Supabase-persisted via `bowel_entries` |
 | Health reports (Edge Function + client + UI) | Complete | `supabase/functions/generate-health-report` computes deterministic stats/correlations via `lib/insightsEngine.ts`, sends only that compact payload to Gemini, and persists to `health_reports`. UI lives in a "Health Reports" section on the Stats tab (`app/(tabs)/stats.tsx`): `HealthReportGenerator` (7/30/90-day period picker + generate button, loading state) and `HealthReportsList` (past reports newest-first as collapsible cards, only the newest expanded by default; plain-English AI summary plus up to 3 strongest evidence lines, insufficient-data messaging when a report has no surfaced correlations) |
 
-| Home dashboard | Mostly real | `DailySummaryCard` + summary cards + 7-day chart use real data; 2500 kcal reference line in `ProgressChart` is still hardcoded |
+| Home dashboard | Mostly real | `DailySummaryCard` + summary cards + 7-day chart use real data; the `ProgressChart` reference line uses `userProfile.dailyCalorieGoal`, falling back to 2500 kcal when no goal is set |
 
 ### Stubbed / Not Started
 | Feature | Status | Notes |
@@ -381,23 +381,20 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 | Sleep tracking | Not started | "Coming Soon" card on Home only; no tab, no types, no DB table |
 | Stress tracking | Not started | Same as sleep — card only |
 | AI photo analysis (Gemini Vision) | Implemented | `lib/geminiService.ts` base64-encodes the photo and invokes the `analyse-meal-photo` Edge Function (Gemini 2.5 Flash, server-side key, TDR-028); results fan into ingredient rows via `applyNutritionToIngredient`; "Analyse Photo with AI" button in `MealInfoForm` |
-| Barcode scanning | Planned | `searchFoodByBarcode()` in `lib/openFoodFactsService.ts` is implemented; needs `expo-barcode-scanner` UI |
+| Barcode scanning | Implemented | `BarcodeScannerModal` (`expo-camera`) opens from `AddIngredientModal`; `useBarcodeLookup` wraps `searchFoodByBarcode()` in `lib/openFoodFactsService.ts` |
 
 ### Planned Feature Backlog (priority order)
 1. **Sleep tracking** — new tab, `SleepEntry` type (start/end times, quality rating, notes), DB table, service functions, `TrackingContext` additions
 2. **Stats — sleep/stress** — add sleep quality and stress trend charts to the Stats screen once those data sources exist
-3. **ProgressChart goal line** — wire the hardcoded 2500 kcal reference line in `ProgressChart` to `userProfile.dailyCalorieGoal`
 
 ## Known Limitations
 - Sleep tracking not started (no tab, no types, no DB table; "Coming Soon" card on Home only)
 - Stress tracking not started (no screen, no types, no DB table)
-- 2500 kcal reference line in `ProgressChart` is hardcoded — not yet wired to `userProfile.dailyCalorieGoal`
 - Data export is mobile-only (`expo-sharing` is unsupported on web) and builds the whole workbook in memory on the JS thread; fine for personal-scale histories.
 - `TrackingContext.data` holds only the last 30 days plus any pages loaded via "Load more" (TDR-030). Stats-tab charts and Home aggregates aggregate that window client-side, which covers the 7/30-day periods; anything older needs "Load more" or the export. Counts are fetched once at sign-in. Health reports are unaffected: `generate-health-report` runs server-side date-range queries against the new reporting indexes (migration `008_reporting_indexes.sql`), so report generation cost doesn't grow with total history size
 - Stored meal and bowel photos are never displayed: `hooks/useSignedPhotoUrl.ts` has no consumer, and edit forms pre-fill the raw storage path (tracked as a follow-up)
 - Photo encryption key tied to device install — reinstalling the app permanently loses access to previously uploaded photos
 - No offline support — app requires network for data operations
-- CI uses Node 18 but `.nvmrc` pins Node 20 — align before changing CI
 
 ## Decision Log
 
@@ -426,7 +423,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 ## Getting Started for Contributors
 
 1. **Prerequisites**: Node.js 20, Android Studio, Java 17
-2. **Setup**: `npm install` → copy `.env.example` to `.env.local` and fill in Supabase credentials → run all SQL migrations in order (001 → 009) in Supabase Dashboard SQL Editor → `npm run android`
+2. **Setup**: `npm install` → copy `.env.example` to `.env.local` and fill in Supabase credentials → `supabase start` applies every migration and `supabase/seed.sql` locally (or run them in order in a Supabase project's SQL Editor) → `npm run android`
 3. **Development**: Use development builds, not Expo Go
 4. **Testing**: `npm test` for unit tests (runs fully offline via mocks); `npm run test:integration` for database and RLS tests (needs Docker and `supabase start`)
 5. **Architecture**: Follow existing patterns, update this doc for major changes

@@ -31,7 +31,7 @@ Welcome to the Food Tracker App documentation! This directory contains comprehen
 ## �🔧 For Developers
 
 ### Getting Started
-1. Query the graphify knowledge graph first (`.graphify/graph.json`) — see `AGENTS.md`'s Graphify section
+1. Read `AGENTS.md` for conventions (optionally build the local graphify graph, see its Graphify section)
 2. Read [ARCHITECTURE.md](./ARCHITECTURE.md) for system overview
 3. Check [TECHNICAL_DECISIONS.md](./TECHNICAL_DECISIONS.md) for relevant TDRs
 4. Review [diagrams/](./diagrams/) for visual architecture
