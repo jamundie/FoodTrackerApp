@@ -6,6 +6,44 @@ import type { BowelEntry, FoodEntry, WaterEntry } from "../../../types/tracking.
 
 type EntryRange = { startISO: string; endISO: string };
 
+type IngredientNameRow = { name: string };
+
+type FoodRow = {
+  id: string;
+  timestamp: string;
+  total_calories: number | null;
+  total_protein: number | null;
+  total_carbs: number | null;
+  total_fat: number | null;
+  food_ingredients: IngredientNameRow[] | null;
+};
+
+type WaterRow = {
+  id: string;
+  timestamp: string;
+  total_volume: number | null;
+  volume_ml: number;
+  water_ingredients: IngredientNameRow[] | null;
+};
+
+type BowelRow = {
+  id: string;
+  timestamp: string;
+  false_alarm: boolean;
+  bristol_type: BowelEntry["bristolType"] | null;
+  urgency: BowelEntry["urgency"];
+  has_blood: boolean;
+  pain_level: number;
+  notes: string | null;
+};
+
+const toIngredient = ({ name }: IngredientNameRow) => ({
+  id: "",
+  name,
+  amount: 0,
+  unit: "g" as const,
+});
+
 export async function fetchFoodEntries(
   supabase: SupabaseClient,
   range: EntryRange,
@@ -19,19 +57,14 @@ export async function fetchFoodEntries(
 
   if (error) throw new Error(`fetchFoodEntries failed: ${error.message}`);
 
-  return (data ?? []).map((row: any) => ({
+  return ((data ?? []) as FoodRow[]).map((row) => ({
     id: row.id,
     timestamp: row.timestamp,
     totalCalories: row.total_calories ?? undefined,
     totalProtein: row.total_protein ?? undefined,
     totalCarbs: row.total_carbs ?? undefined,
     totalFat: row.total_fat ?? undefined,
-    ingredients: (row.food_ingredients ?? []).map((ing: any) => ({
-      id: "",
-      name: ing.name,
-      amount: 0,
-      unit: "g" as const,
-    })),
+    ingredients: (row.food_ingredients ?? []).map(toIngredient),
   }));
 }
 
@@ -48,17 +81,12 @@ export async function fetchWaterEntries(
 
   if (error) throw new Error(`fetchWaterEntries failed: ${error.message}`);
 
-  return (data ?? []).map((row: any) => ({
+  return ((data ?? []) as WaterRow[]).map((row) => ({
     id: row.id,
     timestamp: row.timestamp,
     totalVolume: row.total_volume ?? undefined,
     volumeMl: row.volume_ml,
-    ingredients: (row.water_ingredients ?? []).map((ing: any) => ({
-      id: "",
-      name: ing.name,
-      amount: 0,
-      unit: "g" as const,
-    })),
+    ingredients: (row.water_ingredients ?? []).map(toIngredient),
   }));
 }
 
@@ -75,7 +103,7 @@ export async function fetchBowelEntries(
 
   if (error) throw new Error(`fetchBowelEntries failed: ${error.message}`);
 
-  return (data ?? []).map((row: any) => ({
+  return ((data ?? []) as BowelRow[]).map((row) => ({
     id: row.id,
     timestamp: row.timestamp,
     falseAlarm: row.false_alarm,

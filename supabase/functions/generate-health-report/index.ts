@@ -103,12 +103,12 @@ export default {
       const dates = buildDateRange(periodDays, periodEndDate);
 
       const daily = aggregateDailyStats(dates, {
-        foodEntries: foodEntries as any,
-        waterEntries: waterEntries as any,
+        foodEntries,
+        waterEntries,
         bowelEntries,
       });
 
-      const exposures = extractTriggerExposures(foodEntries as any, waterEntries as any);
+      const exposures = extractTriggerExposures(foodEntries, waterEntries);
       const correlations = toSerializableCorrelations(computeCorrelations(bowelEntries, exposures));
 
       const summaryStats = {

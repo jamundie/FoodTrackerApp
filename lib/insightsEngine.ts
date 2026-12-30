@@ -32,8 +32,20 @@ export function buildDateRange(days: number, referenceDate: Date = new Date()): 
   });
 }
 
+/** The food-entry fields the daily aggregates read; lets callers pass partially-selected rows. */
+export type AggregatableFoodEntry = Pick<
+  FoodEntry,
+  'timestamp' | 'totalCalories' | 'totalProtein' | 'totalCarbs' | 'totalFat'
+>;
+
+/** The water-entry fields the daily aggregates read. */
+export type AggregatableWaterEntry = Pick<WaterEntry, 'timestamp' | 'totalVolume' | 'volumeMl'>;
+
 /** Total calories per day across `dates`, in order. */
-export function computeDailyCalories(dates: Date[], foodEntries: FoodEntry[]): number[] {
+export function computeDailyCalories(
+  dates: Date[],
+  foodEntries: Pick<FoodEntry, 'timestamp' | 'totalCalories'>[],
+): number[] {
   return dates.map((d) =>
     foodEntries
       .filter((e) => isSameDay(new Date(e.timestamp), d))
@@ -42,7 +54,7 @@ export function computeDailyCalories(dates: Date[], foodEntries: FoodEntry[]): n
 }
 
 /** Total water volume (ml) per day across `dates`, in order. */
-export function computeDailyWater(dates: Date[], waterEntries: WaterEntry[]): number[] {
+export function computeDailyWater(dates: Date[], waterEntries: AggregatableWaterEntry[]): number[] {
   return dates.map((d) =>
     waterEntries
       .filter((e) => isSameDay(new Date(e.timestamp), d))
@@ -59,7 +71,10 @@ export function computeAverage(dailyValues: number[]): number {
 export type MacroAverages = { protein: number; carbs: number; fat: number };
 
 /** Average daily protein/carbs/fat across food entries falling within `dates`. */
-export function computeMacroAverages(dates: Date[], foodEntries: FoodEntry[]): MacroAverages {
+export function computeMacroAverages(
+  dates: Date[],
+  foodEntries: AggregatableFoodEntry[],
+): MacroAverages {
   const entries = foodEntries.filter((e) => dates.some((d) => isSameDay(new Date(e.timestamp), d)));
   const daysWithData = new Set(entries.map((e) => new Date(e.timestamp).toDateString())).size || 1;
   const totals = entries.reduce(
@@ -116,7 +131,11 @@ export type DailyAggregates = {
 /** Convenience wrapper computing every daily-aggregate stat for a date range in one call. */
 export function aggregateDailyStats(
   dates: Date[],
-  data: { foodEntries: FoodEntry[]; waterEntries: WaterEntry[]; bowelEntries: BowelEntry[] },
+  data: {
+    foodEntries: AggregatableFoodEntry[];
+    waterEntries: AggregatableWaterEntry[];
+    bowelEntries: BowelEntry[];
+  },
 ): DailyAggregates {
   const dailyCalories = computeDailyCalories(dates, data.foodEntries);
   const dailyWater = computeDailyWater(dates, data.waterEntries);
