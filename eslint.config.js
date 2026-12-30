@@ -209,4 +209,28 @@ module.exports = defineConfig([
     files: denoSharedFiles,
     rules: { 'no-restricted-imports': 'off' },
   },
+  {
+    // Node tooling, not app code: polls with wall-clock deadlines.
+    files: ['e2e/run.js'],
+    languageOptions: { globals: { __dirname: 'readonly' } },
+    rules: { 'no-restricted-syntax': restrictedSyntax(noSwallowedErrors) },
+  },
+  {
+    // Run by Maestro's script engine, which injects these globals and the flow's env values.
+    files: ['e2e/scripts/*.js'],
+    languageOptions: {
+      globals: {
+        http: 'readonly',
+        json: 'readonly',
+        output: 'writable',
+        SUPABASE_URL: 'readonly',
+        SERVICE_ROLE_KEY: 'readonly',
+        TABLE: 'readonly',
+        QUERY: 'readonly',
+        USER_ID: 'readonly',
+        ENTRY_ID: 'readonly',
+      },
+    },
+    rules: { 'no-restricted-syntax': restrictedSyntax(noSwallowedErrors) },
+  },
 ]);

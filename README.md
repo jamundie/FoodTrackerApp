@@ -162,6 +162,29 @@ This builds and installs the APK without starting a second Metro instance (`--no
 | `npm run android` | Builds/installs the APK (run once, or after native dep changes) |
 | `npm start` | Starts Metro only (no ADB reverse, no `--clear`) |
 
+### 5b. End-to-end tests (Maestro)
+
+`npm run e2e` drives the app on an Android emulator through the core journeys (sign in, meal with photo, ingredient search and AI analysis, water, bowel, health report, export) and checks the database and storage as well as the screen. It only ever runs against a **local** Supabase.
+
+One-off setup:
+
+```bash
+brew tap mobile-dev-inc/tap && brew install mobile-dev-inc/tap/maestro
+supabase start && supabase db reset          # local stack plus seed users
+npm run android                              # installs the dev build on a running emulator
+```
+
+Create a gitignored `.env.development.local` in the project root. Expo reads it before `.env.local`, so your hosted settings are left alone. Use the local values from `supabase status -o env`:
+
+```
+EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+EXPO_PUBLIC_SUPABASE_ANON_KEY=<ANON_KEY>
+EXPO_PUBLIC_DEV_EMAIL=alice@example.test
+EXPO_PUBLIC_DEV_PASSWORD=password123
+```
+
+Then run `npm run e2e` (about 7 minutes), or one flow: `npm run e2e -- e2e/flows/04-water-crud.yaml`. The runner starts the stub server for Open Food Facts and Gemini, serves the edge functions against it, starts Metro, and stops if the served bundle points anywhere but a local Supabase. Screenshots (`e2e-artifacts/maestro/**/takeScreenshot/`), logs and a JUnit report (`e2e-artifacts/report.xml`) are the artefacts to review. It is not in CI yet because of the emulator cost.
+
 ### 5a. Deploy to a Physical Device (EAS Build)
 
 Standalone Android APKs are built in the cloud with EAS (`preview` profile in `eas.json`, internal distribution). The project is linked to `@james.mundie/FoodTrackerApp`. `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` are stored as secret EAS env vars in the `development`, `preview` and `production` environments, so `.env.local` is not needed for EAS builds. The signing keystore is managed by EAS, so each new build installs over the previous one without uninstalling.

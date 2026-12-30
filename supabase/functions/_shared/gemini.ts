@@ -1,6 +1,7 @@
 // Shared Gemini REST call for the edge functions. The key comes from the GEMINI_API_KEY Edge
 // Function secret (never EXPO_PUBLIC_*), so it is not extractable from the app bundle (TDR-021).
 export const GEMINI_MODEL = "gemini-2.5-flash";
+const DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com";
 
 type Part = { text: string } | { inline_data: { mime_type: string; data: string } };
 
@@ -21,8 +22,9 @@ export async function generateContent(parts: Part[], config: GenerationConfig): 
     throw new Error("GEMINI_API_KEY secret is not configured. Run: supabase secrets set GEMINI_API_KEY=...");
   }
 
+  const baseUrl = Deno.env.get("GEMINI_BASE_URL") ?? DEFAULT_GEMINI_BASE_URL;
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
+    `${baseUrl}/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

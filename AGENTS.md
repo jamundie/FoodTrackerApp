@@ -20,6 +20,7 @@ constants/    # Colors.ts — light/dark palette tokens
 supabase/     # migrations/ (applied by CI), functions/ (Deno edge functions: analyse-meal-photo, generate-health-report, _shared)
 docs/         # ARCHITECTURE.md, FEATURES.md (feature map), TECHNICAL_DECISIONS.md, decisions/ (one TDR per file)
 scripts/      # Dev tooling (graphify-check)
+e2e/          # Maestro flows, subflows, DB scripts, stub server, runner (see Testing)
 ```
 
 ## Conventions
@@ -62,6 +63,7 @@ Modules imported by both the app and Deno edge functions (`lib/insightsEngine.ts
 - **Edge function tests** are Deno tests next to each function (`deno test --allow-env --config supabase/functions/<fn>/deno.json supabase/functions/<fn>/`, Deno 2). Gemini is always stubbed (`_shared/testing.ts`).
 - **Integration tests** (`npm run test:integration`) hit a local Supabase: `supabase start`, then `supabase db reset`. A new table, policy or `trackingService` function needs a matching integration test; `policyCoverage` fails when a service operation has no RLS policy.
 - **Coverage** threshold is in `package.json` (`jest.coverageThreshold`). Raise it when coverage rises; never lower it to land a change.
+- **E2E** (`npm run e2e`, TDR-041): Maestro flows in `e2e/flows/` on the Android emulator, against local Supabase only (the runner refuses a bundle that targets anything else). Prerequisites: emulator with the dev build installed (`npm run android`), `supabase start` and `supabase db reset`, and the local env file described in the README. A flow selects elements by `testID` from `docs/FEATURES.md`, asserts on the database or storage as well as the screen, and cleans up after itself. Run one with `npm run e2e -- e2e/flows/04-water-crud.yaml`; screenshots land in `e2e-artifacts/`. A bug fix that needs the device (picker, share sheet, edge function) gets a step in a flow.
 - Every test must be able to fail. Lint rejects `expect()` on a literal, tests with no assertion, assertions inside conditionals, skipped or focused tests and matcher-less `expect`. Lint cannot prove an assertion is meaningful: break the code under test and watch the test fail.
 
 ## Documentation

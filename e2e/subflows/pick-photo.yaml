@@ -1,0 +1,20 @@
+appId: com.anonymous.FoodTrackerApp
+---
+- tapOn:
+    id: ${PHOTO_BUTTON}
+- tapOn: 'PHOTO LIBRARY'
+- extendedWaitUntil:
+    visible: 'Recent'
+    timeout: 15000
+- waitForAnimationToEnd
+- tapOn:
+    text: 'Photo taken on.*'
+    index: ${PICK_INDEX}
+- extendedWaitUntil:
+    visible: 'CROP'
+    timeout: 15000
+- tapOn: 'CROP'
+- extendedWaitUntil:
+    visible:
+      id: photo-preview
+    timeout: 20000

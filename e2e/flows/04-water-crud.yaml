@@ -1,0 +1,92 @@
+appId: com.anonymous.FoodTrackerApp
+name: Water add, edit, delete
+tags: [water]
+onFlowComplete:
+  - runScript:
+      file: ../scripts/cleanup.js
+
+---
+- runScript:
+    file: ../scripts/cleanup.js
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: tab-water
+- extendedWaitUntil:
+    visible:
+      id: water-screen
+    timeout: 15000
+
+- tapOn:
+    id: water-entry-name-input
+- inputText: E2E Water
+- hideKeyboard
+- tapOn:
+    id: volume-selector-button
+- tapOn:
+    id: volume-option-pint
+- takeScreenshot: 04-water-filled
+- scrollUntilVisible:
+    element:
+      id: submit-water-entry-button
+    direction: DOWN
+- tapOn:
+    id: submit-water-entry-button
+- tapOn: 'OK'
+
+- runScript:
+    file: ../scripts/query.js
+    env:
+      TABLE: water_entries
+      QUERY: 'entry_name=eq.E2E Water&select=id,volume_preset_id,total_volume'
+- assertTrue:
+    condition: ${output.count == 1 && output.first.volume_preset_id == 'pint' && output.first.total_volume == 568}
+    label: The pint was saved as 568 ml
+- evalScript: ${output.entryId = output.first.id}
+
+- scrollUntilVisible:
+    element:
+      id: ${'edit-water-entry-' + output.entryId}
+    direction: DOWN
+- takeScreenshot: 04-water-saved-in-history
+- tapOn:
+    id: ${'edit-water-entry-' + output.entryId}
+- assertVisible:
+    id: edit-water-modal-save
+- tapOn:
+    id: water-entry-name-input
+- eraseText: 20
+- inputText: E2E Water edited
+- hideKeyboard
+- tapOn:
+    id: volume-selector-button
+- tapOn:
+    id: volume-option-glass
+- takeScreenshot: 04-water-edit-modal
+- tapOn:
+    id: edit-water-modal-save
+- tapOn: 'OK'
+
+- runScript:
+    file: ../scripts/query.js
+    env:
+      TABLE: water_entries
+      QUERY: 'id=eq.${output.entryId}&select=entry_name,volume_preset_id,total_volume'
+- assertTrue:
+    condition: ${output.first.entry_name == 'E2E Water edited' && output.first.volume_preset_id == 'glass' && output.first.total_volume == 250}
+    label: The edit persisted (name and volume)
+- assertVisible: 'E2E Water edited'
+- takeScreenshot: 04-water-edited
+
+- tapOn:
+    id: ${'delete-water-entry-' + output.entryId}
+- tapOn: 'DELETE'
+- runScript:
+    file: ../scripts/query.js
+    env:
+      TABLE: water_entries
+      QUERY: 'entry_name=like.E2E*&select=id'
+- assertTrue:
+    condition: ${output.count == 0}
+    label: The water entry is gone from the database
+- assertNotVisible: 'E2E Water edited'
+- takeScreenshot: 04-water-deleted

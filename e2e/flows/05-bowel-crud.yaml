@@ -1,0 +1,108 @@
+appId: com.anonymous.FoodTrackerApp
+name: Bowel add, edit, delete
+tags: [bowel]
+onFlowComplete:
+  - runScript:
+      file: ../scripts/cleanup.js
+
+---
+- runScript:
+    file: ../scripts/cleanup.js
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: tab-bowel
+- extendedWaitUntil:
+    visible:
+      id: bowel-screen
+    timeout: 15000
+
+- scrollUntilVisible:
+    element:
+      id: bristol-type-4
+    direction: DOWN
+- tapOn:
+    id: bristol-type-4
+- scrollUntilVisible:
+    element:
+      id: urgency-mild
+    direction: DOWN
+- tapOn:
+    id: urgency-mild
+- scrollUntilVisible:
+    element:
+      id: bowel-notes-input
+    direction: DOWN
+- tapOn:
+    id: bowel-notes-input
+- inputText: E2E bowel
+- hideKeyboard
+- takeScreenshot: 05-bowel-filled
+- scrollUntilVisible:
+    element:
+      id: submit-bowel-entry-button
+    direction: DOWN
+- tapOn:
+    id: submit-bowel-entry-button
+- tapOn: 'OK'
+
+- runScript:
+    file: ../scripts/query.js
+    env:
+      TABLE: bowel_entries
+      QUERY: 'notes=eq.E2E bowel&select=id,bristol_type,urgency,has_blood'
+- assertTrue:
+    condition: ${output.count == 1 && output.first.bristol_type == 4 && output.first.urgency == 'mild' && output.first.has_blood == false}
+    label: The bowel entry was saved with its type and urgency
+- evalScript: ${output.entryId = output.first.id}
+
+- scrollUntilVisible:
+    element:
+      id: ${'edit-bowel-entry-' + output.entryId}
+    direction: DOWN
+- takeScreenshot: 05-bowel-saved-in-history
+- tapOn:
+    id: ${'edit-bowel-entry-' + output.entryId}
+- assertVisible:
+    id: edit-bowel-modal-save
+- scrollUntilVisible:
+    element:
+      id: bristol-type-6
+    direction: DOWN
+- tapOn:
+    id: bristol-type-6
+- scrollUntilVisible:
+    element:
+      id: bowel-notes-input
+    direction: DOWN
+- tapOn:
+    id: bowel-notes-input
+- eraseText: 20
+- inputText: E2E bowel edited
+- hideKeyboard
+- takeScreenshot: 05-bowel-edit-modal
+- tapOn:
+    id: edit-bowel-modal-save
+- tapOn: 'OK'
+
+- runScript:
+    file: ../scripts/query.js
+    env:
+      TABLE: bowel_entries
+      QUERY: 'id=eq.${output.entryId}&select=bristol_type,notes'
+- assertTrue:
+    condition: ${output.first.bristol_type == 6 && output.first.notes == 'E2E bowel edited'}
+    label: The edit persisted (type and notes)
+- takeScreenshot: 05-bowel-edited
+
+- tapOn:
+    id: ${'delete-bowel-entry-' + output.entryId}
+- tapOn: 'DELETE'
+- runScript:
+    file: ../scripts/query.js
+    env:
+      TABLE: bowel_entries
+      QUERY: 'notes=like.E2E*&select=id'
+- assertTrue:
+    condition: ${output.count == 0}
+    label: The bowel entry is gone from the database
+- takeScreenshot: 05-bowel-deleted

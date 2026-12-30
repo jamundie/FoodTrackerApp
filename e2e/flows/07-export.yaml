@@ -1,0 +1,39 @@
+appId: com.anonymous.FoodTrackerApp
+name: Export to xlsx
+tags: [stats, export]
+onFlowComplete:
+  - runScript:
+      file: ../scripts/cleanup.js
+
+---
+- runScript:
+    file: ../scripts/cleanup.js
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: tab-stats
+- extendedWaitUntil:
+    visible:
+      id: stats-screen
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: export-data-button
+    direction: DOWN
+- tapOn:
+    id: export-range-all
+- takeScreenshot: 07-export-before
+- tapOn:
+    id: export-data-button
+- extendedWaitUntil:
+    visible: 'Sharing 1 file'
+    timeout: 60000
+- assertVisible: "health-export-2025-03-01-to-.*\\.xlsx"
+- takeScreenshot: 07-export-share-sheet
+- back
+- extendedWaitUntil:
+    visible:
+      id: export-data-button
+    timeout: 15000
+- assertNotVisible:
+    id: export-error
+- takeScreenshot: 07-export-done

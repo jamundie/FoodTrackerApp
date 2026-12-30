@@ -1,0 +1,42 @@
+appId: com.anonymous.FoodTrackerApp
+name: Generate a health report
+tags: [stats, report]
+onFlowComplete:
+  - runScript:
+      file: ../scripts/cleanup.js
+
+---
+- runScript:
+    file: ../scripts/cleanup.js
+- runFlow: ../subflows/launch.yaml
+- tapOn:
+    id: tab-stats
+- extendedWaitUntil:
+    visible:
+      id: stats-screen
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: generate-report-button
+    direction: DOWN
+- takeScreenshot: 06-reports-before
+- tapOn:
+    id: report-period-7
+- tapOn:
+    id: generate-report-button
+- extendedWaitUntil:
+    visible: 'E2E stub report.*'
+    timeout: 60000
+- takeScreenshot: 06-report-generated
+
+- runScript:
+    file: ../scripts/query.js
+    env:
+      TABLE: health_reports
+      QUERY: 'ai_report_text=like.E2E*&select=id,model,period_start,period_end,summary_stats'
+- assertTrue:
+    condition: ${output.count == 1}
+    label: The report was saved
+- assertTrue:
+    condition: ${output.first.model == 'gemini-2.5-flash' && output.first.summary_stats.periodStart == output.first.period_start}
+    label: The report carries the computed period summary

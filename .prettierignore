@@ -7,5 +7,6 @@ ios
 dist
 package-lock.json
 supabase/functions
+e2e-artifacts
 *.md
 docs

@@ -12,7 +12,7 @@ import type { FoodSearchResult, NutritionData } from '@/types/ingredient';
 
 export type { FoodSearchResult };
 
-const BASE_URL = 'https://world.openfoodfacts.org';
+const BASE_URL = process.env.EXPO_PUBLIC_OFF_BASE_URL ?? 'https://world.openfoodfacts.org';
 const SEARCH_FIELDS = 'product_name,brands,image_small_url,nutriments';
 
 // ── Raw OFF API shapes ────────────────────────────────────────────────────────

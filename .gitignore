@@ -58,3 +58,6 @@ deno.lock
 
 # Jest coverage
 coverage/
+
+# e2e run output (screenshots, logs, JUnit report)
+e2e-artifacts/

@@ -1,0 +1,10 @@
+appId: com.anonymous.FoodTrackerApp
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: home-screen
+    timeout: 90000
