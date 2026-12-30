@@ -408,3 +408,85 @@ describe('TrackingContext — editing photos', () => {
     expect(photoOf()).toBe('test-user-id/e1.enc');
   });
 });
+
+describe('TrackingContext — load errors', () => {
+  const mockFetchFood = fetchFoodEntries as jest.Mock;
+  const mockFetchCounts = fetchEntryCounts as jest.Mock;
+
+  const Probe = () => {
+    const { data, loading, loadError, retryLoad, hasMore, loadMore } = useTracking();
+    return (
+      <View>
+        <Text testID="status">{loading ? 'loading' : 'ready'}</Text>
+        <Text testID="error">{loadError ?? 'none'}</Text>
+        <Text testID="food-count">{data.foodEntries.length}</Text>
+        <Text testID="has-more">{String(hasMore.food)}</Text>
+        <TouchableOpacity onPress={retryLoad} testID="retry">
+          <Text>retry</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => loadMore('food')} testID="load-more">
+          <Text>more</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  const renderProbe = () =>
+    render(
+      <TrackingProvider>
+        <Probe />
+      </TrackingProvider>,
+    );
+
+  const stored: FoodEntry = {
+    id: 'e1',
+    mealName: 'Lunch',
+    category: 'Lunch',
+    timestamp: new Date().toISOString(),
+    ingredients: [],
+  };
+
+  let consoleError: jest.SpyInstance;
+  beforeEach(() => {
+    consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    consoleError.mockRestore();
+    mockFetchFood.mockReset().mockResolvedValue([]);
+    mockFetchCounts.mockReset().mockResolvedValue({ food: 0, water: 0, bowel: 0 });
+  });
+
+  it('surfaces a failed initial load as an error rather than an empty list', async () => {
+    mockFetchFood.mockRejectedValueOnce(new Error('fetchFoodEntries failed: denied'));
+    const { getByTestId } = renderProbe();
+
+    await waitFor(() => expect(getByTestId('status').props.children).toBe('ready'));
+    expect(getByTestId('error').props.children).toBe('fetchFoodEntries failed: denied');
+  });
+
+  it('reloads on retry and clears the error', async () => {
+    mockFetchFood.mockRejectedValueOnce(new Error('offline'));
+    const { getByTestId } = renderProbe();
+    await waitFor(() => expect(getByTestId('error').props.children).toBe('offline'));
+
+    mockFetchFood.mockResolvedValueOnce([stored]);
+    fireEvent.press(getByTestId('retry'));
+
+    await waitFor(() => expect(getByTestId('food-count').props.children).toBe(1));
+    expect(getByTestId('error').props.children).toBe('none');
+  });
+
+  it('keeps loaded entries and reports an error when "Load more" fails', async () => {
+    mockFetchFood.mockResolvedValueOnce([stored]);
+    mockFetchCounts.mockResolvedValueOnce({ food: 5, water: 0, bowel: 0 });
+    const { getByTestId } = renderProbe();
+    await waitFor(() => expect(getByTestId('food-count').props.children).toBe(1));
+
+    mockFetchFood.mockRejectedValueOnce(new Error('offline'));
+    fireEvent.press(getByTestId('load-more'));
+
+    await waitFor(() => expect(getByTestId('error').props.children).toBe('offline'));
+    expect(getByTestId('food-count').props.children).toBe(1);
+    expect(getByTestId('has-more').props.children).toBe('true');
+  });
+});

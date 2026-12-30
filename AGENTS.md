@@ -10,7 +10,7 @@ app/(auth)/   # Auth screens: sign-in, sign-up (unauthenticated)
 app/(tabs)/   # Tab screens: index (Home), food, water, profile, stats (authenticated)
 components/   # UI components; tests in components/__tests__/<subfolder>
 hooks/        # AuthContext, TrackingContext (global state) + form hooks
-lib/          # supabase.ts (client singleton), trackingService.ts (persistence layer)
+lib/          # supabase.ts (client singleton), trackingService.ts (persistence layer), exec.ts (query helper)
 types/        # All domain types — import from types/tracking.ts
 utils/        # Pure helpers: dateUtils, foodHelpers, waterHelpers
 styles/       # StyleSheet files, one per screen/component group
@@ -22,6 +22,7 @@ docs/         # ARCHITECTURE.md, TECHNICAL_DECISIONS.md, TDRs
 ## Key Conventions
 
 - **State**: React Context only (`hooks/AuthContext.tsx` for auth, `hooks/TrackingContext.tsx` for data). No Redux/Zustand.
+- **Service errors**: every Supabase call in `lib/trackingService.ts` goes through `exec` / `execMaybe` / `execCount` (`lib/exec.ts`). Never swallow errors or return `[]` on failure; load failures surface as `TrackingContext.loadError`.
 - **Auth**: `useAuth()` from `hooks/AuthContext.tsx`. Never access `supabase.auth` directly in components.
 - **Persistence**: All Supabase calls go through `lib/trackingService.ts`. Never import `supabase` in components or screens — only in `trackingService.ts`.
 - **Imports**: Use the `@/` alias for cross-folder imports; `../` is a lint error. Exception: files shared with the Deno edge functions (listed in `eslint.config.js`) keep relative `.ts` specifiers.

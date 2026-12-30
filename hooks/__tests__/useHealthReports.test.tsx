@@ -19,11 +19,12 @@ const mockReport: HealthReport = {
 };
 
 const TestHealthReportsComponent = () => {
-  const { reports, loading, generating, generateReport, refresh } = useHealthReports();
+  const { reports, loading, error, generating, generateReport, refresh } = useHealthReports();
 
   return (
     <View>
       <Text testID="loading">{loading ? 'loading' : 'ready'}</Text>
+      <Text testID="error">{error ?? 'none'}</Text>
       <Text testID="generating">{generating ? 'generating' : 'idle'}</Text>
       <Text testID="reports-count">{reports.length}</Text>
       <TouchableOpacity
@@ -119,5 +120,24 @@ describe('useHealthReports', () => {
     fireEvent.press(getByTestId('refresh-button'));
 
     await waitFor(() => expect(getByTestId('reports-count').props.children).toBe(1));
+  });
+
+  it('exposes an error, not an empty list, when fetching reports fails', async () => {
+    (trackingService.fetchHealthReports as jest.Mock).mockRejectedValue(new Error('denied'));
+
+    const { getByTestId } = render(<TestHealthReportsComponent />);
+
+    await waitFor(() => expect(getByTestId('error').props.children).toBe('denied'));
+    expect(getByTestId('loading').props.children).toBe('ready');
+  });
+
+  it('clears the error when a refresh succeeds', async () => {
+    (trackingService.fetchHealthReports as jest.Mock).mockRejectedValueOnce(new Error('denied'));
+    const { getByTestId } = render(<TestHealthReportsComponent />);
+    await waitFor(() => expect(getByTestId('error').props.children).toBe('denied'));
+
+    fireEvent.press(getByTestId('refresh-button'));
+
+    await waitFor(() => expect(getByTestId('error').props.children).toBe('none'));
   });
 });

@@ -28,6 +28,7 @@ This is a React Native food tracking app built with Expo Router, TypeScript, and
 
 ### Persistence Pattern
 - All Supabase DB, storage, and Edge Function calls go through `lib/trackingService.ts` — never call `supabase.from()`, `supabase.storage`, or `supabase.functions.invoke()` directly from components or hooks
+- Wrap every Supabase call in `exec` / `execMaybe` / `execCount` (`lib/exec.ts`) so failures throw a `ServiceError`; use `{ expectRows: true }` for updates that must match a row. Never `.catch(() => [])` or return an empty result on error — let it throw and surface it (`TrackingContext.loadError`, hook `error` state)
 - Supabase client singleton is in `lib/supabase.ts` — import from there, never instantiate inline
 - `TrackingContext` uses `user?.id` (not the whole `user` object) as `useEffect` dependency to prevent re-running when the auth provider returns a new object reference on re-render
 

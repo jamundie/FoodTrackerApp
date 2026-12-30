@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { View, Text } from 'react-native';
+import LoadErrorBanner from '@/components/LoadErrorBanner';
 import { styles } from '@/styles/layout.styles';
 
 export default function TabLayout() {
@@ -11,6 +12,8 @@ export default function TabLayout() {
       <View style={styles.banner}>
         <Text style={styles.bannerText}>🥗 Food Tracker</Text>
       </View>
+
+      <LoadErrorBanner />
 
       {/* Tab Navigator Below */}
       <Tabs screenOptions={{ headerShown: false }}>

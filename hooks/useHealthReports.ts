@@ -15,6 +15,7 @@ export function useHealthReports() {
   const [reports, setReports] = useState<HealthReport[]>([]);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!userId) {
@@ -22,9 +23,12 @@ export function useHealthReports() {
       return;
     }
     setLoading(true);
+    setError(null);
     try {
       const data = await fetchHealthReports(userId);
       setReports(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unknown error');
     } finally {
       setLoading(false);
     }
@@ -51,5 +55,5 @@ export function useHealthReports() {
     [userId, generating],
   );
 
-  return { reports, loading, generating, generateReport, refresh };
+  return { reports, loading, error, generating, generateReport, refresh };
 }

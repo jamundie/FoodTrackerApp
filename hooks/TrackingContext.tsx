@@ -67,12 +67,17 @@ async function withUploadedPhoto<T extends { id: string; photoUri?: string }>(
   return { ...entry, photoUri: storagePath ?? undefined };
 }
 
+const errorMessage = (err: unknown) => (err instanceof Error ? err.message : 'Unknown error');
+
 const EMPTY_DATA: TrackingData = { foodEntries: [], waterEntries: [], bowelEntries: [] };
 
 type TrackingContextValue = {
   data: TrackingData;
   userProfile: UserProfile;
   loading: boolean;
+  /** Set when the initial load or a "Load more" page fails; cleared on the next success. */
+  loadError: string | null;
+  retryLoad: () => void;
   /** Total entries stored per type, including ones not yet loaded into `data`. */
   counts: EntryCounts;
   hasMore: Record<EntryType, boolean>;
@@ -95,6 +100,8 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
   const [data, setData] = useState<TrackingData>(EMPTY_DATA);
   const [userProfile, setUserProfile] = useState<UserProfile>(DEFAULT_USER_PROFILE);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [totals, setTotals] = useState<EntryCounts>(EMPTY_COUNTS);
   const [loadingMore, setLoadingMore] = useState(NOT_LOADING);
   const dataRef = useRef(data);
@@ -117,6 +124,7 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
       setData(EMPTY_DATA);
       setUserProfile(DEFAULT_USER_PROFILE);
       setTotals(EMPTY_COUNTS);
+      setLoadError(null);
       cursors.current = { food: null, water: null, bowel: null };
       return;
     }
@@ -124,27 +132,35 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
+      setLoadError(null);
       const since = getLookbackStart(INITIAL_LOAD_DAYS).toISOString();
-      const [foodEntries, waterEntries, bowelEntries, profile, entryCounts] = await Promise.all([
-        fetchFoodEntries(userId, { since }),
-        fetchWaterEntries(userId, { since }),
-        fetchBowelEntries(userId, { since }),
-        fetchUserProfile(userId),
-        fetchEntryCounts(userId),
-      ]);
-      if (!cancelled) {
+      try {
+        const [foodEntries, waterEntries, bowelEntries, profile, entryCounts] = await Promise.all([
+          fetchFoodEntries(userId, { since }),
+          fetchWaterEntries(userId, { since }),
+          fetchBowelEntries(userId, { since }),
+          fetchUserProfile(userId),
+          fetchEntryCounts(userId),
+        ]);
+        if (cancelled) return;
         cursors.current = { food: since, water: since, bowel: since };
         setData({ foodEntries, waterEntries, bowelEntries });
         setTotals(entryCounts);
         if (profile) setUserProfile(profile);
-        setLoading(false);
+      } catch (err) {
+        if (cancelled) return;
+        console.error('[TrackingContext] load:', err);
+        setLoadError(errorMessage(err));
       }
+      setLoading(false);
     };
     load();
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, reloadKey]);
+
+  const retryLoad = useCallback(() => setReloadKey((key) => key + 1), []);
 
   const loadMore = useCallback(
     async (type: EntryType) => {
@@ -169,6 +185,7 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
           until: cursor,
           limit: PAGE_SIZE + atCursor,
         })) as typeof loaded;
+        setLoadError(null);
         if (page.length === 0) return;
 
         cursors.current = { ...cursors.current, [type]: page[page.length - 1].timestamp };
@@ -178,6 +195,9 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
           const fresh = page.filter((e) => !seen.has(e.id));
           return { ...prev, [key]: [...existing, ...fresh] };
         });
+      } catch (err) {
+        console.error('[TrackingContext] loadMore:', err);
+        setLoadError(errorMessage(err));
       } finally {
         setBusy(false);
       }
@@ -338,6 +358,8 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
         data,
         userProfile,
         loading,
+        loadError,
+        retryLoad,
         counts,
         hasMore,
         loadingMore,

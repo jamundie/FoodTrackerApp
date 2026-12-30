@@ -144,7 +144,7 @@ function SectionCard({ title, children }: { title: string; children: React.React
 
 export default function StatsScreen() {
   const { data, userProfile } = useTracking();
-  const { reports, generating, generateReport } = useHealthReports();
+  const { reports, error: reportsError, generating, generateReport } = useHealthReports();
   const { width: screenWidth } = useWindowDimensions();
   const [period, setPeriod] = useState<Period>(7);
 
@@ -324,6 +324,9 @@ export default function StatsScreen() {
       {/* Health reports — AI-generated correlation reports (#6) */}
       <SectionCard title="Health Reports">
         <HealthReportGenerator generating={generating} onGenerate={generateReport} />
+        {reportsError ? (
+          <Text style={styles.exportErrorText}>Could not load reports: {reportsError}</Text>
+        ) : null}
         <HealthReportsList reports={reports} />
       </SectionCard>
 

@@ -4,6 +4,7 @@
  */
 import { Buffer } from 'buffer';
 import * as FileSystem from 'expo-file-system';
+import { exec, execCount, execMaybe } from '@/lib/exec';
 import { supabase } from '@/lib/supabase';
 import { Ingredient } from '@/types/ingredient';
 import {
@@ -54,14 +55,25 @@ function applyWindow<
 
 // ── user profile ─────────────────────────────────────────────
 
-export async function fetchUserProfile(userId: string): Promise<UserProfile | null> {
-  const { data, error } = await supabase
-    .from('user_profiles')
-    .select('*')
-    .eq('id', userId)
-    .single();
+type UserProfileRow = {
+  display_name: string | null;
+  age: number | null;
+  weight_kg: number | null;
+  height_cm: number | null;
+  daily_water_goal_ml: number | null;
+  default_volume_preset_id: UserProfile['defaultVolumePresetId'] | null;
+  daily_calorie_goal: number | null;
+  daily_protein_goal: number | null;
+  daily_carb_goal: number | null;
+  daily_fat_goal: number | null;
+};
 
-  if (error || !data) return null;
+export async function fetchUserProfile(userId: string): Promise<UserProfile | null> {
+  const data = await execMaybe(
+    'fetchUserProfile',
+    supabase.from('user_profiles').select('*').eq('id', userId).maybeSingle<UserProfileRow>(),
+  );
+  if (!data) return null;
 
   return {
     displayName: data.display_name ?? '',
@@ -78,43 +90,43 @@ export async function fetchUserProfile(userId: string): Promise<UserProfile | nu
 }
 
 export async function upsertUserProfile(userId: string, profile: UserProfile): Promise<void> {
-  const { error } = await supabase.from('user_profiles').upsert({
-    id: userId,
-    display_name: profile.displayName,
-    age: profile.age ?? null,
-    weight_kg: profile.weightKg ?? null,
-    height_cm: profile.heightCm ?? null,
-    daily_water_goal_ml: profile.dailyWaterGoalMl ?? null,
-    default_volume_preset_id: profile.defaultVolumePresetId,
-    daily_calorie_goal: profile.dailyCalorieGoal ?? null,
-    daily_protein_goal: profile.dailyProteinGoal ?? null,
-    daily_carb_goal: profile.dailyCarbGoal ?? null,
-    daily_fat_goal: profile.dailyFatGoal ?? null,
-    updated_at: new Date().toISOString(),
-  });
-  if (error) throw new Error(`upsertUserProfile failed: ${error.message}`);
+  await exec(
+    'upsertUserProfile',
+    supabase.from('user_profiles').upsert({
+      id: userId,
+      display_name: profile.displayName,
+      age: profile.age ?? null,
+      weight_kg: profile.weightKg ?? null,
+      height_cm: profile.heightCm ?? null,
+      daily_water_goal_ml: profile.dailyWaterGoalMl ?? null,
+      default_volume_preset_id: profile.defaultVolumePresetId,
+      daily_calorie_goal: profile.dailyCalorieGoal ?? null,
+      daily_protein_goal: profile.dailyProteinGoal ?? null,
+      daily_carb_goal: profile.dailyCarbGoal ?? null,
+      daily_fat_goal: profile.dailyFatGoal ?? null,
+      updated_at: new Date().toISOString(),
+    }),
+  );
 }
 
 // ── food entries ─────────────────────────────────────────────
 
-export const fetchFoodEntries = (
+export async function fetchFoodEntries(
   userId: string,
   options: EntryQueryOptions = {},
-): Promise<FoodEntry[]> => loadFoodEntries(userId, options).catch(() => []);
-
-async function loadFoodEntries(userId: string, options: EntryQueryOptions): Promise<FoodEntry[]> {
-  const { data: entries, error } = await applyWindow(
-    supabase
-      .from('food_entries')
-      .select('*, food_ingredients(*)')
-      .eq('user_id', userId)
-      .order('timestamp', { ascending: false })
-      .order('id'),
-    options,
+): Promise<FoodEntry[]> {
+  const entries = await exec(
+    'fetchFoodEntries',
+    applyWindow(
+      supabase
+        .from('food_entries')
+        .select('*, food_ingredients(*)')
+        .eq('user_id', userId)
+        .order('timestamp', { ascending: false })
+        .order('id'),
+      options,
+    ),
   );
-
-  if (error) throw new Error(`fetchFoodEntries failed: ${error.message}`);
-  if (!entries) return [];
 
   return entries.map((row) => ({
     id: row.id,
@@ -133,48 +145,11 @@ async function loadFoodEntries(userId: string, options: EntryQueryOptions): Prom
 }
 
 export async function insertFoodEntry(userId: string, entry: FoodEntry): Promise<void> {
-  const { error } = await supabase.from('food_entries').insert({
-    id: entry.id,
-    user_id: userId,
-    meal_name: entry.mealName,
-    category: entry.category,
-    timestamp: toISOString(entry.timestamp),
-    total_calories: entry.totalCalories ?? null,
-    total_protein: entry.totalProtein ?? null,
-    total_carbs: entry.totalCarbs ?? null,
-    total_fat: entry.totalFat ?? null,
-    total_fiber: entry.totalFiber ?? null,
-    photo_storage_path: entry.photoUri ?? null,
-  });
-  if (error) throw new Error(`insertFoodEntry failed: ${error.message}`);
-
-  if (entry.ingredients.length > 0) {
-    const { error: ingError } = await supabase
-      .from('food_ingredients')
-      .insert(entry.ingredients.map((ing) => mapFoodIngredientToRow(ing, userId, entry.id)));
-    if (ingError) throw new Error(`insertFoodIngredients failed: ${ingError.message}`);
-  }
-}
-
-export async function deleteFoodEntry(userId: string, entryId: string): Promise<void> {
-  // Delete child rows first (safety net in case CASCADE is not set)
-  const { error: ingError } = await supabase
-    .from('food_ingredients')
-    .delete()
-    .eq('food_entry_id', entryId);
-  if (ingError) throw new Error(`deleteFoodIngredients failed: ${ingError.message}`);
-  const { error } = await supabase
-    .from('food_entries')
-    .delete()
-    .eq('id', entryId)
-    .eq('user_id', userId);
-  if (error) throw new Error(`deleteFoodEntry failed: ${error.message}`);
-}
-
-export async function updateFoodEntry(userId: string, entry: FoodEntry): Promise<void> {
-  const { data, error } = await supabase
-    .from('food_entries')
-    .update({
+  await exec(
+    'insertFoodEntry',
+    supabase.from('food_entries').insert({
+      id: entry.id,
+      user_id: userId,
       meal_name: entry.mealName,
       category: entry.category,
       timestamp: toISOString(entry.timestamp),
@@ -184,47 +159,81 @@ export async function updateFoodEntry(userId: string, entry: FoodEntry): Promise
       total_fat: entry.totalFat ?? null,
       total_fiber: entry.totalFiber ?? null,
       photo_storage_path: entry.photoUri ?? null,
-    })
-    .eq('id', entry.id)
-    .eq('user_id', userId)
-    .select('id');
-  if (error) throw new Error(`updateFoodEntry failed: ${error.message}`);
-  if (!data || data.length === 0) throw new Error('updateFoodEntry failed: no rows were updated');
+    }),
+  );
+
+  if (entry.ingredients.length > 0) {
+    await exec(
+      'insertFoodIngredients',
+      supabase
+        .from('food_ingredients')
+        .insert(entry.ingredients.map((ing) => mapFoodIngredientToRow(ing, userId, entry.id))),
+    );
+  }
+}
+
+export async function deleteFoodEntry(userId: string, entryId: string): Promise<void> {
+  await exec(
+    'deleteFoodEntry',
+    supabase.from('food_entries').delete().eq('id', entryId).eq('user_id', userId),
+  );
+}
+
+export async function updateFoodEntry(userId: string, entry: FoodEntry): Promise<void> {
+  await exec(
+    'updateFoodEntry',
+    supabase
+      .from('food_entries')
+      .update({
+        meal_name: entry.mealName,
+        category: entry.category,
+        timestamp: toISOString(entry.timestamp),
+        total_calories: entry.totalCalories ?? null,
+        total_protein: entry.totalProtein ?? null,
+        total_carbs: entry.totalCarbs ?? null,
+        total_fat: entry.totalFat ?? null,
+        total_fiber: entry.totalFiber ?? null,
+        photo_storage_path: entry.photoUri ?? null,
+      })
+      .eq('id', entry.id)
+      .eq('user_id', userId)
+      .select('id'),
+    { expectRows: true },
+  );
 
   // Replace ingredients: delete old, insert new
-  const { error: delError } = await supabase
-    .from('food_ingredients')
-    .delete()
-    .eq('food_entry_id', entry.id);
-  if (delError) throw new Error(`deleteFoodIngredients failed: ${delError.message}`);
+  await exec(
+    'deleteFoodIngredients',
+    supabase.from('food_ingredients').delete().eq('food_entry_id', entry.id),
+  );
   if (entry.ingredients.length > 0) {
-    const { error: ingError } = await supabase
-      .from('food_ingredients')
-      .insert(entry.ingredients.map((ing) => mapFoodIngredientToRow(ing, userId, entry.id)));
-    if (ingError) throw new Error(`updateFoodIngredients failed: ${ingError.message}`);
+    await exec(
+      'updateFoodIngredients',
+      supabase
+        .from('food_ingredients')
+        .insert(entry.ingredients.map((ing) => mapFoodIngredientToRow(ing, userId, entry.id))),
+    );
   }
 }
 
 // ── water entries ─────────────────────────────────────────────
 
-export const fetchWaterEntries = (
+export async function fetchWaterEntries(
   userId: string,
   options: EntryQueryOptions = {},
-): Promise<WaterEntry[]> => loadWaterEntries(userId, options).catch(() => []);
-
-async function loadWaterEntries(userId: string, options: EntryQueryOptions): Promise<WaterEntry[]> {
-  const { data: entries, error } = await applyWindow(
-    supabase
-      .from('water_entries')
-      .select('*, water_ingredients(*)')
-      .eq('user_id', userId)
-      .order('timestamp', { ascending: false })
-      .order('id'),
-    options,
+): Promise<WaterEntry[]> {
+  const entries = await exec(
+    'fetchWaterEntries',
+    applyWindow(
+      supabase
+        .from('water_entries')
+        .select('*, water_ingredients(*)')
+        .eq('user_id', userId)
+        .order('timestamp', { ascending: false })
+        .order('id'),
+      options,
+    ),
   );
-
-  if (error) throw new Error(`fetchWaterEntries failed: ${error.message}`);
-  if (!entries) return [];
 
   return entries.map((row) => ({
     id: row.id,
@@ -238,88 +247,86 @@ async function loadWaterEntries(userId: string, options: EntryQueryOptions): Pro
 }
 
 export async function insertWaterEntry(userId: string, entry: WaterEntry): Promise<void> {
-  const { error } = await supabase.from('water_entries').insert({
-    id: entry.id,
-    user_id: userId,
-    entry_name: entry.entryName,
-    timestamp: toISOString(entry.timestamp),
-    volume_preset_id: entry.volumePresetId,
-    volume_ml: entry.volumeMl,
-    total_volume: entry.totalVolume ?? null,
-  });
-  if (error) throw new Error(`insertWaterEntry failed: ${error.message}`);
-
-  if (entry.ingredients.length > 0) {
-    const { error: ingError } = await supabase
-      .from('water_ingredients')
-      .insert(entry.ingredients.map((ing) => mapWaterIngredientToRow(ing, userId, entry.id)));
-    if (ingError) throw new Error(`insertWaterIngredients failed: ${ingError.message}`);
-  }
-}
-
-export async function deleteWaterEntry(userId: string, entryId: string): Promise<void> {
-  const { error: ingError } = await supabase
-    .from('water_ingredients')
-    .delete()
-    .eq('water_entry_id', entryId);
-  if (ingError) throw new Error(`deleteWaterIngredients failed: ${ingError.message}`);
-  const { error } = await supabase
-    .from('water_entries')
-    .delete()
-    .eq('id', entryId)
-    .eq('user_id', userId);
-  if (error) throw new Error(`deleteWaterEntry failed: ${error.message}`);
-}
-
-export async function updateWaterEntry(userId: string, entry: WaterEntry): Promise<void> {
-  const { data, error } = await supabase
-    .from('water_entries')
-    .update({
+  await exec(
+    'insertWaterEntry',
+    supabase.from('water_entries').insert({
+      id: entry.id,
+      user_id: userId,
       entry_name: entry.entryName,
       timestamp: toISOString(entry.timestamp),
       volume_preset_id: entry.volumePresetId,
       volume_ml: entry.volumeMl,
       total_volume: entry.totalVolume ?? null,
-    })
-    .eq('id', entry.id)
-    .eq('user_id', userId)
-    .select('id');
-  if (error) throw new Error(`updateWaterEntry failed: ${error.message}`);
-  if (!data || data.length === 0) throw new Error('updateWaterEntry failed: no rows were updated');
+    }),
+  );
 
-  const { error: delError } = await supabase
-    .from('water_ingredients')
-    .delete()
-    .eq('water_entry_id', entry.id);
-  if (delError) throw new Error(`deleteWaterIngredients failed: ${delError.message}`);
   if (entry.ingredients.length > 0) {
-    const { error: ingError } = await supabase
-      .from('water_ingredients')
-      .insert(entry.ingredients.map((ing) => mapWaterIngredientToRow(ing, userId, entry.id)));
-    if (ingError) throw new Error(`updateWaterIngredients failed: ${ingError.message}`);
+    await exec(
+      'insertWaterIngredients',
+      supabase
+        .from('water_ingredients')
+        .insert(entry.ingredients.map((ing) => mapWaterIngredientToRow(ing, userId, entry.id))),
+    );
+  }
+}
+
+export async function deleteWaterEntry(userId: string, entryId: string): Promise<void> {
+  await exec(
+    'deleteWaterEntry',
+    supabase.from('water_entries').delete().eq('id', entryId).eq('user_id', userId),
+  );
+}
+
+export async function updateWaterEntry(userId: string, entry: WaterEntry): Promise<void> {
+  await exec(
+    'updateWaterEntry',
+    supabase
+      .from('water_entries')
+      .update({
+        entry_name: entry.entryName,
+        timestamp: toISOString(entry.timestamp),
+        volume_preset_id: entry.volumePresetId,
+        volume_ml: entry.volumeMl,
+        total_volume: entry.totalVolume ?? null,
+      })
+      .eq('id', entry.id)
+      .eq('user_id', userId)
+      .select('id'),
+    { expectRows: true },
+  );
+
+  await exec(
+    'deleteWaterIngredients',
+    supabase.from('water_ingredients').delete().eq('water_entry_id', entry.id),
+  );
+  if (entry.ingredients.length > 0) {
+    await exec(
+      'updateWaterIngredients',
+      supabase
+        .from('water_ingredients')
+        .insert(entry.ingredients.map((ing) => mapWaterIngredientToRow(ing, userId, entry.id))),
+    );
   }
 }
 
 // ── bowel entries ─────────────────────────────────────────────
 
-export const fetchBowelEntries = (
+export async function fetchBowelEntries(
   userId: string,
   options: EntryQueryOptions = {},
-): Promise<BowelEntry[]> => loadBowelEntries(userId, options).catch(() => []);
-
-async function loadBowelEntries(userId: string, options: EntryQueryOptions): Promise<BowelEntry[]> {
-  const { data: entries, error } = await applyWindow(
-    supabase
-      .from('bowel_entries')
-      .select('*')
-      .eq('user_id', userId)
-      .order('timestamp', { ascending: false })
-      .order('id'),
-    options,
+): Promise<BowelEntry[]> {
+  const entries = await exec(
+    'fetchBowelEntries',
+    applyWindow(
+      supabase
+        .from('bowel_entries')
+        .select('*')
+        .eq('user_id', userId)
+        .order('timestamp', { ascending: false })
+        .order('id'),
+      options,
+    ),
   );
-
-  if (error) throw new Error(`fetchBowelEntries failed: ${error.message}`);
-  if (!entries) return [];
 
   return entries.map((row) => ({
     id: row.id,
@@ -336,33 +343,33 @@ async function loadBowelEntries(userId: string, options: EntryQueryOptions): Pro
 }
 
 export async function insertBowelEntry(userId: string, entry: BowelEntry): Promise<void> {
-  const { error } = await supabase.from('bowel_entries').insert({
-    id: entry.id,
-    user_id: userId,
-    timestamp: toISOString(entry.timestamp),
-    false_alarm: entry.falseAlarm,
-    bristol_type: entry.bristolType ?? null,
-    volume: entry.volume ?? null,
-    urgency: entry.urgency,
-    has_blood: entry.hasBlood,
-    pain_level: entry.painLevel,
-    notes: entry.notes ?? null,
-    photo_storage_path: entry.photoUri ?? null,
-  });
-  if (error) throw new Error(`insertBowelEntry failed: ${error.message}`);
+  await exec(
+    'insertBowelEntry',
+    supabase.from('bowel_entries').insert({
+      id: entry.id,
+      user_id: userId,
+      timestamp: toISOString(entry.timestamp),
+      false_alarm: entry.falseAlarm,
+      bristol_type: entry.bristolType ?? null,
+      volume: entry.volume ?? null,
+      urgency: entry.urgency,
+      has_blood: entry.hasBlood,
+      pain_level: entry.painLevel,
+      notes: entry.notes ?? null,
+      photo_storage_path: entry.photoUri ?? null,
+    }),
+  );
 }
 
 // ── counts and bulk reads ─────────────────────────────────────
 
-/** Total rows per entry type, via head-only count queries (no row payload). Failed counts resolve to 0. */
+/** Total rows per entry type, via head-only count queries (no row payload). */
 export async function fetchEntryCounts(userId: string): Promise<EntryCounts> {
-  const count = async (table: 'food_entries' | 'water_entries' | 'bowel_entries') => {
-    const { count: total, error } = await supabase
-      .from(table)
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId);
-    return error ? 0 : (total ?? 0);
-  };
+  const count = (table: 'food_entries' | 'water_entries' | 'bowel_entries') =>
+    execCount(
+      'fetchEntryCounts',
+      supabase.from(table).select('id', { count: 'exact', head: true }).eq('user_id', userId),
+    );
   const [food, water, bowel] = await Promise.all([
     count('food_entries'),
     count('water_entries'),
@@ -384,9 +391,9 @@ async function loadAllPages<T>(loadPage: (offset: number) => Promise<T[]>): Prom
 export async function fetchAllEntriesSince(userId: string, since?: string): Promise<TrackingData> {
   const page = (offset: number): EntryQueryOptions => ({ since, limit: EXPORT_PAGE_SIZE, offset });
   const [foodEntries, waterEntries, bowelEntries] = await Promise.all([
-    loadAllPages((offset) => loadFoodEntries(userId, page(offset))),
-    loadAllPages((offset) => loadWaterEntries(userId, page(offset))),
-    loadAllPages((offset) => loadBowelEntries(userId, page(offset))),
+    loadAllPages((offset) => fetchFoodEntries(userId, page(offset))),
+    loadAllPages((offset) => fetchWaterEntries(userId, page(offset))),
+    loadAllPages((offset) => fetchBowelEntries(userId, page(offset))),
   ]);
   return { foodEntries, waterEntries, bowelEntries };
 }
@@ -398,11 +405,10 @@ export async function generateHealthReport(
   periodStart: string,
   periodEnd: string,
 ): Promise<HealthReport> {
-  const { data, error } = await supabase.functions.invoke('generate-health-report', {
-    body: { periodStart, periodEnd },
-  });
-  if (error)
-    throw new Error(`generateHealthReport failed: ${await extractFunctionErrorMessage(error)}`);
+  const data = await exec(
+    'generateHealthReport',
+    supabase.functions.invoke('generate-health-report', { body: { periodStart, periodEnd } }),
+  );
   return mapHealthReportRow(data.report);
 }
 
@@ -421,39 +427,22 @@ export async function analyseMealPhotoRemote(
   imageBase64: string,
   mimeType: string,
 ): Promise<DetectedIngredient[]> {
-  const { data, error } = await supabase.functions.invoke('analyse-meal-photo', {
-    body: { imageBase64, mimeType },
-  });
-  if (error) throw new Error(await extractFunctionErrorMessage(error));
+  const data = await exec(
+    'Meal photo analysis',
+    supabase.functions.invoke('analyse-meal-photo', { body: { imageBase64, mimeType } }),
+  );
   return data.ingredients ?? [];
 }
 
-// FunctionsHttpError.message is always the generic "non-2xx" text; the real reason is in the response body (error.context).
-async function extractFunctionErrorMessage(error: {
-  message: string;
-  context?: unknown;
-}): Promise<string> {
-  const res = error.context as Response | undefined;
-  if (!res || typeof res.status !== 'number') return error.message;
-  try {
-    const body = await res.json();
-    // Our handler returns { error }; @supabase/server auth failures return { message }
-    if (typeof body?.error === 'string') return body.error;
-    if (typeof body?.message === 'string') return body.message;
-  } catch {
-    // Body wasn't JSON (e.g. gateway 404/401 text) — fall through to status
-  }
-  return `${error.message} (HTTP ${res.status})`;
-}
-
 export async function fetchHealthReports(userId: string): Promise<HealthReport[]> {
-  const { data, error } = await supabase
-    .from('health_reports')
-    .select('*')
-    .eq('user_id', userId)
-    .order('period_start', { ascending: false });
-
-  if (error || !data) return [];
+  const data = await exec(
+    'fetchHealthReports',
+    supabase
+      .from('health_reports')
+      .select('*')
+      .eq('user_id', userId)
+      .order('period_start', { ascending: false }),
+  );
 
   return data.map(mapHealthReportRow);
 }
@@ -497,13 +486,16 @@ export async function uploadPhoto(
     uploadView[i] = encBinary.charCodeAt(i);
   }
 
-  const { error } = await supabase.storage.from('user-photos').upload(path, uploadBuffer, {
-    contentType: 'application/octet-stream',
-    upsert: true,
-  });
-
-  if (error) {
-    console.warn('Photo upload failed:', error.message);
+  try {
+    await exec(
+      'uploadPhoto',
+      supabase.storage.from('user-photos').upload(path, uploadBuffer, {
+        contentType: 'application/octet-stream',
+        upsert: true,
+      }),
+    );
+  } catch (err) {
+    console.warn(err);
     return null;
   }
   return path;
@@ -511,8 +503,11 @@ export async function uploadPhoto(
 
 /** Removes an encrypted photo from storage. Best-effort: failures are logged, never thrown. */
 export async function deletePhoto(storagePath: string): Promise<void> {
-  const { error } = await supabase.storage.from('user-photos').remove([storagePath]);
-  if (error) console.warn('Photo delete failed:', error.message);
+  try {
+    await exec('deletePhoto', supabase.storage.from('user-photos').remove([storagePath]));
+  } catch (err) {
+    console.warn(err);
+  }
 }
 
 /**
@@ -522,14 +517,19 @@ export async function deletePhoto(storagePath: string): Promise<void> {
  */
 export async function getDecryptedPhotoUri(storagePath: string): Promise<string | null> {
   // Get a short-lived signed URL to fetch the ciphertext
-  const { data, error: urlError } = await supabase.storage
-    .from('user-photos')
-    .createSignedUrl(storagePath, 60);
-
-  if (urlError || !data) return null;
+  let signedUrl: string;
+  try {
+    ({ signedUrl } = await exec(
+      'getDecryptedPhotoUri',
+      supabase.storage.from('user-photos').createSignedUrl(storagePath, 60),
+    ));
+  } catch (err) {
+    console.warn(err);
+    return null;
+  }
 
   // Download ciphertext
-  const response = await fetch(data.signedUrl);
+  const response = await fetch(signedUrl);
   if (!response.ok) return null;
   const encryptedBuffer = await response.arrayBuffer();
 
