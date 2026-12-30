@@ -158,7 +158,11 @@ export async function insertFoodEntry(userId: string, entry: FoodEntry): Promise
 
 export async function deleteFoodEntry(userId: string, entryId: string): Promise<void> {
   // Delete child rows first (safety net in case CASCADE is not set)
-  await supabase.from('food_ingredients').delete().eq('food_entry_id', entryId);
+  const { error: ingError } = await supabase
+    .from('food_ingredients')
+    .delete()
+    .eq('food_entry_id', entryId);
+  if (ingError) throw new Error(`deleteFoodIngredients failed: ${ingError.message}`);
   const { error } = await supabase
     .from('food_entries')
     .delete()
@@ -168,7 +172,7 @@ export async function deleteFoodEntry(userId: string, entryId: string): Promise<
 }
 
 export async function updateFoodEntry(userId: string, entry: FoodEntry): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('food_entries')
     .update({
       meal_name: entry.mealName,
@@ -182,11 +186,17 @@ export async function updateFoodEntry(userId: string, entry: FoodEntry): Promise
       photo_storage_path: entry.photoUri ?? null,
     })
     .eq('id', entry.id)
-    .eq('user_id', userId);
+    .eq('user_id', userId)
+    .select('id');
   if (error) throw new Error(`updateFoodEntry failed: ${error.message}`);
+  if (!data || data.length === 0) throw new Error('updateFoodEntry failed: no rows were updated');
 
   // Replace ingredients: delete old, insert new
-  await supabase.from('food_ingredients').delete().eq('food_entry_id', entry.id);
+  const { error: delError } = await supabase
+    .from('food_ingredients')
+    .delete()
+    .eq('food_entry_id', entry.id);
+  if (delError) throw new Error(`deleteFoodIngredients failed: ${delError.message}`);
   if (entry.ingredients.length > 0) {
     const { error: ingError } = await supabase
       .from('food_ingredients')
@@ -248,7 +258,11 @@ export async function insertWaterEntry(userId: string, entry: WaterEntry): Promi
 }
 
 export async function deleteWaterEntry(userId: string, entryId: string): Promise<void> {
-  await supabase.from('water_ingredients').delete().eq('water_entry_id', entryId);
+  const { error: ingError } = await supabase
+    .from('water_ingredients')
+    .delete()
+    .eq('water_entry_id', entryId);
+  if (ingError) throw new Error(`deleteWaterIngredients failed: ${ingError.message}`);
   const { error } = await supabase
     .from('water_entries')
     .delete()
@@ -258,7 +272,7 @@ export async function deleteWaterEntry(userId: string, entryId: string): Promise
 }
 
 export async function updateWaterEntry(userId: string, entry: WaterEntry): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('water_entries')
     .update({
       entry_name: entry.entryName,
@@ -268,10 +282,16 @@ export async function updateWaterEntry(userId: string, entry: WaterEntry): Promi
       total_volume: entry.totalVolume ?? null,
     })
     .eq('id', entry.id)
-    .eq('user_id', userId);
+    .eq('user_id', userId)
+    .select('id');
   if (error) throw new Error(`updateWaterEntry failed: ${error.message}`);
+  if (!data || data.length === 0) throw new Error('updateWaterEntry failed: no rows were updated');
 
-  await supabase.from('water_ingredients').delete().eq('water_entry_id', entry.id);
+  const { error: delError } = await supabase
+    .from('water_ingredients')
+    .delete()
+    .eq('water_entry_id', entry.id);
+  if (delError) throw new Error(`deleteWaterIngredients failed: ${delError.message}`);
   if (entry.ingredients.length > 0) {
     const { error: ingError } = await supabase
       .from('water_ingredients')
@@ -508,7 +528,7 @@ export async function getDecryptedPhotoUri(storagePath: string): Promise<string 
   const encryptedBuffer = await response.arrayBuffer();
 
   // Decrypt on-device — decryptPhoto returns quick-crypto's Buffer type
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
   let plainBuffer: any;
   try {
     plainBuffer = await decryptPhoto(encryptedBuffer);
