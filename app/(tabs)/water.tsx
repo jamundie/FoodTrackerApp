@@ -38,7 +38,7 @@ export default function WaterScreen() {
   } = useWaterEntryForm();
 
   return (
-    <ScrollView style={[styles.container, waterStyles.container]}>
+    <ScrollView style={[styles.container, waterStyles.container]} testID="water-screen">
       <ThemedView style={styles.content}>
         <ThemedText type="title" style={styles.title}>
           💧 Add Water Entry

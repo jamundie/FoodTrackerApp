@@ -63,6 +63,7 @@ export default function BowelEntryForm({
           <TouchableOpacity
             style={[styles.dropdownButton, bowelStyles.dateTimeButton]}
             onPress={onShowDatePicker}
+            testID="date-picker-button"
           >
             <Text style={styles.dropdownButtonText}>{formatDisplayDate(form.selectedDate)}</Text>
             <Text style={styles.dropdownArrow}>▼</Text>
@@ -70,6 +71,7 @@ export default function BowelEntryForm({
           <TouchableOpacity
             style={[styles.dropdownButton, bowelStyles.dateTimeButton]}
             onPress={onShowTimePicker}
+            testID="time-picker-button"
           >
             <Text style={styles.dropdownButtonText}>
               {formatDisplayTime(form.selectedTime.hours, form.selectedTime.minutes)}

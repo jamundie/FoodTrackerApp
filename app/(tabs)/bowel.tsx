@@ -38,7 +38,7 @@ export default function BowelScreen() {
   } = useBowelEntryForm();
 
   return (
-    <ScrollView style={[styles.container, bowelStyles.container]}>
+    <ScrollView style={[styles.container, bowelStyles.container]} testID="bowel-screen">
       <ThemedView style={styles.content}>
         <ThemedText type="title" style={styles.title}>
           Log Bowel Movement

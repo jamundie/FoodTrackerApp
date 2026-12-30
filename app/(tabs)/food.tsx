@@ -46,7 +46,7 @@ export default function FoodScreen() {
   } = useFoodEntryForm();
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={styles.container} testID="food-screen">
       <ThemedView style={styles.content}>
         <ThemedText type="title" style={styles.title}>
           Add Food Entry

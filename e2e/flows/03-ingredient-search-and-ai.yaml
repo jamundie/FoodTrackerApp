@@ -1,0 +1,112 @@
+appId: com.anonymous.FoodTrackerApp
+name: Ingredient search, barcode scanner and AI photo analysis
+tags: [food, ingredients]
+onFlowComplete:
+  - runScript:
+      file: ../scripts/cleanup.js
+
+---
+- runScript:
+    file: ../scripts/cleanup.js
+- runFlow: ../subflows/launch.yaml
+- addMedia:
+    - ../fixtures/meal.jpg
+- tapOn:
+    id: tab-food
+- extendedWaitUntil:
+    visible:
+      id: food-screen
+    timeout: 15000
+- tapOn:
+    id: meal-name-input
+- inputText: E2E Oats
+- hideKeyboard
+- tapOn:
+    id: category-picker-button
+- tapOn:
+    id: category-option-Breakfast
+
+- runFlow:
+    file: ../subflows/pick-photo.yaml
+    env:
+      PHOTO_BUTTON: add-photo-button
+      PICK_INDEX: '0'
+- tapOn:
+    id: analyse-photo-button
+- scrollUntilVisible:
+    element: 'E2E Rice'
+    direction: DOWN
+    timeout: 40000
+- takeScreenshot: 03-ai-analysis-applied
+
+- scrollUntilVisible:
+    element:
+      id: add-ingredient-button
+    direction: DOWN
+- tapOn:
+    id: add-ingredient-button
+- waitForAnimationToEnd
+- tapOn:
+    id: food-search-input
+- inputText: Oat
+- extendedWaitUntil:
+    visible:
+      id: food-search-result-0
+    timeout: 15000
+- takeScreenshot: 03-search-results
+- hideKeyboard
+- tapOn:
+    id: food-search-result-0
+- assertVisible: 'via Open Food Facts'
+- assertVisible: 'P 11.0g'
+- takeScreenshot: 03-search-result-applied
+- tapOn:
+    id: ingredient-amount-input
+- inputText: '50'
+- hideKeyboard
+- tapOn:
+    id: add-ingredient-modal-save
+- tapOn:
+    id: add-ingredient-modal-done
+- assertVisible: 'E2E Oat Porridge'
+
+- tapOn:
+    id: add-ingredient-button
+- waitForAnimationToEnd
+- tapOn:
+    id: scan-barcode-button
+- extendedWaitUntil:
+    visible:
+      id: barcode-scanner-modal
+    timeout: 15000
+- takeScreenshot: 03-barcode-scanner-open
+- tapOn:
+    id: close-scanner
+- assertNotVisible:
+    id: barcode-scanner-modal
+- tapOn:
+    id: add-ingredient-modal-cancel
+
+- scrollUntilVisible:
+    element:
+      id: submit-food-entry-button
+    direction: DOWN
+- tapOn:
+    id: submit-food-entry-button
+- tapOn: 'OK'
+
+- runScript:
+    file: ../scripts/query.js
+    env:
+      TABLE: food_entries
+      QUERY: 'meal_name=eq.E2E Oats&select=id,food_ingredients(name,calories_per_100g,protein_per_100g)'
+- assertTrue:
+    condition: ${output.count == 1 && output.first.food_ingredients.length == 2}
+    label: The meal was saved with the AI-detected and the searched ingredient
+- assertTrue:
+    condition: ${output.first.food_ingredients.filter(function (i) { return i.name == 'E2E Oat Porridge' && i.calories_per_100g == 370 && i.protein_per_100g == 11 }).length == 1}
+    label: The searched ingredient kept its Open Food Facts nutrition
+- assertTrue:
+    condition: ${output.first.food_ingredients.filter(function (i) { return i.name == 'E2E Rice' && i.calories_per_100g == 130 && i.protein_per_100g == 2.7 }).length == 1}
+    label: The AI-detected ingredient kept its Gemini nutrition
+- takeScreenshot: 03-meal-saved

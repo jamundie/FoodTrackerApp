@@ -77,6 +77,7 @@ export default function FoodSearchInput({
           placeholderTextColor="#999"
           autoCorrect={false}
           autoCapitalize="none"
+          testID="food-search-input"
         />
         {loading && <ActivityIndicator size="small" color="#0a7ea4" style={styles.spinner} />}
       </View>
@@ -108,6 +109,7 @@ export default function FoodSearchInput({
                 onPressIn={onResultPressIn}
                 onPress={() => handleSelect(item)}
                 activeOpacity={0.7}
+                testID={`food-search-result-${i}`}
               >
                 {item.thumbnailUrl ? (
                   <Image

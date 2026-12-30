@@ -180,6 +180,7 @@ function AddIngredientModalBody({
                     onChangeText={(value) => updateField('name', value)}
                     placeholder="e.g., Lemon juice, Protein powder"
                     placeholderTextColor="#999"
+                    testID="ingredient-name-input"
                   />
                 )}
 
@@ -191,6 +192,7 @@ function AddIngredientModalBody({
                     placeholder="Amount"
                     placeholderTextColor="#999"
                     keyboardType="numeric"
+                    testID="ingredient-amount-input"
                   />
 
                   <View style={foodStyles.unitPicker}>
@@ -202,6 +204,7 @@ function AddIngredientModalBody({
                           draft.unit === unit && foodStyles.unitButtonSelected,
                         ]}
                         onPress={() => updateField('unit', unit)}
+                        testID={`ingredient-unit-${unit}`}
                       >
                         <Text
                           style={[
@@ -227,6 +230,7 @@ function AddIngredientModalBody({
                   }
                   placeholderTextColor="#999"
                   keyboardType="numeric"
+                  testID="ingredient-calories-input"
                 />
 
                 {draft.proteinPer100g || draft.carbsPer100g || draft.fatPer100g ? (

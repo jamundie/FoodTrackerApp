@@ -54,7 +54,7 @@ A mobile-first app for tracking food and water intake, with progress snapshots a
 - **[Architecture Overview](./docs/ARCHITECTURE.md)** - Complete technical architecture with diagrams
 - **[Feature Documentation](./docs/FEATURES.md)** - Comprehensive user-facing feature guide
 - **[Technical Decisions](./docs/TECHNICAL_DECISIONS.md)** - Decision records and rationale  
-- **[Component Diagrams](./docs/COMPONENT_DIAGRAMS.md)** - Visual component structure and roadmap
+- **[Diagrams](./docs/diagrams/)** - System overview and component hierarchy
 - **[Documentation Index](./docs/README.md)** - Navigation guide for all docs
 
 ---
@@ -161,6 +161,29 @@ This builds and installs the APK without starting a second Metro instance (`--no
 | `npm run dev` | Daily — sets ADB reverse + starts Metro with `--clear` |
 | `npm run android` | Builds/installs the APK (run once, or after native dep changes) |
 | `npm start` | Starts Metro only (no ADB reverse, no `--clear`) |
+
+### 5b. End-to-end tests (Maestro)
+
+`npm run e2e` drives the app on an Android emulator through the core journeys (sign in, meal with photo, ingredient search and AI analysis, water, bowel, health report, export) and checks the database and storage as well as the screen. It only ever runs against a **local** Supabase.
+
+One-off setup:
+
+```bash
+brew tap mobile-dev-inc/tap && brew install mobile-dev-inc/tap/maestro
+supabase start && supabase db reset          # local stack plus seed users
+npm run android                              # installs the dev build on a running emulator
+```
+
+Create a gitignored `.env.development.local` in the project root. Expo reads it before `.env.local`, so your hosted settings are left alone. Use the local values from `supabase status -o env`:
+
+```
+EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+EXPO_PUBLIC_SUPABASE_ANON_KEY=<ANON_KEY>
+EXPO_PUBLIC_DEV_EMAIL=alice@example.test
+EXPO_PUBLIC_DEV_PASSWORD=password123
+```
+
+Then run `npm run e2e` (about 7 minutes), or one flow: `npm run e2e -- e2e/flows/04-water-crud.yaml`. The runner starts the stub server for Open Food Facts and Gemini, serves the edge functions against it, starts Metro, and stops if the served bundle points anywhere but a local Supabase. Screenshots (`e2e-artifacts/maestro/**/takeScreenshot/`), logs and a JUnit report (`e2e-artifacts/report.xml`) are the artefacts to review. It is not in CI yet because of the emulator cost.
 
 ### 5a. Deploy to a Physical Device (EAS Build)
 

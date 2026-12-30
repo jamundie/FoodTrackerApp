@@ -1,0 +1,61 @@
+appId: com.anonymous.FoodTrackerApp
+name: Sign in
+tags: [auth]
+onFlowComplete:
+  - runScript:
+      file: ../scripts/cleanup.js
+
+---
+- runScript:
+    file: ../scripts/cleanup.js
+- runFlow: ../subflows/launch.yaml
+- assertVisible:
+    id: home-screen
+- assertVisible: '4 entries'
+- takeScreenshot: 01-home-dev-auto-sign-in
+
+- tapOn:
+    id: tab-profile
+- assertVisible:
+    id: profile-signed-in-card
+- assertVisible: 'alice@example.test'
+- scrollUntilVisible:
+    element:
+      id: sign-out-button
+    direction: DOWN
+- tapOn:
+    id: sign-out-button
+- extendedWaitUntil:
+    visible:
+      id: signin-submit-button
+    timeout: 15000
+- takeScreenshot: 01-signed-out
+
+- tapOn:
+    id: signin-email-input
+- inputText: alice@example.test
+- tapOn:
+    id: signin-password-input
+- inputText: wrong-password
+- hideKeyboard
+- tapOn:
+    id: signin-submit-button
+- extendedWaitUntil:
+    visible:
+      id: signin-error
+    timeout: 15000
+- takeScreenshot: 01-wrong-password
+
+- tapOn:
+    id: signin-password-input
+- eraseText: 40
+- inputText: password123
+- hideKeyboard
+- tapOn:
+    id: signin-submit-button
+- extendedWaitUntil:
+    visible:
+      id: home-screen
+    timeout: 30000
+- assertVisible: '4 entries'
+- takeScreenshot: 01-signed-in-again

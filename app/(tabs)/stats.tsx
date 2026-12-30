@@ -131,9 +131,17 @@ function MacroBar({
 
 // ── Section card wrapper ──────────────────────────────────────────────────────
 
-function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
+function SectionCard({
+  title,
+  testID,
+  children,
+}: {
+  title: string;
+  testID?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <View style={styles.sectionCard}>
+    <View style={styles.sectionCard} testID={testID}>
       <Text style={styles.sectionTitle}>{title}</Text>
       {children}
     </View>
@@ -169,7 +177,11 @@ export default function StatsScreen() {
   const maxBristolCount = Math.max(...Object.values(bristolDist), 1);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      testID="stats-screen"
+    >
       <Text style={styles.heading}>Stats</Text>
 
       {/* Period selector */}
@@ -179,6 +191,7 @@ export default function StatsScreen() {
             key={p}
             style={[styles.periodButton, period === p && styles.periodButtonActive]}
             onPress={() => setPeriod(p)}
+            testID={`stats-period-${p}`}
           >
             <Text style={[styles.periodButtonText, period === p && styles.periodButtonTextActive]}>
               {p} Days
@@ -206,7 +219,7 @@ export default function StatsScreen() {
       </View>
 
       {/* Calories chart */}
-      <SectionCard title="Daily Calories">
+      <SectionCard title="Daily Calories" testID="stats-calories-card">
         <BarChart
           values={dailyCalories}
           goal={userProfile?.dailyCalorieGoal}
@@ -229,7 +242,7 @@ export default function StatsScreen() {
       </SectionCard>
 
       {/* Water chart */}
-      <SectionCard title="Daily Water Intake">
+      <SectionCard title="Daily Water Intake" testID="stats-water-card">
         <BarChart
           values={dailyWater}
           goal={userProfile?.dailyWaterGoalMl}
@@ -252,7 +265,7 @@ export default function StatsScreen() {
       </SectionCard>
 
       {/* Macro averages */}
-      <SectionCard title="Average Macros (per day)">
+      <SectionCard title="Average Macros (per day)" testID="stats-macros-card">
         {hasMacros ? (
           <>
             <MacroBar
@@ -286,7 +299,7 @@ export default function StatsScreen() {
 
       {/* Bowel health — only shown when there are entries in the selected period */}
       {bowelInPeriod.length > 0 && (
-        <SectionCard title="Bowel Health">
+        <SectionCard title="Bowel Health" testID="stats-bowel-card">
           <View style={styles.bowelSummaryRow}>
             <View style={styles.summaryPill}>
               <Text style={styles.summaryValue}>
@@ -304,7 +317,7 @@ export default function StatsScreen() {
             const count = bristolDist[type];
             const pct = count / maxBristolCount;
             return (
-              <View key={type} style={styles.bristolRow}>
+              <View key={type} style={styles.bristolRow} testID={`bristol-distribution-${type}`}>
                 <Text style={styles.bristolTypeLabel}>Type {type}</Text>
                 <View style={styles.bristolBarTrack}>
                   <View
@@ -322,7 +335,7 @@ export default function StatsScreen() {
       )}
 
       {/* Health reports — AI-generated correlation reports (#6) */}
-      <SectionCard title="Health Reports">
+      <SectionCard title="Health Reports" testID="stats-reports-card">
         <HealthReportGenerator generating={generating} onGenerate={generateReport} />
         {reportsError ? (
           <Text style={styles.exportErrorText}>Could not load reports: {reportsError}</Text>
@@ -331,7 +344,7 @@ export default function StatsScreen() {
       </SectionCard>
 
       {/* Data export — multi-tab .xlsx via the native share sheet */}
-      <SectionCard title="Export Data">
+      <SectionCard title="Export Data" testID="stats-export-card">
         <DataExportCard />
       </SectionCard>
 

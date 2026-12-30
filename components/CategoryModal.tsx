@@ -36,6 +36,7 @@ export default function CategoryModal({
                   selectedCategory === categoryOption && styles.selectedCategoryOption,
                 ]}
                 onPress={() => onCategorySelect(categoryOption)}
+                testID={`category-option-${categoryOption}`}
               >
                 <Text
                   style={[
@@ -48,7 +49,11 @@ export default function CategoryModal({
               </TouchableOpacity>
             ))}
           </ScrollView>
-          <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+          <TouchableOpacity
+            style={styles.closeButton}
+            onPress={onClose}
+            testID="category-modal-close"
+          >
             <Text style={styles.closeButtonText}>Close</Text>
           </TouchableOpacity>
         </View>

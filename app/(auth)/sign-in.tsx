@@ -50,7 +50,7 @@ export default function SignInScreen() {
           <Text style={s.subtitle}>Sign in to your account</Text>
 
           {error && (
-            <View style={s.errorBox}>
+            <View style={s.errorBox} testID="signin-error">
               <Text style={s.errorText}>{error}</Text>
             </View>
           )}
@@ -68,6 +68,7 @@ export default function SignInScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             textContentType="emailAddress"
+            testID="signin-email-input"
           />
 
           <Text style={s.fieldLabel}>Password</Text>
@@ -81,12 +82,14 @@ export default function SignInScreen() {
             placeholderTextColor="#aaa"
             secureTextEntry
             textContentType="password"
+            testID="signin-password-input"
           />
 
           <TouchableOpacity
             style={[s.primaryButton, loading && s.primaryButtonDisabled]}
             onPress={handleSignIn}
             disabled={loading}
+            testID="signin-submit-button"
           >
             {loading ? (
               <ActivityIndicator color="#fff" />
@@ -98,7 +101,10 @@ export default function SignInScreen() {
 
         <View style={s.switchRow}>
           <Text style={s.switchText}>Don&apos;t have an account?</Text>
-          <TouchableOpacity onPress={() => router.replace('/(auth)/sign-up')}>
+          <TouchableOpacity
+            onPress={() => router.replace('/(auth)/sign-up')}
+            testID="goto-sign-up-link"
+          >
             <Text style={s.switchLink}> Sign Up</Text>
           </TouchableOpacity>
         </View>

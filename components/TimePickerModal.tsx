@@ -53,7 +53,7 @@ export default function TimePickerModal({ visible, onTimeSelect, onClose }: Time
               )),
             )}
           </ScrollView>
-          <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+          <TouchableOpacity style={styles.closeButton} onPress={onClose} testID="time-picker-close">
             <Text style={styles.closeButtonText}>Close</Text>
           </TouchableOpacity>
         </View>

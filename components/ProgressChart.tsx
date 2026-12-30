@@ -88,7 +88,7 @@ export default function ProgressChart({
   const padding = 30;
 
   return (
-    <View>
+    <View testID="progress-chart">
       <Text style={styles.chartSubtitle}>Daily Progress (Last 7 Days)</Text>
 
       {/* Legend */}

@@ -70,3 +70,4 @@ This directory tracks major technical decisions made during the development of t
 | [TDR-038](./decisions/038-edge-function-tests-and-blood-safety-check.md) | Edge Function Tests and a Deterministic Blood Safety Check | 2026-12-30 | Accepted |
 | [TDR-039](./decisions/039-coverage-threshold-and-test-hygiene.md) | Coverage Threshold and Test Hygiene | 2026-12-30 | Accepted |
 | [TDR-040](./decisions/040-agent-instructions-consolidation-and-local-graphify.md) | Single Agent Instruction File, Fewer Comments, Local Graphify | 2026-12-30 | Accepted |
+| [TDR-041](./decisions/041-maestro-e2e-flows-against-local-supabase.md) | Maestro E2E Flows Against a Local Supabase | 2026-12-30 | Accepted |

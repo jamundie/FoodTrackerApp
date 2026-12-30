@@ -44,6 +44,7 @@ export default function WaterInfoForm({
             onChangeText={onUpdateEntryName}
             placeholder="e.g., Morning hydration, Post-workout drink"
             placeholderTextColor="#999"
+            testID="water-entry-name-input"
           />
           <WaterVolumeSelector selectedPresetId={volumePresetId} onSelect={onVolumePresetChange} />
         </View>

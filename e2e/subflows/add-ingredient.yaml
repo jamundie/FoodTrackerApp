@@ -1,0 +1,34 @@
+appId: com.anonymous.FoodTrackerApp
+---
+- scrollUntilVisible:
+    element:
+      id: add-ingredient-button
+    direction: DOWN
+- tapOn:
+    id: add-ingredient-button
+- waitForAnimationToEnd
+- tapOn:
+    id: food-search-input
+- inputText: ${INGREDIENT_NAME}
+- runFlow:
+    when:
+      visible:
+        id: food-search-dismiss
+    commands:
+      - tapOn:
+          id: food-search-dismiss
+- tapOn:
+    id: ingredient-amount-input
+- inputText: ${INGREDIENT_AMOUNT}
+- tapOn:
+    id: ingredient-calories-input
+- inputText: ${INGREDIENT_CALORIES}
+- hideKeyboard
+- tapOn:
+    id: add-ingredient-modal-save
+- extendedWaitUntil:
+    visible:
+      id: add-ingredient-modal-done
+    timeout: 10000
+- tapOn:
+    id: add-ingredient-modal-done

@@ -197,7 +197,7 @@ export default function DatePickerModal({
               </View>
             )}
           </ScrollView>
-          <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+          <TouchableOpacity style={styles.closeButton} onPress={onClose} testID="date-picker-close">
             <Text style={styles.closeButtonText}>Close</Text>
           </TouchableOpacity>
         </View>

@@ -1,0 +1,139 @@
+appId: com.anonymous.FoodTrackerApp
+name: Meal with photo, edit, delete
+tags: [food, photo]
+onFlowComplete:
+  - runScript:
+      file: ../scripts/cleanup.js
+
+---
+- runScript:
+    file: ../scripts/cleanup.js
+- addMedia:
+    - ../fixtures/meal-2.jpg
+- runFlow: ../subflows/launch.yaml
+- addMedia:
+    - ../fixtures/meal.jpg
+- tapOn:
+    id: tab-food
+- assertVisible:
+    id: food-screen
+
+- tapOn:
+    id: meal-name-input
+- inputText: E2E Lunch
+- hideKeyboard
+- tapOn:
+    id: category-picker-button
+- tapOn:
+    id: category-option-Lunch
+- runFlow:
+    file: ../subflows/pick-photo.yaml
+    env:
+      PHOTO_BUTTON: add-photo-button
+      PICK_INDEX: '0'
+- runFlow:
+    file: ../subflows/add-ingredient.yaml
+    env:
+      INGREDIENT_NAME: E2E Rice
+      INGREDIENT_AMOUNT: '100'
+      INGREDIENT_CALORIES: '130'
+- takeScreenshot: 02-meal-filled
+- scrollUntilVisible:
+    element:
+      id: submit-food-entry-button
+    direction: DOWN
+- tapOn:
+    id: submit-food-entry-button
+- tapOn: 'OK'
+
+- runScript:
+    file: ../scripts/query.js
+    env:
+      TABLE: food_entries
+      QUERY: 'meal_name=eq.E2E Lunch&select=id,user_id,meal_name,photo_storage_path,food_ingredients(name,amount)'
+- assertTrue:
+    condition: ${output.count == 1}
+    label: The new meal was saved
+- assertTrue:
+    condition: ${output.first.photo_storage_path != null}
+    label: The meal has an uploaded photo
+- assertTrue:
+    condition: ${output.first.food_ingredients.length == 1 && output.first.food_ingredients[0].name == 'E2E Rice'}
+    label: The meal has its ingredient
+- evalScript: ${output.entryId = output.first.id; output.userId = output.first.user_id}
+- runScript:
+    file: ../scripts/storage-object.js
+    env:
+      USER_ID: ${output.userId}
+      ENTRY_ID: ${output.entryId}
+- assertTrue:
+    condition: ${output.storageCount == 1}
+    label: The encrypted photo is in storage
+- evalScript: ${output.photoUpdatedBefore = output.storageUpdatedAt}
+
+- scrollUntilVisible:
+    element:
+      id: ${'edit-food-entry-' + output.entryId}
+    direction: DOWN
+- takeScreenshot: 02-meal-saved-in-history
+- tapOn:
+    id: ${'edit-food-entry-' + output.entryId}
+- assertVisible:
+    id: edit-food-modal-save
+- tapOn:
+    id: meal-name-input
+- eraseText: 20
+- inputText: E2E Lunch edited
+- hideKeyboard
+- runFlow:
+    file: ../subflows/pick-photo.yaml
+    env:
+      PHOTO_BUTTON: replace-photo-button
+      PICK_INDEX: '1'
+- takeScreenshot: 02-edit-modal-new-photo
+- tapOn:
+    id: edit-food-modal-save
+- tapOn: 'OK'
+
+- runScript:
+    file: ../scripts/query.js
+    env:
+      TABLE: food_entries
+      QUERY: 'id=eq.${output.entryId}&select=meal_name,photo_storage_path'
+- assertTrue:
+    condition: ${output.first.meal_name == 'E2E Lunch edited'}
+    label: The edited name persisted
+- runScript:
+    file: ../scripts/storage-object.js
+    env:
+      USER_ID: ${output.userId}
+      ENTRY_ID: ${output.entryId}
+- assertTrue:
+    condition: ${output.storageCount == 1 && output.storageUpdatedAt != output.photoUpdatedBefore}
+    label: The replacement photo was encrypted and uploaded on edit
+- assertVisible: 'E2E Lunch edited'
+- takeScreenshot: 02-meal-edited
+
+- tapOn:
+    id: ${'delete-food-entry-' + output.entryId}
+- tapOn: 'DELETE'
+- extendedWaitUntil:
+    notVisible: 'E2E Lunch edited'
+    timeout: 20000
+- runScript:
+    file: ../scripts/query.js
+    env:
+      TABLE: food_entries
+      QUERY: 'meal_name=like.E2E*&select=id'
+- assertTrue:
+    condition: ${output.count == 0}
+    label: The meal is gone from the database
+- runScript:
+    file: ../scripts/storage-object.js
+    env:
+      USER_ID: ${output.userId}
+      ENTRY_ID: ${output.entryId}
+- assertTrue:
+    condition: ${output.storageCount == 0}
+    label: The photo is gone from storage
+- takeScreenshot: 02-meal-deleted

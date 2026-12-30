@@ -21,6 +21,7 @@ export default function TabLayout() {
           name="index"
           options={{
             title: 'Home',
+            tabBarButtonTestID: 'tab-home',
             tabBarIcon: ({ color, size }) => <Ionicons name="home" color={color} size={size} />,
           }}
         />
@@ -28,6 +29,7 @@ export default function TabLayout() {
           name="food"
           options={{
             title: 'Food',
+            tabBarButtonTestID: 'tab-food',
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="fast-food" color={color} size={size} />
             ),
@@ -37,6 +39,7 @@ export default function TabLayout() {
           name="water"
           options={{
             title: 'Water',
+            tabBarButtonTestID: 'tab-water',
             tabBarIcon: ({ color, size }) => <Ionicons name="water" color={color} size={size} />,
           }}
         />
@@ -44,6 +47,7 @@ export default function TabLayout() {
           name="bowel"
           options={{
             title: 'Bowel',
+            tabBarButtonTestID: 'tab-bowel',
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="analytics" color={color} size={size} />
             ),
@@ -53,6 +57,7 @@ export default function TabLayout() {
           name="profile"
           options={{
             title: 'Profile',
+            tabBarButtonTestID: 'tab-profile',
             tabBarIcon: ({ color, size }) => <Ionicons name="person" color={color} size={size} />,
           }}
         />
@@ -60,6 +65,7 @@ export default function TabLayout() {
           name="stats"
           options={{
             title: 'Stats',
+            tabBarButtonTestID: 'tab-stats',
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="bar-chart" color={color} size={size} />
             ),
