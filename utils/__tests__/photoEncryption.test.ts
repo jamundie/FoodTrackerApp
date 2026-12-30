@@ -71,10 +71,7 @@ describe('photoEncryption', () => {
     it('decrypted output matches original plaintext', async () => {
       const original = makePayload('hello encrypted world');
       const encrypted = await encryptPhoto(original);
-      // Copy to a fresh ArrayBuffer to avoid Node Buffer pool offset issues
-      const encAb = new ArrayBuffer(encrypted.length);
-      new Uint8Array(encAb).set(encrypted);
-      const decrypted = await decryptPhoto(encAb);
+      const decrypted = await decryptPhoto(encrypted);
       expect(Buffer.from(decrypted).toString('utf8')).toBe('hello encrypted world');
     });
 
@@ -84,9 +81,7 @@ describe('photoEncryption', () => {
       new Uint8Array(originalAb).set(original);
 
       const encrypted = await encryptPhoto(originalAb);
-      const encAb = new ArrayBuffer(encrypted.length);
-      new Uint8Array(encAb).set(encrypted);
-      const decrypted = await decryptPhoto(encAb);
+      const decrypted = await decryptPhoto(encrypted);
 
       expect(Buffer.compare(Buffer.from(decrypted), original)).toBe(0);
     });
@@ -96,7 +91,13 @@ describe('photoEncryption', () => {
       const enc1 = await encryptPhoto(payload);
       const enc2 = await encryptPhoto(payload);
       // Ciphertexts should differ because each gets a fresh random IV
-      expect(enc1.toString('hex')).not.toBe(enc2.toString('hex'));
+      expect(Buffer.from(enc1).toString('hex')).not.toBe(Buffer.from(enc2).toString('hex'));
+    });
+
+    it('returns a plain ArrayBuffer that Supabase accepts as an upload body', async () => {
+      const encrypted = await encryptPhoto(makePayload('upload body'));
+      expect(Object.prototype.toString.call(encrypted)).toBe('[object ArrayBuffer]');
+      expect(Buffer.isBuffer(encrypted)).toBe(false);
     });
 
     it('ciphertext is longer than plaintext by IV + tag overhead', async () => {
@@ -113,11 +114,9 @@ describe('photoEncryption', () => {
       const encrypted = await encryptPhoto(payload);
 
       // Flip a byte in the ciphertext body (past the 12-byte IV, before the 16-byte tag)
-      encrypted[20] ^= 0xff;
+      new Uint8Array(encrypted)[20] ^= 0xff;
 
-      const encAb = new ArrayBuffer(encrypted.length);
-      new Uint8Array(encAb).set(encrypted);
-      await expect(decryptPhoto(encAb)).rejects.toThrow();
+      await expect(decryptPhoto(encrypted)).rejects.toThrow();
     });
 
     it('throws when the auth tag is tampered', async () => {
@@ -125,11 +124,9 @@ describe('photoEncryption', () => {
       const encrypted = await encryptPhoto(payload);
 
       // Corrupt the last byte of the auth tag
-      encrypted[encrypted.byteLength - 1] ^= 0xff;
+      new Uint8Array(encrypted)[encrypted.byteLength - 1] ^= 0xff;
 
-      const encAb = new ArrayBuffer(encrypted.length);
-      new Uint8Array(encAb).set(encrypted);
-      await expect(decryptPhoto(encAb)).rejects.toThrow();
+      await expect(decryptPhoto(encrypted)).rejects.toThrow();
     });
   });
 
@@ -165,9 +162,7 @@ describe('photoEncryption', () => {
       // (secureStore retains the key, as it would across app operations)
       jest.clearAllMocks();
 
-      const encAb = new ArrayBuffer(encrypted.length);
-      new Uint8Array(encAb).set(encrypted);
-      const decrypted = await decryptPhoto(encAb);
+      const decrypted = await decryptPhoto(encrypted);
       expect(Buffer.from(decrypted).toString('utf8')).toBe('cross-call consistency');
     });
   });
