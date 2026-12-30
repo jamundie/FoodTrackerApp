@@ -3,6 +3,7 @@ const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 const prettierConfig = require('eslint-config-prettier/flat');
 const reactNative = require('eslint-plugin-react-native');
+const jest = require('eslint-plugin-jest');
 
 // Imported by the Deno edge functions, which need explicit relative `.ts` specifiers.
 const denoSharedFiles = [
@@ -109,6 +110,13 @@ const noSwallowedErrors = [
   ),
 ];
 
+const noLiteralExpect = [
+  syntax(
+    "CallExpression[callee.name='expect'][arguments.0.type='Literal']",
+    'expect() on a literal can never fail. Assert on a value produced by the code under test.',
+  ),
+];
+
 const restrictedSyntax = (...groups) => ['error', ...groups.flat()];
 
 module.exports = defineConfig([
@@ -171,9 +179,18 @@ module.exports = defineConfig([
   },
   {
     files: testFiles,
+    plugins: { jest },
     rules: {
       '@typescript-eslint/no-require-imports': 'off', // jest.mock factories run before imports bind
-      'no-restricted-syntax': restrictedSyntax(noSwallowedErrors),
+      'no-restricted-syntax': restrictedSyntax(noSwallowedErrors, noLiteralExpect),
+      'jest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expect*'] }],
+      'jest/no-conditional-expect': 'error',
+      'jest/no-disabled-tests': 'error',
+      'jest/no-focused-tests': 'error',
+      'jest/no-standalone-expect': 'error',
+      'jest/valid-expect': 'error',
+      'jest/valid-expect-in-promise': 'error',
+      'jest/no-identical-title': 'error',
     },
   },
   {

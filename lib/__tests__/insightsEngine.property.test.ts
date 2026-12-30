@@ -29,10 +29,10 @@ const bowel = arb.bowelEntries(arb.timestampBetween(T0, T0 + 10 * 24 * HOUR));
 
 const options = { minSampleSize: 1 };
 
-const sameResults = (a: ReturnType<typeof computeCorrelations>, b: typeof a) => {
-  const key = (r: (typeof a)[number]) => `${r.tag}|${r.outcomeId}|${r.windowHours}`;
-  const sorted = (list: typeof a) => [...list].sort((x, y) => key(x).localeCompare(key(y)));
-  expect(sorted(a)).toEqual(sorted(b));
+type Results = ReturnType<typeof computeCorrelations>;
+const sortedResults = (list: Results) => {
+  const key = (r: Results[number]) => `${r.tag}|${r.outcomeId}|${r.windowHours}`;
+  return [...list].sort((x, y) => key(x).localeCompare(key(y)));
 };
 
 describe('computeCorrelations', () => {
@@ -66,9 +66,13 @@ describe('computeCorrelations', () => {
     fc.assert(
       fc.property(bowel, exposures, (entries, exposed) => {
         for (const r of computeCorrelations(entries, exposed, options)) {
-          if (r.baselineRate > 0) expect(r.lift).toBeCloseTo(r.observedRate / r.baselineRate, 10);
-          else if (r.observedRate > 0) expect(r.lift).toBe(Number.POSITIVE_INFINITY);
-          else expect(r.lift).toBe(0);
+          const expected =
+            r.baselineRate > 0
+              ? r.observedRate / r.baselineRate
+              : r.observedRate > 0
+                ? Number.POSITIVE_INFINITY
+                : 0;
+          expect(r.lift).toBeCloseTo(expected, 10);
         }
       }),
     );
@@ -87,10 +91,9 @@ describe('computeCorrelations', () => {
           fc.tuple(fc.constant(list), fc.shuffledSubarray(list, { minLength: list.length })),
         ),
         ([entries, shuffledEntries], [exposed, shuffledExposures]) => {
-          sameResults(
-            computeCorrelations(entries, exposed, options),
-            computeCorrelations(shuffledEntries, shuffledExposures, options),
-          );
+          expect(
+            sortedResults(computeCorrelations(shuffledEntries, shuffledExposures, options)),
+          ).toEqual(sortedResults(computeCorrelations(entries, exposed, options)));
         },
       ),
       { numRuns: 150 },
@@ -152,8 +155,7 @@ describe('computeCorrelations', () => {
             const result = results.find((r) => r.windowHours === windowHours);
             const exposed = offset > 0 && offset <= windowHours;
 
-            if (exposed) expect(result?.exposedCount).toBe(entries.length);
-            else expect(result).toBeUndefined();
+            expect(result?.exposedCount).toBe(exposed ? entries.length : undefined);
           }
         },
       ),
@@ -294,11 +296,10 @@ describe('daily aggregates', () => {
         const average = computeAverage(values);
         const positive = values.filter((v) => v > 0);
 
-        if (positive.length === 0) expect(average).toBe(0);
-        else {
-          expect(average).toBeGreaterThanOrEqual(Math.round(Math.min(...positive)));
-          expect(average).toBeLessThanOrEqual(Math.round(Math.max(...positive)));
-        }
+        const lower = positive.length === 0 ? 0 : Math.round(Math.min(...positive));
+        const upper = positive.length === 0 ? 0 : Math.round(Math.max(...positive));
+        expect(average).toBeGreaterThanOrEqual(lower);
+        expect(average).toBeLessThanOrEqual(upper);
       }),
     );
   });

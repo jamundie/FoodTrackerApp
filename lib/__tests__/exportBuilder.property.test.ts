@@ -190,11 +190,10 @@ describe('buildExportSheets', () => {
     it('puts only finite numbers or labels in correlation cells (never Infinity or NaN)', () => {
       fc.assert(
         fc.property(dense, (data) => {
-          for (const row of buildExportSheets(data, null, range).patterns) {
-            for (const cell of row) {
-              if (typeof cell === 'number') expect(Number.isFinite(cell)).toBe(true);
-            }
-          }
+          const numbers = buildExportSheets(data, null, range)
+            .patterns.flat()
+            .filter((cell) => typeof cell === 'number');
+          expect(numbers.every((cell) => Number.isFinite(cell))).toBe(true);
         }),
         { numRuns: 200 },
       );

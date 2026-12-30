@@ -229,4 +229,41 @@ describe('architecture lint rules', () => {
       expect(hasRule(messages, 'no-restricted-syntax')).toBe(false);
     });
   });
+
+  describe('tests that cannot fail', () => {
+    const file = 'utils/__tests__/thing.test.ts';
+    const wrap = (body: string) => `it('x', () => {\n${body}\n});\n`;
+
+    it('rejects expect() on a literal', async () => {
+      const messages = await messagesFor(file, wrap('expect(true).toBe(true);'));
+      expect(hasRule(messages, 'no-restricted-syntax', 'can never fail')).toBe(true);
+    });
+
+    it('rejects a test with no assertion', async () => {
+      const messages = await messagesFor(file, wrap('const a = 1 + 1;'));
+      expect(hasRule(messages, 'jest/expect-expect')).toBe(true);
+    });
+
+    it('rejects an assertion inside a conditional', async () => {
+      const messages = await messagesFor(file, wrap('const a = 1;\nif (a) expect(a).toBe(1);'));
+      expect(hasRule(messages, 'jest/no-conditional-expect')).toBe(true);
+    });
+
+    it('rejects skipped and focused tests', async () => {
+      const skipped = await messagesFor(file, "it.skip('x', () => { expect(1 + 1).toBe(2); });\n");
+      const focused = await messagesFor(file, "it.only('x', () => { expect(1 + 1).toBe(2); });\n");
+      expect(hasRule(skipped, 'jest/no-disabled-tests')).toBe(true);
+      expect(hasRule(focused, 'jest/no-focused-tests')).toBe(true);
+    });
+
+    it('rejects an expect without a matcher', async () => {
+      const messages = await messagesFor(file, wrap('expect(1 + 1);'));
+      expect(hasRule(messages, 'jest/valid-expect')).toBe(true);
+    });
+
+    it('allows a real assertion', async () => {
+      const messages = await messagesFor(file, wrap('expect(1 + 1).toBe(2);'));
+      expect(messages).toEqual([]);
+    });
+  });
 });
