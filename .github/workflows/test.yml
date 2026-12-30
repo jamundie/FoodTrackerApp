@@ -9,6 +9,7 @@ on:
       - main
 
 jobs:
+  # The job name is a required status check on main; renaming it blocks every PR.
   test:
     name: Run Jest Tests
     runs-on: ubuntu-latest
@@ -20,11 +21,59 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version-file: ".nvmrc"
-          cache: "npm"
+          node-version-file: '.nvmrc'
+          cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
 
       - name: Run Tests
         run: npm test -- --ci
+
+  static:
+    name: Lint, format and typecheck
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Typecheck
+        run: npm run typecheck
+
+  deno:
+    name: Deno lint and check (edge functions)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Deno lint
+        run: deno lint supabase/functions
+
+      - name: Deno check
+        run: |
+          for fn in supabase/functions/*/; do
+            deno check --config "${fn}deno.json" "${fn}index.ts"
+          done

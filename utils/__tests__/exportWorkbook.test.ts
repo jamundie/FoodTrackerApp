@@ -1,9 +1,9 @@
 import * as XLSX from 'xlsx';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system';
-import { buildWorkbookBase64, shareWorkbook } from '../exportWorkbook';
-import type { ExportSheets } from '../../lib/exportBuilder';
-import { getExportRange } from '../dateUtils';
+import { buildWorkbookBase64, shareWorkbook } from '@/utils/exportWorkbook';
+import type { ExportSheets } from '@/lib/exportBuilder';
+import { getExportRange } from '@/utils/dateUtils';
 
 jest.mock('expo-file-system', () => ({
   cacheDirectory: 'file:///cache/',
@@ -13,10 +13,22 @@ jest.mock('expo-file-system', () => ({
 }));
 
 const sheets: ExportSheets = {
-  food: [['Date', 'Meal'], ['2026-10-04', 'Lasagne']],
-  water: [['Date', 'Entry'], ['2026-10-04', 'Morning']],
-  bowel: [['Date', 'Bristol type'], ['2026-10-04', 4]],
-  dailySummary: [['Date', 'Calories'], ['2026-10-04', 500]],
+  food: [
+    ['Date', 'Meal'],
+    ['2026-10-04', 'Lasagne'],
+  ],
+  water: [
+    ['Date', 'Entry'],
+    ['2026-10-04', 'Morning'],
+  ],
+  bowel: [
+    ['Date', 'Bristol type'],
+    ['2026-10-04', 4],
+  ],
+  dailySummary: [
+    ['Date', 'Calories'],
+    ['2026-10-04', 500],
+  ],
   patterns: [['OVERVIEW'], ['Metric', 'Value']],
 };
 
@@ -44,8 +56,13 @@ describe('shareWorkbook', () => {
     await shareWorkbook(sheets, range);
 
     const uri = 'file:///cache/health-export-2026-09-29-to-2026-10-05.xlsx';
-    expect(FileSystem.writeAsStringAsync).toHaveBeenCalledWith(uri, expect.any(String), { encoding: 'base64' });
-    expect(Sharing.shareAsync).toHaveBeenCalledWith(uri, expect.objectContaining({ dialogTitle: expect.any(String) }));
+    expect(FileSystem.writeAsStringAsync).toHaveBeenCalledWith(uri, expect.any(String), {
+      encoding: 'base64',
+    });
+    expect(Sharing.shareAsync).toHaveBeenCalledWith(
+      uri,
+      expect.objectContaining({ dialogTitle: expect.any(String) }),
+    );
     expect(FileSystem.deleteAsync).toHaveBeenCalledWith(uri, { idempotent: true });
   });
 

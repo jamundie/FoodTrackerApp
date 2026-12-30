@@ -12,9 +12,9 @@ import {
   computeCorrelations,
   DEFAULT_OUTCOMES,
   MIN_EXPOSED_SAMPLE_SIZE,
-} from '../../lib/insightsEngine';
-import type { FoodEntry, WaterEntry, BowelEntry } from '../../types/tracking';
-import type { Ingredient } from '../../types/ingredient';
+} from '@/lib/insightsEngine';
+import type { FoodEntry, WaterEntry, BowelEntry } from '@/types/tracking';
+import type { Ingredient } from '@/types/ingredient';
 
 // ── test helpers ───────────────────────────────────────────────────────────
 
@@ -44,10 +44,7 @@ const waterEntry = (timestamp: string, volumeMl = 250): WaterEntry => ({
   totalVolume: volumeMl,
 });
 
-const bowelEntry = (
-  timestamp: string,
-  overrides: Partial<BowelEntry> = {},
-): BowelEntry => ({
+const bowelEntry = (timestamp: string, overrides: Partial<BowelEntry> = {}): BowelEntry => ({
   id: `bowel-${timestamp}`,
   timestamp,
   falseAlarm: false,
@@ -95,7 +92,10 @@ describe('insightsEngine — daily aggregation', () => {
       const day = dates[0];
       const entries: WaterEntry[] = [
         { ...waterEntry(new Date(day.getTime() + 1000).toISOString(), 250), totalVolume: 300 },
-        { ...waterEntry(new Date(day.getTime() + 2000).toISOString(), 150), totalVolume: undefined },
+        {
+          ...waterEntry(new Date(day.getTime() + 2000).toISOString(), 150),
+          totalVolume: undefined,
+        },
       ];
       expect(computeDailyWater(dates, entries)).toEqual([450]);
     });
@@ -115,8 +115,18 @@ describe('insightsEngine — daily aggregation', () => {
     test('averages macros across days that have food data', () => {
       const dates = buildDateRange(2, new Date('2026-01-02T00:00:00'));
       const entries: FoodEntry[] = [
-        { ...foodEntry(new Date(dates[0].getTime() + 1000).toISOString(), ['A']), totalProtein: 10, totalCarbs: 20, totalFat: 5 },
-        { ...foodEntry(new Date(dates[1].getTime() + 1000).toISOString(), ['B']), totalProtein: 20, totalCarbs: 40, totalFat: 15 },
+        {
+          ...foodEntry(new Date(dates[0].getTime() + 1000).toISOString(), ['A']),
+          totalProtein: 10,
+          totalCarbs: 20,
+          totalFat: 5,
+        },
+        {
+          ...foodEntry(new Date(dates[1].getTime() + 1000).toISOString(), ['B']),
+          totalProtein: 20,
+          totalCarbs: 40,
+          totalFat: 15,
+        },
       ];
       const result = computeMacroAverages(dates, entries);
       expect(result).toEqual({ protein: 15, carbs: 30, fat: 10 });
@@ -145,7 +155,9 @@ describe('insightsEngine — daily aggregation', () => {
     });
 
     test('computeAverageBristol returns null when no entries recorded a type', () => {
-      const entries = [bowelEntry('2026-01-01T00:00:00.000Z', { falseAlarm: true, bristolType: undefined })];
+      const entries = [
+        bowelEntry('2026-01-01T00:00:00.000Z', { falseAlarm: true, bristolType: undefined }),
+      ];
       expect(computeAverageBristol(entries)).toBeNull();
     });
   });
@@ -155,9 +167,13 @@ describe('insightsEngine — daily aggregation', () => {
       const dates = buildDateRange(1, new Date('2026-01-02T00:00:00'));
       const day = dates[0];
       const data = {
-        foodEntries: [{ ...foodEntry(new Date(day.getTime() + 1000).toISOString(), ['A']), totalCalories: 400 }],
+        foodEntries: [
+          { ...foodEntry(new Date(day.getTime() + 1000).toISOString(), ['A']), totalCalories: 400 },
+        ],
         waterEntries: [waterEntry(new Date(day.getTime() + 1000).toISOString(), 500)],
-        bowelEntries: [bowelEntry(new Date(day.getTime() + 1000).toISOString(), { bristolType: 4 })],
+        bowelEntries: [
+          bowelEntry(new Date(day.getTime() + 1000).toISOString(), { bristolType: 4 }),
+        ],
       };
       const result = aggregateDailyStats(dates, data);
       expect(result.avgCalories).toBe(400);
@@ -191,11 +207,13 @@ describe('insightsEngine — correlation engine', () => {
       const foodEntries = Array.from({ length: MIN_EXPOSED_SAMPLE_SIZE + 1 }, (_, i) =>
         foodEntry(`2026-01-0${i + 1}T08:00:00.000Z`, ['Milk']),
       );
-      const exposedBowel = Array.from({ length: MIN_EXPOSED_SAMPLE_SIZE + 1 }, (_, i) =>
-        bowelEntry(`2026-01-0${i + 1}T10:00:00.000Z`, { bristolType: 7 }), // 2h after milk, adverse
+      const exposedBowel = Array.from(
+        { length: MIN_EXPOSED_SAMPLE_SIZE + 1 },
+        (_, i) => bowelEntry(`2026-01-0${i + 1}T10:00:00.000Z`, { bristolType: 7 }), // 2h after milk, adverse
       );
-      const unexposedBowel = Array.from({ length: 4 }, (_, i) =>
-        bowelEntry(`2026-02-0${i + 1}T10:00:00.000Z`, { bristolType: 4 }), // far from any exposure, not adverse
+      const unexposedBowel = Array.from(
+        { length: 4 },
+        (_, i) => bowelEntry(`2026-02-0${i + 1}T10:00:00.000Z`, { bristolType: 4 }), // far from any exposure, not adverse
       );
       const exposures = extractTriggerExposures(foodEntries, []);
       return { bowelEntries: [...exposedBowel, ...unexposedBowel], exposures };
@@ -205,7 +223,9 @@ describe('insightsEngine — correlation engine', () => {
       const { bowelEntries, exposures } = buildDairyScenario();
       const results = computeCorrelations(bowelEntries, exposures, { windows: [6] });
 
-      const bristolResult = results.find((r) => r.tag === 'dairy' && r.outcomeId === 'bristol_urgent');
+      const bristolResult = results.find(
+        (r) => r.tag === 'dairy' && r.outcomeId === 'bristol_urgent',
+      );
       expect(bristolResult).toBeDefined();
       expect(bristolResult!.exposedCount).toBe(MIN_EXPOSED_SAMPLE_SIZE + 1);
       expect(bristolResult!.unexposedCount).toBe(4);
@@ -228,13 +248,16 @@ describe('insightsEngine — correlation engine', () => {
       const foodEntries = Array.from({ length: MIN_EXPOSED_SAMPLE_SIZE }, (_, i) =>
         foodEntry(`2026-01-0${i + 1}T08:00:00.000Z`, ['Milk']),
       );
-      const exposedBowel = Array.from({ length: MIN_EXPOSED_SAMPLE_SIZE }, (_, i) =>
-        bowelEntry(`2026-01-0${i + 1}T10:00:00.000Z`, { bristolType: 4 }), // not adverse
+      const exposedBowel = Array.from(
+        { length: MIN_EXPOSED_SAMPLE_SIZE },
+        (_, i) => bowelEntry(`2026-01-0${i + 1}T10:00:00.000Z`, { bristolType: 4 }), // not adverse
       );
       const unexposedBowel = [bowelEntry('2026-02-01T10:00:00.000Z', { bristolType: 3 })]; // not adverse
       const exposures = extractTriggerExposures(foodEntries, []);
 
-      const results = computeCorrelations([...exposedBowel, ...unexposedBowel], exposures, { windows: [6] });
+      const results = computeCorrelations([...exposedBowel, ...unexposedBowel], exposures, {
+        windows: [6],
+      });
       const result = results.find((r) => r.tag === 'dairy' && r.outcomeId === 'bristol_urgent');
       expect(result).toBeDefined();
       expect(result!.observedRate).toBe(0);
@@ -253,7 +276,9 @@ describe('insightsEngine — correlation engine', () => {
       const exposures = extractTriggerExposures(foodEntries, []);
 
       const results = computeCorrelations(bowelEntries, exposures, { windows: [6, 24] });
-      const sixHour = results.find((r) => r.tag === 'dairy' && r.windowHours === 6 && r.outcomeId === 'bristol_urgent');
+      const sixHour = results.find(
+        (r) => r.tag === 'dairy' && r.windowHours === 6 && r.outcomeId === 'bristol_urgent',
+      );
       const twentyFourHour = results.find(
         (r) => r.tag === 'dairy' && r.windowHours === 24 && r.outcomeId === 'bristol_urgent',
       );

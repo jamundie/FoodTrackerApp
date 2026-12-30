@@ -1,7 +1,7 @@
-import React, { useRef } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Modal, LayoutChangeEvent } from "react-native";
-import { styles } from "../styles/food.styles";
-import { getCurrentTimeSlot } from "../utils/dateUtils";
+import React, { useRef } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, Modal, LayoutChangeEvent } from 'react-native';
+import { styles } from '@/styles/food.styles';
+import { getCurrentTimeSlot } from '@/utils/dateUtils';
 
 const ROWS_ABOVE_TARGET = 2;
 
@@ -11,11 +11,7 @@ interface TimePickerModalProps {
   onClose: () => void;
 }
 
-export default function TimePickerModal({
-  visible,
-  onTimeSelect,
-  onClose,
-}: TimePickerModalProps) {
+export default function TimePickerModal({ visible, onTimeSelect, onClose }: TimePickerModalProps) {
   const scrollRef = useRef<ScrollView>(null);
   const currentSlot = getCurrentTimeSlot();
 
@@ -25,16 +21,14 @@ export default function TimePickerModal({
 
   const scrollToCurrentSlot = (event: LayoutChangeEvent) => {
     const { y, height } = event.nativeEvent.layout;
-    scrollRef.current?.scrollTo({ y: Math.max(0, y - height * ROWS_ABOVE_TARGET), animated: false });
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, y - height * ROWS_ABOVE_TARGET),
+      animated: false,
+    });
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent={true}
-      animationType="slide"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent={true} animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View style={styles.dropdownModal}>
           <Text style={styles.dropdownHeader}>Select Time</Text>
@@ -56,13 +50,10 @@ export default function TimePickerModal({
                     {String(hour).padStart(2, '0')}:{String(minute).padStart(2, '0')}
                   </Text>
                 </TouchableOpacity>
-              ))
+              )),
             )}
           </ScrollView>
-          <TouchableOpacity
-            style={styles.closeButton}
-            onPress={onClose}
-          >
+          <TouchableOpacity style={styles.closeButton} onPress={onClose}>
             <Text style={styles.closeButtonText}>Close</Text>
           </TouchableOpacity>
         </View>

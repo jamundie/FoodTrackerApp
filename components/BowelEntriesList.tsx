@@ -1,10 +1,15 @@
 import React from 'react';
 import { View } from 'react-native';
 import { ThemedText } from './ThemedText';
-import { BowelEntry, BRISTOL_DESCRIPTIONS, BOWEL_URGENCY_LABELS, BOWEL_VOLUME_LABELS } from '../types/tracking';
+import {
+  BowelEntry,
+  BRISTOL_DESCRIPTIONS,
+  BOWEL_URGENCY_LABELS,
+  BOWEL_VOLUME_LABELS,
+} from '@/types/tracking';
 import LoadMoreButton from './LoadMoreButton';
-import { styles } from '../styles/food.styles';
-import { bowelStyles } from '../styles/bowel.styles';
+import { styles } from '@/styles/food.styles';
+import { bowelStyles } from '@/styles/bowel.styles';
 
 export interface BowelEntriesListProps {
   bowelEntries: BowelEntry[];
@@ -14,7 +19,13 @@ export interface BowelEntriesListProps {
   onLoadMore?: () => void;
 }
 
-export default function BowelEntriesList({ bowelEntries, totalCount, hasMore, loadingMore, onLoadMore }: BowelEntriesListProps) {
+export default function BowelEntriesList({
+  bowelEntries,
+  totalCount,
+  hasMore,
+  loadingMore,
+  onLoadMore,
+}: BowelEntriesListProps) {
   if (bowelEntries.length === 0) {
     return null;
   }
@@ -37,7 +48,8 @@ export default function BowelEntriesList({ bowelEntries, totalCount, hasMore, lo
                   : 'Unknown type'}
             </ThemedText>
             <ThemedText type="default" style={styles.hint}>
-              {entry.volume ? `Volume: ${BOWEL_VOLUME_LABELS[entry.volume]}  •  ` : ''}Urgency: {BOWEL_URGENCY_LABELS[entry.urgency]}
+              {entry.volume ? `Volume: ${BOWEL_VOLUME_LABELS[entry.volume]}  •  ` : ''}Urgency:{' '}
+              {BOWEL_URGENCY_LABELS[entry.urgency]}
               {entry.painLevel > 0 ? `  •  Pain: ${entry.painLevel}/10` : ''}
             </ThemedText>
             {entry.hasBlood && (
@@ -55,7 +67,9 @@ export default function BowelEntriesList({ bowelEntries, totalCount, hasMore, lo
             </ThemedText>
           </View>
         ))}
-      {hasMore && onLoadMore && <LoadMoreButton loading={loadingMore} onPress={onLoadMore} testID="load-more-bowel" />}
+      {hasMore && onLoadMore && (
+        <LoadMoreButton loading={loadingMore} onPress={onLoadMore} testID="load-more-bowel" />
+      )}
     </View>
   );
 }

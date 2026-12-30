@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { TouchableOpacity, ActivityIndicator } from 'react-native';
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
-import { getPeriodDateRange } from '../utils/dateUtils';
-import { statsStyles as styles } from '../styles/stats.styles';
+import { getPeriodDateRange } from '@/utils/dateUtils';
+import { statsStyles as styles } from '@/styles/stats.styles';
 
 // Local to report generation — independent of the Stats charts' own Period
 // type (which only supports 7/30), since 90-day reports are report-specific.
@@ -16,7 +16,10 @@ export interface HealthReportGeneratorProps {
   onGenerate: (periodStart: string, periodEnd: string) => void;
 }
 
-export default function HealthReportGenerator({ generating, onGenerate }: HealthReportGeneratorProps) {
+export default function HealthReportGenerator({
+  generating,
+  onGenerate,
+}: HealthReportGeneratorProps) {
   const [period, setPeriod] = useState<ReportPeriod>(30);
 
   const handleGenerate = () => {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
-import BowelEntryForm from '../../BowelEntryForm';
-import { BowelFormState } from '../../../hooks/useBowelEntryForm';
+import BowelEntryForm from '@/components/BowelEntryForm';
+import { BowelFormState } from '@/hooks/useBowelEntryForm';
 
 const baseForm: BowelFormState = {
   selectedDate: new Date(2026, 0, 1),

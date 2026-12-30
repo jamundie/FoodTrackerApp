@@ -1,8 +1,8 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import { Alert, Text, View } from 'react-native';
-import WaterScreen from '../water';
-import { TrackingProvider, useTracking } from '../../../hooks/TrackingContext';
+import WaterScreen from '@/app/(tabs)/water';
+import { TrackingProvider, useTracking } from '@/hooks/TrackingContext';
 
 // Mock Alert.alert
 jest.spyOn(Alert, 'alert');
@@ -24,7 +24,7 @@ const renderWaterScreen = () => {
       <LoadingGate>
         <WaterScreen />
       </LoadingGate>
-    </TrackingProvider>
+    </TrackingProvider>,
   );
 };
 
@@ -68,27 +68,27 @@ describe('Water Screen Integration', () => {
 
     it('allows date and time selection through pickers', () => {
       const { getByTestId } = renderWaterScreen();
-      
+
       const datePickerButton = getByTestId('date-picker-button');
       expect(datePickerButton).toBeTruthy();
-      
+
       const timePickerButton = getByTestId('time-picker-button');
       expect(timePickerButton).toBeTruthy();
-      
+
       fireEvent.press(datePickerButton);
       fireEvent.press(timePickerButton);
     });
 
     it('allows adding ingredients through collapsible section', () => {
       const { getByText, getByTestId } = renderWaterScreen();
-      
+
       // Expand the collapsible section
       fireEvent.press(getByText('Add Flavoring / Supplements (Optional)'));
-      
+
       // Opens the add-ingredient modal
       const addButton = getByTestId('add-water-ingredient-button');
       fireEvent.press(addButton);
-      
+
       expect(getByText('Add Ingredient')).toBeTruthy();
     });
   });
@@ -122,23 +122,23 @@ describe('Water Screen Integration', () => {
   describe('Successful Form Submission', () => {
     it('successfully submits a complete water entry with ingredients', async () => {
       const { getByText, getByPlaceholderText, getByTestId } = renderWaterScreen();
-      
+
       // Fill entry name
       const entryNameInput = getByPlaceholderText('e.g., Morning hydration, Post-workout drink');
       fireEvent.changeText(entryNameInput, 'Lemon Water');
-      
+
       // Expand ingredients section, open the add-ingredient modal, and save one
       fireEvent.press(getByText('Add Flavoring / Supplements (Optional)'));
       fireEvent.press(getByTestId('add-water-ingredient-button'));
 
       const ingredientNameInput = getByPlaceholderText('e.g., Lemon juice, Protein powder');
       const amountInput = getByPlaceholderText('Amount');
-      
+
       fireEvent.changeText(ingredientNameInput, 'Lemon juice');
       fireEvent.changeText(amountInput, '30');
       fireEvent.press(getByTestId('add-ingredient-modal-save'));
       fireEvent.press(getByTestId('add-ingredient-modal-done'));
-      
+
       // Submit form
       const submitButton = getByTestId('submit-water-entry-button');
       fireEvent.press(submitButton);
@@ -150,11 +150,11 @@ describe('Water Screen Integration', () => {
 
     it('resets form after successful submission', async () => {
       const { getByPlaceholderText, getByTestId } = renderWaterScreen();
-      
+
       // Fill out form
       const entryNameInput = getByPlaceholderText('e.g., Morning hydration, Post-workout drink');
       fireEvent.changeText(entryNameInput, 'Test Entry');
-      
+
       // Submit
       const submitButton = getByTestId('submit-water-entry-button');
       fireEvent.press(submitButton);
@@ -178,7 +178,7 @@ describe('Water Screen Integration', () => {
       // Submit a water entry
       const entryNameInput = getByPlaceholderText('e.g., Morning hydration, Post-workout drink');
       fireEvent.changeText(entryNameInput, 'Morning Water');
-      
+
       const submitButton = getByTestId('submit-water-entry-button');
       fireEvent.press(submitButton);
 
@@ -202,7 +202,7 @@ describe('Water Screen Integration', () => {
       // Submit first entry
       const entryNameInput = getByPlaceholderText('e.g., Morning hydration, Post-workout drink');
       fireEvent.changeText(entryNameInput, 'Morning Water');
-      
+
       const submitButton = getByTestId('submit-water-entry-button');
       fireEvent.press(submitButton);
 
@@ -229,11 +229,11 @@ describe('Water Screen Integration', () => {
 
   describe('Date and Time Pickers', () => {
     it('opens and closes date picker modal', () => {
-      const { getByTestId, queryByText } = renderWaterScreen();
-      
+      const { getByTestId } = renderWaterScreen();
+
       const datePickerButton = getByTestId('date-picker-button');
       fireEvent.press(datePickerButton);
-      
+
       // Date picker modal should open (this depends on DatePickerModal implementation)
       // For this test, we just verify the button works
       expect(datePickerButton).toBeTruthy();
@@ -241,10 +241,10 @@ describe('Water Screen Integration', () => {
 
     it('opens and closes time picker modal', () => {
       const { getByTestId } = renderWaterScreen();
-      
+
       const timePickerButton = getByTestId('time-picker-button');
       fireEvent.press(timePickerButton);
-      
+
       // Time picker modal should open (this depends on TimePickerModal implementation)
       // For this test, we just verify the button works
       expect(timePickerButton).toBeTruthy();

@@ -1,11 +1,11 @@
-import React, { useState } from "react";
-import { View, TouchableOpacity, Alert } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { ThemedText } from "./ThemedText";
-import { IngredientFormData } from "../types/ingredient";
-import { FoodSearchResult } from "../lib/openFoodFactsService";
-import AddIngredientModal from "./AddIngredientModal";
-import { styles as foodStyles } from "../styles/food.styles";
+import React, { useState } from 'react';
+import { View, TouchableOpacity, Alert } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { ThemedText } from './ThemedText';
+import { IngredientFormData } from '@/types/ingredient';
+import { FoodSearchResult } from '@/lib/openFoodFactsService';
+import AddIngredientModal from './AddIngredientModal';
+import { styles as foodStyles } from '@/styles/food.styles';
 
 interface IngredientFormProps {
   ingredients: IngredientFormData[];
@@ -16,15 +16,15 @@ interface IngredientFormProps {
 }
 
 const INGREDIENT_FIELDS: (keyof IngredientFormData)[] = [
-  "name",
-  "amount",
-  "unit",
-  "caloriesRef",
-  "proteinPer100g",
-  "carbsPer100g",
-  "fatPer100g",
-  "fiberPer100g",
-  "nutritionSource",
+  'name',
+  'amount',
+  'unit',
+  'caloriesRef',
+  'proteinPer100g',
+  'carbsPer100g',
+  'fatPer100g',
+  'fiberPer100g',
+  'nutritionSource',
 ];
 
 /** Writes every defined field of `data` into the ingredient at `index` via onUpdateIngredient. */
@@ -69,14 +69,10 @@ export default function IngredientForm({
   };
 
   const handleDelete = (index: number, name: string) => {
-    Alert.alert(
-      "Delete ingredient?",
-      name ? `Remove "${name}" from this entry?` : undefined,
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: () => onRemoveIngredient(index) },
-      ]
-    );
+    Alert.alert('Delete ingredient?', name ? `Remove "${name}" from this entry?` : undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => onRemoveIngredient(index) },
+    ]);
   };
 
   return (
@@ -88,7 +84,7 @@ export default function IngredientForm({
       {ingredients.map((ingredient, index) => (
         <View key={index} style={foodStyles.ingredientRow}>
           <View style={foodStyles.ingredientRowInfo}>
-            <ThemedText type="default">{ingredient.name || "Unnamed ingredient"}</ThemedText>
+            <ThemedText type="default">{ingredient.name || 'Unnamed ingredient'}</ThemedText>
             <ThemedText type="default" style={foodStyles.hint}>
               {ingredient.amount} {ingredient.unit}
             </ThemedText>

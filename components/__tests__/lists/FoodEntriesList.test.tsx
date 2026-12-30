@@ -1,8 +1,8 @@
 import React from 'react';
 import { render, fireEvent, within } from '@testing-library/react-native';
 import { Alert } from 'react-native';
-import FoodEntriesList from '../../FoodEntriesList';
-import { FoodEntry } from '../../../types/tracking';
+import FoodEntriesList from '@/components/FoodEntriesList';
+import { FoodEntry } from '@/types/tracking';
 
 const mockFoodEntries: FoodEntry[] = [
   {
@@ -11,8 +11,22 @@ const mockFoodEntries: FoodEntry[] = [
     category: 'Lunch',
     timestamp: '2025-08-04T12:30:00.000Z',
     ingredients: [
-      { id: '1-1', name: 'Chicken Breast', amount: 150, unit: 'g', caloriesPer100g: 165, calculatedCalories: 247.5 },
-      { id: '1-2', name: 'Lettuce', amount: 50, unit: 'g', caloriesPer100g: 15, calculatedCalories: 7.5 },
+      {
+        id: '1-1',
+        name: 'Chicken Breast',
+        amount: 150,
+        unit: 'g',
+        caloriesPer100g: 165,
+        calculatedCalories: 247.5,
+      },
+      {
+        id: '1-2',
+        name: 'Lettuce',
+        amount: 50,
+        unit: 'g',
+        caloriesPer100g: 15,
+        calculatedCalories: 7.5,
+      },
     ],
     totalCalories: 255,
   },
@@ -22,7 +36,14 @@ const mockFoodEntries: FoodEntry[] = [
     category: 'Breakfast',
     timestamp: '2025-08-04T08:00:00.000Z',
     ingredients: [
-      { id: '2-1', name: 'Oats', amount: 40, unit: 'g', caloriesPer100g: 389, calculatedCalories: 155.6 },
+      {
+        id: '2-1',
+        name: 'Oats',
+        amount: 40,
+        unit: 'g',
+        caloriesPer100g: 389,
+        calculatedCalories: 155.6,
+      },
     ],
     totalCalories: 155.6,
   },
@@ -42,7 +63,14 @@ const mockFoodEntries: FoodEntry[] = [
     category: 'Snack',
     timestamp: '2025-08-02T15:00:00.000Z',
     ingredients: [
-      { id: '4-1', name: 'Apple', amount: 1, unit: 'piece', caloriesPer100g: 52, calculatedCalories: 52 },
+      {
+        id: '4-1',
+        name: 'Apple',
+        amount: 1,
+        unit: 'piece',
+        caloriesPer100g: 52,
+        calculatedCalories: 52,
+      },
     ],
     totalCalories: 52,
   },
@@ -108,7 +136,7 @@ describe('FoodEntriesList', () => {
   test('renders edit button and calls onEditEntry when pressed', () => {
     const onEdit = jest.fn();
     const { getByTestId } = render(
-      <FoodEntriesList foodEntries={[mockFoodEntries[0]]} onEditEntry={onEdit} />
+      <FoodEntriesList foodEntries={[mockFoodEntries[0]]} onEditEntry={onEdit} />,
     );
     fireEvent.press(getByTestId('edit-food-entry-1'));
     expect(onEdit).toHaveBeenCalledWith(mockFoodEntries[0]);
@@ -116,7 +144,11 @@ describe('FoodEntriesList', () => {
 
   test('places edit and delete buttons in the same header row as the meal name', () => {
     const { getByTestId } = render(
-      <FoodEntriesList foodEntries={[mockFoodEntries[0]]} onEditEntry={jest.fn()} onDeleteEntry={jest.fn()} />
+      <FoodEntriesList
+        foodEntries={[mockFoodEntries[0]]}
+        onEditEntry={jest.fn()}
+        onDeleteEntry={jest.fn()}
+      />,
     );
     const header = within(getByTestId('food-entry-header-1'));
     expect(header.getByText('Chicken Salad')).toBeTruthy();
@@ -128,13 +160,13 @@ describe('FoodEntriesList', () => {
     const alertSpy = jest.spyOn(Alert, 'alert');
     const onDelete = jest.fn();
     const { getByTestId } = render(
-      <FoodEntriesList foodEntries={[mockFoodEntries[0]]} onDeleteEntry={onDelete} />
+      <FoodEntriesList foodEntries={[mockFoodEntries[0]]} onDeleteEntry={onDelete} />,
     );
     fireEvent.press(getByTestId('delete-food-entry-1'));
     expect(alertSpy).toHaveBeenCalledWith(
       'Delete Entry',
       'Delete "Chicken Salad"?',
-      expect.any(Array)
+      expect.any(Array),
     );
   });
 
@@ -152,18 +184,20 @@ describe('FoodEntriesList pagination', () => {
   test('shows Load more only when more entries exist and calls onLoadMore', () => {
     const onLoadMore = jest.fn();
     const { getByTestId, queryByTestId, rerender } = render(
-      <FoodEntriesList foodEntries={mockFoodEntries} hasMore onLoadMore={onLoadMore} />
+      <FoodEntriesList foodEntries={mockFoodEntries} hasMore onLoadMore={onLoadMore} />,
     );
     fireEvent.press(getByTestId('load-more-food'));
     expect(onLoadMore).toHaveBeenCalledTimes(1);
 
-    rerender(<FoodEntriesList foodEntries={mockFoodEntries} hasMore={false} onLoadMore={onLoadMore} />);
+    rerender(
+      <FoodEntriesList foodEntries={mockFoodEntries} hasMore={false} onLoadMore={onLoadMore} />,
+    );
     expect(queryByTestId('load-more-food')).toBeNull();
   });
 
   test('heading shows the total count rather than the loaded count', () => {
     const { getByText } = render(
-      <FoodEntriesList foodEntries={mockFoodEntries} totalCount={120} />
+      <FoodEntriesList foodEntries={mockFoodEntries} totalCount={120} />,
     );
     expect(getByText('Recent Entries (120)')).toBeTruthy();
   });

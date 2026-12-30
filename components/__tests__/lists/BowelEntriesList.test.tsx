@@ -1,7 +1,7 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
-import BowelEntriesList from '../../BowelEntriesList';
-import { BowelEntry } from '../../../types/tracking';
+import BowelEntriesList from '@/components/BowelEntriesList';
+import { BowelEntry } from '@/types/tracking';
 
 const entry = (overrides: Partial<BowelEntry> = {}): BowelEntry => ({
   id: '1',

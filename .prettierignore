@@ -1,0 +1,11 @@
+node_modules
+.expo
+.graphify
+.opencode
+android
+ios
+dist
+package-lock.json
+supabase/functions
+*.md
+docs

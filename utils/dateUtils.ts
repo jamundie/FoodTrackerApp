@@ -9,15 +9,15 @@ export const generateId = (): string =>
 export const formatDisplayDate = (date: Date): string => {
   const today = new Date();
   const isToday = date.toDateString() === today.toDateString();
-  
+
   if (isToday) {
-    return "Today";
+    return 'Today';
   }
-  
-  return date.toLocaleDateString('en-US', { 
-    weekday: 'short', 
-    month: 'short', 
-    day: 'numeric' 
+
+  return date.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
   });
 };
 
@@ -36,7 +36,10 @@ export const getCurrentTimeSlot = (now: Date = new Date()): { hours: number; min
   minutes: Math.floor(now.getMinutes() / TIME_SLOT_MINUTES) * TIME_SLOT_MINUTES,
 });
 
-export const createTimestamp = (selectedDate: Date, selectedTime: { hours: number; minutes: number }): string => {
+export const createTimestamp = (
+  selectedDate: Date,
+  selectedTime: { hours: number; minutes: number },
+): string => {
   const combinedDateTime = new Date(selectedDate);
   combinedDateTime.setHours(selectedTime.hours, selectedTime.minutes, 0, 0);
   return combinedDateTime.toISOString();
@@ -57,7 +60,10 @@ export const toDateOnly = (date: Date): string => {
 };
 
 /** `days`-long period ending today, as YYYY-MM-DD strings for generateHealthReport(periodStart, periodEnd). */
-export const getPeriodDateRange = (days: number, referenceDate: Date = new Date()): { periodStart: string; periodEnd: string } => {
+export const getPeriodDateRange = (
+  days: number,
+  referenceDate: Date = new Date(),
+): { periodStart: string; periodEnd: string } => {
   const end = new Date(referenceDate);
   const start = new Date(end);
   start.setDate(end.getDate() - (days - 1));
@@ -77,7 +83,7 @@ export type ExportRangeKey = '7d' | '30d' | 'all';
 export type ExportRange = {
   key: ExportRangeKey;
   start: Date; // local midnight of the first day
-  end: Date;   // local 23:59:59.999 of the last day
+  end: Date; // local 23:59:59.999 of the last day
 };
 
 /** Resolves an export period to local day bounds; 'all' starts at the earliest timestamp (or today when none). */

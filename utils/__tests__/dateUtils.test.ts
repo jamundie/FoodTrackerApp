@@ -1,4 +1,11 @@
-import { formatDisplayDate, formatDisplayTime, createTimestamp, toDateOnly, getPeriodDateRange, getCurrentTimeSlot } from '../dateUtils';
+import {
+  formatDisplayDate,
+  formatDisplayTime,
+  createTimestamp,
+  toDateOnly,
+  getPeriodDateRange,
+  getCurrentTimeSlot,
+} from '@/utils/dateUtils';
 
 describe('dateUtils', () => {
   describe('formatDisplayDate', () => {
@@ -10,7 +17,7 @@ describe('dateUtils', () => {
     test('returns formatted date for non-current date', () => {
       const testDate = new Date('2025-08-01T12:00:00.000Z');
       const result = formatDisplayDate(testDate);
-      
+
       // Should contain day abbreviation, month abbreviation, and day number
       expect(result).toMatch(/\w{3}, \w{3} \d{1,2}/);
     });
@@ -18,7 +25,7 @@ describe('dateUtils', () => {
     test('handles different dates correctly', () => {
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
-      
+
       const result = formatDisplayDate(yesterday);
       expect(result).not.toBe('Today');
       expect(typeof result).toBe('string');
@@ -35,7 +42,10 @@ describe('dateUtils', () => {
       [0, 14, 0, 0],
       [23, 59, 23, 45],
     ])('%i:%i rounds down to %i:%i', (h, m, expectedH, expectedM) => {
-      expect(getCurrentTimeSlot(new Date(2026, 0, 1, h, m, 59))).toEqual({ hours: expectedH, minutes: expectedM });
+      expect(getCurrentTimeSlot(new Date(2026, 0, 1, h, m, 59))).toEqual({
+        hours: expectedH,
+        minutes: expectedM,
+      });
     });
   });
 
@@ -68,11 +78,11 @@ describe('dateUtils', () => {
     test('creates correct ISO timestamp', () => {
       const testDate = new Date('2025-08-04');
       const testTime = { hours: 14, minutes: 30 };
-      
+
       const result = createTimestamp(testDate, testTime);
-      
+
       expect(result).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
-      
+
       const parsedDate = new Date(result);
       expect(parsedDate.getHours()).toBe(14);
       expect(parsedDate.getMinutes()).toBe(30);
@@ -83,10 +93,10 @@ describe('dateUtils', () => {
     test('handles midnight correctly', () => {
       const testDate = new Date('2025-08-04');
       const testTime = { hours: 0, minutes: 0 };
-      
+
       const result = createTimestamp(testDate, testTime);
       const parsedDate = new Date(result);
-      
+
       expect(parsedDate.getHours()).toBe(0);
       expect(parsedDate.getMinutes()).toBe(0);
     });
@@ -94,10 +104,10 @@ describe('dateUtils', () => {
     test('handles different time combinations', () => {
       const testDate = new Date('2025-08-04');
       const testTime = { hours: 23, minutes: 59 };
-      
+
       const result = createTimestamp(testDate, testTime);
       const parsedDate = new Date(result);
-      
+
       expect(parsedDate.getHours()).toBe(23);
       expect(parsedDate.getMinutes()).toBe(59);
     });
@@ -105,10 +115,10 @@ describe('dateUtils', () => {
     test('preserves date while setting time', () => {
       const testDate = new Date('2025-12-25');
       const testTime = { hours: 10, minutes: 15 };
-      
+
       const result = createTimestamp(testDate, testTime);
       const parsedDate = new Date(result);
-      
+
       expect(parsedDate.getFullYear()).toBe(2025);
       expect(parsedDate.getMonth()).toBe(11); // December is month 11
       expect(parsedDate.getDate()).toBe(25);

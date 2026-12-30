@@ -1,7 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, ActivityIndicator } from 'react-native';
 import { ThemedText } from './ThemedText';
-import { styles } from '../styles/food.styles';
+import { styles } from '@/styles/food.styles';
 
 export interface LoadMoreButtonProps {
   loading?: boolean;

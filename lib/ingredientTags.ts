@@ -37,14 +37,32 @@ export const ALL_TAGS: readonly IngredientTag[] = [
 
 export const TAG_RULES: { pattern: RegExp; tags: IngredientTag[] }[] = [
   { pattern: /milk|cheese|yog(h)?urt|cream|butter|dairy|whey|custard|ice cream/i, tags: ['dairy'] },
-  { pattern: /coffee|caffeine|energy drink|cola|espresso|matcha|black tea|green tea/i, tags: ['caffeine'] },
-  { pattern: /bread|pasta|wheat|gluten|flour|noodle|cracker|cereal|couscous|barley|rye/i, tags: ['gluten'] },
-  { pattern: /beer|wine|vodka|whisky|whiskey|rum|gin|cider|lager|alcohol|prosecco|champagne/i, tags: ['alcohol'] },
-  { pattern: /chil(l)?i|hot sauce|jalapen[oó]|cayenne|curry|spicy|sriracha|wasabi/i, tags: ['spicy'] },
+  {
+    pattern: /coffee|caffeine|energy drink|cola|espresso|matcha|black tea|green tea/i,
+    tags: ['caffeine'],
+  },
+  {
+    pattern: /bread|pasta|wheat|gluten|flour|noodle|cracker|cereal|couscous|barley|rye/i,
+    tags: ['gluten'],
+  },
+  {
+    pattern: /beer|wine|vodka|whisky|whiskey|rum|gin|cider|lager|alcohol|prosecco|champagne/i,
+    tags: ['alcohol'],
+  },
+  {
+    pattern: /chil(l)?i|hot sauce|jalapen[oó]|cayenne|curry|spicy|sriracha|wasabi/i,
+    tags: ['spicy'],
+  },
   { pattern: /fried|deep-fried|fries|tempura|battered/i, tags: ['fried'] },
   { pattern: /bacon|sausage|fatty|cream cheese|mayo(nnaise)?|lard|ghee/i, tags: ['high_fat'] },
-  { pattern: /onion|garlic|beans?|lentil(s)?|cabbage|broccoli|apple|pear|mushroom/i, tags: ['high_fodmap'] },
-  { pattern: /aspartame|sucralose|sorbitol|xylitol|maltitol|stevia|sweetener/i, tags: ['artificial_sweetener'] },
+  {
+    pattern: /onion|garlic|beans?|lentil(s)?|cabbage|broccoli|apple|pear|mushroom/i,
+    tags: ['high_fodmap'],
+  },
+  {
+    pattern: /aspartame|sucralose|sorbitol|xylitol|maltitol|stevia|sweetener/i,
+    tags: ['artificial_sweetener'],
+  },
   { pattern: /orange|lemon|lime|grapefruit|citrus|tangerine|clementine/i, tags: ['citrus'] },
 ];
 

@@ -1,13 +1,24 @@
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { View, TouchableOpacity, Text } from 'react-native';
-import { TrackingProvider, useTracking, PAGE_SIZE, INITIAL_LOAD_DAYS } from '../TrackingContext';
-import { fetchFoodEntries, fetchEntryCounts } from '../../lib/trackingService';
-import { FoodEntry, WaterEntry, UserProfile } from '../../types/tracking';
+import {
+  TrackingProvider,
+  useTracking,
+  PAGE_SIZE,
+  INITIAL_LOAD_DAYS,
+} from '@/hooks/TrackingContext';
+import {
+  fetchFoodEntries,
+  fetchEntryCounts,
+  uploadPhoto,
+  deletePhoto,
+  updateFoodEntry as svcUpdateFoodEntry,
+} from '@/lib/trackingService';
+import { FoodEntry, WaterEntry, UserProfile } from '@/types/tracking';
 
 // ── Mock AuthContext — overrides global jest.setup.ts mock for this test file ──
 // (keeps a user so addFoodEntry / addWaterEntry don't bail out early)
-jest.mock('../AuthContext', () => ({
+jest.mock('@/hooks/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'test-user-id', email: 'test@example.com' } }),
 }));
 
@@ -42,7 +53,10 @@ const TestTrackingComponent = () => {
       <TouchableOpacity onPress={() => addFoodEntry(mockFoodEntry)} testID="add-food-entry-button">
         <Text>Add Food Entry</Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={() => addWaterEntry(mockWaterEntry)} testID="add-water-entry-button">
+      <TouchableOpacity
+        onPress={() => addWaterEntry(mockWaterEntry)}
+        testID="add-water-entry-button"
+      >
         <Text>Add Water Entry</Text>
       </TouchableOpacity>
     </View>
@@ -62,7 +76,10 @@ const TestProfileComponent = () => {
     <View>
       <Text testID="display-name">{userProfile.displayName}</Text>
       <Text testID="default-preset">{userProfile.defaultVolumePresetId}</Text>
-      <TouchableOpacity onPress={() => updateUserProfile(updatedProfile)} testID="update-profile-button">
+      <TouchableOpacity
+        onPress={() => updateUserProfile(updatedProfile)}
+        testID="update-profile-button"
+      >
         <Text>Update Profile</Text>
       </TouchableOpacity>
     </View>
@@ -76,7 +93,7 @@ describe('TrackingContext', () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestTrackingComponent />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
     expect(getByTestId('food-entries-count').props.children).toBe(0);
@@ -87,7 +104,7 @@ describe('TrackingContext', () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestTrackingComponent />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
     // Wait for initial load to settle before interacting
@@ -104,7 +121,7 @@ describe('TrackingContext', () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestTrackingComponent />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
     await waitFor(() => expect(getByTestId('loading').props.children).toBe('ready'));
@@ -130,7 +147,9 @@ describe('TrackingContext', () => {
     };
 
     const { getByTestId } = render(<TestComponentWithoutProvider />);
-    expect(getByTestId('error').props.children).toBe('useTracking must be used within a TrackingProvider');
+    expect(getByTestId('error').props.children).toBe(
+      'useTracking must be used within a TrackingProvider',
+    );
 
     console.error = originalError;
   });
@@ -139,7 +158,7 @@ describe('TrackingContext', () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestTrackingComponent />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
     await waitFor(() => expect(getByTestId('loading').props.children).toBe('ready'));
@@ -159,7 +178,7 @@ describe('TrackingContext — userProfile', () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestProfileComponent />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
     expect(getByTestId('display-name').props.children).toBe('');
@@ -170,7 +189,7 @@ describe('TrackingContext — userProfile', () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestProfileComponent />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
     fireEvent.press(getByTestId('update-profile-button'));
@@ -184,7 +203,11 @@ describe('TrackingContext — userProfile', () => {
     const mockFetchCounts = fetchEntryCounts as jest.Mock;
 
     const food = (id: string, timestamp: string): FoodEntry => ({
-      id, mealName: id, category: 'Lunch', timestamp, ingredients: [],
+      id,
+      mealName: id,
+      category: 'Lunch',
+      timestamp,
+      ingredients: [],
     });
 
     const LoadMoreComponent = () => {
@@ -206,7 +229,7 @@ describe('TrackingContext — userProfile', () => {
       const utils = render(
         <TrackingProvider>
           <LoadMoreComponent />
-        </TrackingProvider>
+        </TrackingProvider>,
       );
       await waitFor(() => expect(utils.getByTestId('loading').props.children).toBe('ready'));
       return utils;
@@ -285,12 +308,103 @@ describe('TrackingContext — userProfile', () => {
         <TrackingProvider>
           <TestTrackingComponent />
           <LoadMoreComponent />
-        </TrackingProvider>
+        </TrackingProvider>,
       );
       await waitFor(() => expect(getByTestId('count').props.children).toBe(10));
 
       fireEvent.press(getByTestId('add-food-entry-button'));
       await waitFor(() => expect(getByTestId('count').props.children).toBe(11));
     });
+  });
+});
+
+describe('TrackingContext — editing photos', () => {
+  const mockFetchFood = fetchFoodEntries as jest.Mock;
+  const mockUpload = uploadPhoto as jest.Mock;
+  const mockDelete = deletePhoto as jest.Mock;
+  const mockUpdate = svcUpdateFoodEntry as jest.Mock;
+
+  const stored: FoodEntry = {
+    id: 'e1',
+    mealName: 'Lunch',
+    category: 'Lunch',
+    timestamp: new Date().toISOString(),
+    ingredients: [],
+    photoUri: 'test-user-id/e1.enc',
+  };
+
+  let update: (entry: FoodEntry) => Promise<void>;
+  let photoOf: () => string | undefined;
+
+  const Probe = () => {
+    const { data, loading, updateFoodEntry } = useTracking();
+    update = updateFoodEntry;
+    photoOf = () => data.foodEntries[0]?.photoUri;
+    return (
+      <Text testID="loading">
+        {loading ? 'loading' : data.foodEntries.length ? 'ready' : 'empty'}
+      </Text>
+    );
+  };
+
+  const renderLoaded = async () => {
+    mockFetchFood.mockResolvedValueOnce([stored]);
+    const utils = render(
+      <TrackingProvider>
+        <Probe />
+      </TrackingProvider>,
+    );
+    await waitFor(() => expect(utils.getByTestId('loading').props.children).toBe('ready'));
+  };
+
+  beforeEach(() => {
+    mockUpload.mockReset().mockResolvedValue('test-user-id/e1.enc');
+    mockDelete.mockReset().mockResolvedValue(undefined);
+    mockUpdate.mockReset().mockResolvedValue(undefined);
+  });
+
+  it('uploads a newly picked local photo and persists the storage path', async () => {
+    await renderLoaded();
+
+    await act(() => update({ ...stored, photoUri: 'file:///new.jpg' }));
+
+    expect(mockUpload).toHaveBeenCalledWith('test-user-id', 'e1', 'file:///new.jpg');
+    expect(mockUpdate).toHaveBeenCalledWith(
+      'test-user-id',
+      expect.objectContaining({ photoUri: 'test-user-id/e1.enc' }),
+    );
+    expect(photoOf()).toBe('test-user-id/e1.enc');
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it('removes the stored photo when it is cleared', async () => {
+    await renderLoaded();
+
+    await act(() => update({ ...stored, photoUri: undefined }));
+
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(mockDelete).toHaveBeenCalledWith('test-user-id/e1.enc');
+    expect(photoOf()).toBeUndefined();
+  });
+
+  it('leaves the photo alone when it is unchanged', async () => {
+    await renderLoaded();
+
+    await act(() => update({ ...stored, mealName: 'Renamed' }));
+
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it('does not save when the photo upload fails', async () => {
+    await renderLoaded();
+    mockUpload.mockResolvedValueOnce(null);
+
+    await expect(act(() => update({ ...stored, photoUri: 'file:///new.jpg' }))).rejects.toThrow(
+      'Photo upload failed',
+    );
+
+    expect(mockUpdate).not.toHaveBeenCalled();
+    expect(photoOf()).toBe('test-user-id/e1.enc');
   });
 });

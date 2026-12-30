@@ -24,6 +24,8 @@ docs/         # ARCHITECTURE.md, TECHNICAL_DECISIONS.md, TDRs
 - **State**: React Context only (`hooks/AuthContext.tsx` for auth, `hooks/TrackingContext.tsx` for data). No Redux/Zustand.
 - **Auth**: `useAuth()` from `hooks/AuthContext.tsx`. Never access `supabase.auth` directly in components.
 - **Persistence**: All Supabase calls go through `lib/trackingService.ts`. Never import `supabase` in components or screens — only in `trackingService.ts`.
+- **Imports**: Use the `@/` alias for cross-folder imports; `../` is a lint error. Exception: files shared with the Deno edge functions (listed in `eslint.config.js`) keep relative `.ts` specifiers.
+- **Checks**: `npm run lint` (zero warnings), `npm run typecheck`, `npm run format:check` and `npm test` all run in CI; a pre-commit hook runs eslint `--fix` and Prettier on staged files.
 - **Routing**: Expo Router file-based. Never manually configure routes.
 - **Types**: All domain types in `types/tracking.ts`. Form data types are separate from domain types.
 - **Styling**: `StyleSheet.create()` in `styles/`. No inline styles. Use `ThemedText`/`ThemedView` over raw RN primitives.

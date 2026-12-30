@@ -1,19 +1,19 @@
-import React, { useState } from "react";
-import { Text, ScrollView, TouchableOpacity } from "react-native";
-import { ThemedView } from "../../components/ThemedView";
-import { ThemedText } from "../../components/ThemedText";
-import WaterInfoForm from "../../components/WaterInfoForm";
-import WaterIngredientsForm from "../../components/WaterIngredientsForm";
-import DatePickerModal from "../../components/DatePickerModal";
-import TimePickerModal from "../../components/TimePickerModal";
-import WaterEntriesList from "../../components/WaterEntriesList";
-import EditWaterEntryModal from "../../components/EditWaterEntryModal";
-import { useTracking } from "../../hooks/TrackingContext";
-import { useWaterEntryForm } from "../../hooks/useWaterEntryForm";
-import { formatDisplayDate, formatDisplayTime } from "../../utils/dateUtils";
-import { styles } from "../../styles/food.styles";
-import { waterStyles } from "../../styles/water.styles";
-import { WaterEntry } from "../../types/tracking";
+import React, { useState } from 'react';
+import { Text, ScrollView, TouchableOpacity } from 'react-native';
+import { ThemedView } from '@/components/ThemedView';
+import { ThemedText } from '@/components/ThemedText';
+import WaterInfoForm from '@/components/WaterInfoForm';
+import WaterIngredientsForm from '@/components/WaterIngredientsForm';
+import DatePickerModal from '@/components/DatePickerModal';
+import TimePickerModal from '@/components/TimePickerModal';
+import WaterEntriesList from '@/components/WaterEntriesList';
+import EditWaterEntryModal from '@/components/EditWaterEntryModal';
+import { useTracking } from '@/hooks/TrackingContext';
+import { useWaterEntryForm } from '@/hooks/useWaterEntryForm';
+import { formatDisplayDate, formatDisplayTime } from '@/utils/dateUtils';
+import { styles } from '@/styles/food.styles';
+import { waterStyles } from '@/styles/water.styles';
+import { WaterEntry } from '@/types/tracking';
 
 export default function WaterScreen() {
   const { data, counts, hasMore, loadingMore, loadMore, deleteWaterEntry } = useTracking();

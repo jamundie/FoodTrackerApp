@@ -10,7 +10,11 @@ interface ProgressChartProps {
   dailyCalorieGoal?: number;
 }
 
-export default function ProgressChart({ foodEntries, waterEntries, dailyCalorieGoal }: ProgressChartProps) {
+export default function ProgressChart({
+  foodEntries,
+  waterEntries,
+  dailyCalorieGoal,
+}: ProgressChartProps) {
   const { width } = Dimensions.get('window');
 
   const RECOMMENDED_DAILY_CALORIES = dailyCalorieGoal ?? 2500;
@@ -19,22 +23,22 @@ export default function ProgressChart({ foodEntries, waterEntries, dailyCalorieG
   const getDailyCalories = () => {
     const dailyTotals: number[] = [];
     const today = new Date();
-    
+
     for (let i = 6; i >= 0; i--) {
       const targetDate = new Date(today.getTime() - i * 24 * 60 * 60 * 1000);
       const dayStart = new Date(targetDate.setHours(0, 0, 0, 0));
       const dayEnd = new Date(targetDate.setHours(23, 59, 59, 999));
-      
+
       const dayTotal = foodEntries
-        .filter(entry => {
+        .filter((entry) => {
           const entryDate = new Date(entry.timestamp);
           return entryDate >= dayStart && entryDate <= dayEnd;
         })
         .reduce((total, entry) => total + (entry.totalCalories || 0), 0);
-      
+
       dailyTotals.push(dayTotal);
     }
-    
+
     return dailyTotals;
   };
 
@@ -42,22 +46,22 @@ export default function ProgressChart({ foodEntries, waterEntries, dailyCalorieG
   const getDailyWaterVolume = () => {
     const dailyTotals: number[] = [];
     const today = new Date();
-    
+
     for (let i = 6; i >= 0; i--) {
       const targetDate = new Date(today.getTime() - i * 24 * 60 * 60 * 1000);
       const dayStart = new Date(targetDate.setHours(0, 0, 0, 0));
       const dayEnd = new Date(targetDate.setHours(23, 59, 59, 999));
-      
+
       const dayTotal = waterEntries
-        .filter(entry => {
+        .filter((entry) => {
           const entryDate = new Date(entry.timestamp);
           return entryDate >= dayStart && entryDate <= dayEnd;
         })
         .reduce((total, entry) => total + (entry.totalVolume || 0), 0);
-      
+
       dailyTotals.push(dayTotal);
     }
-    
+
     return dailyTotals;
   };
 
@@ -65,12 +69,12 @@ export default function ProgressChart({ foodEntries, waterEntries, dailyCalorieG
     const labels: string[] = [];
     const today = new Date();
     const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    
+
     for (let i = 6; i >= 0; i--) {
       const targetDate = new Date(today.getTime() - i * 24 * 60 * 60 * 1000);
       labels.push(days[targetDate.getDay()]);
     }
-    
+
     return labels;
   };
 
@@ -86,7 +90,7 @@ export default function ProgressChart({ foodEntries, waterEntries, dailyCalorieG
   return (
     <View>
       <Text style={styles.chartSubtitle}>Daily Progress (Last 7 Days)</Text>
-      
+
       {/* Legend */}
       <View style={styles.legend}>
         <View style={styles.legendItem}>
@@ -102,19 +106,20 @@ export default function ProgressChart({ foodEntries, waterEntries, dailyCalorieG
           <Text style={styles.legendText}>Target ({RECOMMENDED_DAILY_CALORIES} cal)</Text>
         </View>
       </View>
-      
+
       <View style={styles.chartContainer}>
         <Canvas style={{ width: chartWidth, height: chartHeight + padding * 2 }}>
           {/* Draw calorie line chart */}
           {chartData.map((value, index) => {
             if (index === 0) return null; // Skip first point for line drawing
-            
+
             const prevValue = chartData[index - 1];
-            const x1 = padding + ((index - 1) * (chartWidth - padding * 2)) / (chartData.length - 1);
+            const x1 =
+              padding + ((index - 1) * (chartWidth - padding * 2)) / (chartData.length - 1);
             const y1 = chartHeight + padding - (prevValue / maxCalorieValue) * chartHeight;
             const x2 = padding + (index * (chartWidth - padding * 2)) / (chartData.length - 1);
             const y2 = chartHeight + padding - (value / maxCalorieValue) * chartHeight;
-            
+
             return (
               <Line
                 key={`calorie-line-${index}`}
@@ -126,17 +131,18 @@ export default function ProgressChart({ foodEntries, waterEntries, dailyCalorieG
               />
             );
           })}
-          
+
           {/* Draw water line chart */}
           {waterData.map((value, index) => {
             if (index === 0) return null; // Skip first point for line drawing
-            
+
             const prevValue = waterData[index - 1];
-            const x1 = padding + ((index - 1) * (chartWidth - padding * 2)) / (chartData.length - 1);
+            const x1 =
+              padding + ((index - 1) * (chartWidth - padding * 2)) / (chartData.length - 1);
             const y1 = chartHeight + padding - (prevValue / maxWaterValue) * chartHeight;
             const x2 = padding + (index * (chartWidth - padding * 2)) / (chartData.length - 1);
             const y2 = chartHeight + padding - (value / maxWaterValue) * chartHeight;
-            
+
             return (
               <Line
                 key={`water-line-${index}`}
@@ -148,42 +154,27 @@ export default function ProgressChart({ foodEntries, waterEntries, dailyCalorieG
               />
             );
           })}
-          
+
           {/* Draw calorie data points */}
           {chartData.map((value, index) => {
             const x = padding + (index * (chartWidth - padding * 2)) / (chartData.length - 1);
             const y = chartHeight + padding - (value / maxCalorieValue) * chartHeight;
-            
-            return (
-              <Circle
-                key={`calorie-point-${index}`}
-                cx={x}
-                cy={y}
-                r={6}
-                color="#007bff"
-              />
-            );
+
+            return <Circle key={`calorie-point-${index}`} cx={x} cy={y} r={6} color="#007bff" />;
           })}
-          
+
           {/* Draw water data points */}
           {waterData.map((value, index) => {
             const x = padding + (index * (chartWidth - padding * 2)) / (chartData.length - 1);
             const y = chartHeight + padding - (value / maxWaterValue) * chartHeight;
-            
-            return (
-              <Circle
-                key={`water-point-${index}`}
-                cx={x}
-                cy={y}
-                r={6}
-                color="#17a2b8"
-              />
-            );
+
+            return <Circle key={`water-point-${index}`} cx={x} cy={y} r={6} color="#17a2b8" />;
           })}
-          
+
           {/* Draw recommended calorie intake reference line */}
           {(() => {
-            const referenceY = chartHeight + padding - (RECOMMENDED_DAILY_CALORIES / maxCalorieValue) * chartHeight;
+            const referenceY =
+              chartHeight + padding - (RECOMMENDED_DAILY_CALORIES / maxCalorieValue) * chartHeight;
             return (
               <Line
                 p1={{ x: padding, y: referenceY }}
@@ -195,7 +186,7 @@ export default function ProgressChart({ foodEntries, waterEntries, dailyCalorieG
             );
           })()}
         </Canvas>
-        
+
         {/* Day labels */}
         <View style={styles.chartLabels}>
           {dayLabels.map((label, index) => (
@@ -204,7 +195,7 @@ export default function ProgressChart({ foodEntries, waterEntries, dailyCalorieG
             </Text>
           ))}
         </View>
-        
+
         {/* Display calorie values */}
         <View style={styles.calorieValues}>
           {chartData.map((value, index) => (

@@ -1,5 +1,5 @@
-import React from "react";
-import { View, ViewStyle } from "react-native";
+import React from 'react';
+import { View, ViewStyle } from 'react-native';
 
 interface PlaceholderCircleProps {
   backgroundColor?: string;
@@ -9,7 +9,7 @@ interface PlaceholderCircleProps {
 }
 
 const PlaceholderCircle: React.FC<PlaceholderCircleProps> = ({
-  backgroundColor = "#F9A8D4FF",
+  backgroundColor = '#F9A8D4FF',
   size = 40,
   style,
   children,
@@ -22,8 +22,8 @@ const PlaceholderCircle: React.FC<PlaceholderCircleProps> = ({
         borderRadius: size / 2,
         backgroundColor,
         marginBottom: 8,
-        alignItems: "center",
-        justifyContent: "center",
+        alignItems: 'center',
+        justifyContent: 'center',
       },
       style,
     ]}

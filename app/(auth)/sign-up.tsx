@@ -56,7 +56,8 @@ export default function SignUpScreen() {
         <View style={s.card}>
           <Text style={s.title}>Check your email</Text>
           <Text style={[s.subtitle, { marginBottom: 0 }]}>
-            We sent a confirmation link to{'\n'}<Text style={{ fontWeight: '600', color: '#333' }}>{email}</Text>
+            We sent a confirmation link to{'\n'}
+            <Text style={{ fontWeight: '600', color: '#333' }}>{email}</Text>
             {'\n\n'}Once confirmed, sign in below.
           </Text>
         </View>
@@ -136,10 +137,11 @@ export default function SignUpScreen() {
             onPress={handleSignUp}
             disabled={loading}
           >
-            {loading
-              ? <ActivityIndicator color="#fff" />
-              : <Text style={s.primaryButtonText}>Create Account</Text>
-            }
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={s.primaryButtonText}>Create Account</Text>
+            )}
           </TouchableOpacity>
         </View>
 

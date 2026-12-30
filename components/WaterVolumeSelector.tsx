@@ -1,8 +1,8 @@
-import React, { useState } from "react";
-import { Modal, View, Text, TouchableOpacity, FlatList } from "react-native";
-import { VOLUME_PRESETS, VolumePresetId, VolumePreset } from "../types/tracking";
-import { styles } from "../styles/food.styles";
-import { waterStyles } from "../styles/water.styles";
+import React, { useState } from 'react';
+import { Modal, View, Text, TouchableOpacity, FlatList } from 'react-native';
+import { VOLUME_PRESETS, VolumePresetId, VolumePreset } from '@/types/tracking';
+import { styles } from '@/styles/food.styles';
+import { waterStyles } from '@/styles/water.styles';
 
 interface WaterVolumeSelectorProps {
   selectedPresetId: VolumePresetId;
@@ -60,12 +60,8 @@ export default function WaterVolumeSelector({
                   onPress={() => handleSelect(item)}
                   testID={`volume-option-${item.id}`}
                 >
-                  <Text style={styles.categoryOptionText}>
-                    {item.label}
-                  </Text>
-                  <Text style={[styles.hint, { marginTop: 0 }]}>
-                    {item.ml} ml
-                  </Text>
+                  <Text style={styles.categoryOptionText}>{item.label}</Text>
+                  <Text style={[styles.hint, { marginTop: 0 }]}>{item.ml} ml</Text>
                 </TouchableOpacity>
               )}
             />

@@ -6,7 +6,17 @@ import { Buffer } from 'buffer';
 import * as FileSystem from 'expo-file-system';
 import { supabase } from '@/lib/supabase';
 import { Ingredient } from '@/types/ingredient';
-import { FoodEntry, WaterEntry, BowelEntry, BristolType, BowelUrgency, BowelVolume, UserProfile, HealthReport, TrackingData } from '@/types/tracking';
+import {
+  FoodEntry,
+  WaterEntry,
+  BowelEntry,
+  BristolType,
+  BowelUrgency,
+  BowelVolume,
+  UserProfile,
+  HealthReport,
+  TrackingData,
+} from '@/types/tracking';
 import { generateId } from '@/utils/dateUtils';
 import { encryptPhoto, decryptPhoto } from '@/utils/photoEncryption';
 
@@ -28,11 +38,13 @@ export type EntryCounts = { food: number; water: number; bowel: number };
 
 const EXPORT_PAGE_SIZE = 1000;
 
-function applyWindow<Q extends {
-  gte(column: string, value: string): Q;
-  lte(column: string, value: string): Q;
-  range(from: number, to: number): Q;
-}>(query: Q, { since, until, limit, offset = 0 }: EntryQueryOptions): Q {
+function applyWindow<
+  Q extends {
+    gte(column: string, value: string): Q;
+    lte(column: string, value: string): Q;
+    range(from: number, to: number): Q;
+  },
+>(query: Q, { since, until, limit, offset = 0 }: EntryQueryOptions): Q {
   let q = query;
   if (since) q = q.gte('timestamp', since);
   if (until) q = q.lte('timestamp', until);
@@ -60,8 +72,8 @@ export async function fetchUserProfile(userId: string): Promise<UserProfile | nu
     defaultVolumePresetId: data.default_volume_preset_id ?? 'glass',
     dailyCalorieGoal: data.daily_calorie_goal ?? undefined,
     dailyProteinGoal: data.daily_protein_goal ?? undefined,
-    dailyCarbGoal:    data.daily_carb_goal    ?? undefined,
-    dailyFatGoal:     data.daily_fat_goal     ?? undefined,
+    dailyCarbGoal: data.daily_carb_goal ?? undefined,
+    dailyFatGoal: data.daily_fat_goal ?? undefined,
   };
 }
 
@@ -76,8 +88,8 @@ export async function upsertUserProfile(userId: string, profile: UserProfile): P
     default_volume_preset_id: profile.defaultVolumePresetId,
     daily_calorie_goal: profile.dailyCalorieGoal ?? null,
     daily_protein_goal: profile.dailyProteinGoal ?? null,
-    daily_carb_goal:    profile.dailyCarbGoal    ?? null,
-    daily_fat_goal:     profile.dailyFatGoal     ?? null,
+    daily_carb_goal: profile.dailyCarbGoal ?? null,
+    daily_fat_goal: profile.dailyFatGoal ?? null,
     updated_at: new Date().toISOString(),
   });
   if (error) throw new Error(`upsertUserProfile failed: ${error.message}`);
@@ -85,8 +97,10 @@ export async function upsertUserProfile(userId: string, profile: UserProfile): P
 
 // ── food entries ─────────────────────────────────────────────
 
-export const fetchFoodEntries = (userId: string, options: EntryQueryOptions = {}): Promise<FoodEntry[]> =>
-  loadFoodEntries(userId, options).catch(() => []);
+export const fetchFoodEntries = (
+  userId: string,
+  options: EntryQueryOptions = {},
+): Promise<FoodEntry[]> => loadFoodEntries(userId, options).catch(() => []);
 
 async function loadFoodEntries(userId: string, options: EntryQueryOptions): Promise<FoodEntry[]> {
   const { data: entries, error } = await applyWindow(
@@ -108,10 +122,10 @@ async function loadFoodEntries(userId: string, options: EntryQueryOptions): Prom
     category: row.category,
     timestamp: row.timestamp,
     totalCalories: row.total_calories ?? undefined,
-    totalProtein:  row.total_protein  ?? undefined,
-    totalCarbs:    row.total_carbs    ?? undefined,
-    totalFat:      row.total_fat      ?? undefined,
-    totalFiber:    row.total_fiber    ?? undefined,
+    totalProtein: row.total_protein ?? undefined,
+    totalCarbs: row.total_carbs ?? undefined,
+    totalFat: row.total_fat ?? undefined,
+    totalFiber: row.total_fiber ?? undefined,
     // photo_storage_path stored here; resolved to signed URL by the hook that displays it
     photoUri: row.photo_storage_path ?? undefined,
     ingredients: (row.food_ingredients as any[]).map(mapIngredientRow),
@@ -126,25 +140,29 @@ export async function insertFoodEntry(userId: string, entry: FoodEntry): Promise
     category: entry.category,
     timestamp: toISOString(entry.timestamp),
     total_calories: entry.totalCalories ?? null,
-    total_protein:  entry.totalProtein  ?? null,
-    total_carbs:    entry.totalCarbs    ?? null,
-    total_fat:      entry.totalFat      ?? null,
-    total_fiber:    entry.totalFiber    ?? null,
+    total_protein: entry.totalProtein ?? null,
+    total_carbs: entry.totalCarbs ?? null,
+    total_fat: entry.totalFat ?? null,
+    total_fiber: entry.totalFiber ?? null,
     photo_storage_path: entry.photoUri ?? null,
   });
   if (error) throw new Error(`insertFoodEntry failed: ${error.message}`);
 
   if (entry.ingredients.length > 0) {
-    const { error: ingError } = await supabase.from('food_ingredients').insert(
-      entry.ingredients.map((ing) => mapFoodIngredientToRow(ing, userId, entry.id))
-    );
+    const { error: ingError } = await supabase
+      .from('food_ingredients')
+      .insert(entry.ingredients.map((ing) => mapFoodIngredientToRow(ing, userId, entry.id)));
     if (ingError) throw new Error(`insertFoodIngredients failed: ${ingError.message}`);
   }
 }
 
 export async function deleteFoodEntry(userId: string, entryId: string): Promise<void> {
   // Delete child rows first (safety net in case CASCADE is not set)
-  await supabase.from('food_ingredients').delete().eq('food_entry_id', entryId);
+  const { error: ingError } = await supabase
+    .from('food_ingredients')
+    .delete()
+    .eq('food_entry_id', entryId);
+  if (ingError) throw new Error(`deleteFoodIngredients failed: ${ingError.message}`);
   const { error } = await supabase
     .from('food_entries')
     .delete()
@@ -154,33 +172,45 @@ export async function deleteFoodEntry(userId: string, entryId: string): Promise<
 }
 
 export async function updateFoodEntry(userId: string, entry: FoodEntry): Promise<void> {
-  const { error } = await supabase.from('food_entries').update({
-    meal_name: entry.mealName,
-    category: entry.category,
-    timestamp: toISOString(entry.timestamp),
-    total_calories: entry.totalCalories ?? null,
-    total_protein:  entry.totalProtein  ?? null,
-    total_carbs:    entry.totalCarbs    ?? null,
-    total_fat:      entry.totalFat      ?? null,
-    total_fiber:    entry.totalFiber    ?? null,
-    photo_storage_path: entry.photoUri ?? null,
-  }).eq('id', entry.id).eq('user_id', userId);
+  const { data, error } = await supabase
+    .from('food_entries')
+    .update({
+      meal_name: entry.mealName,
+      category: entry.category,
+      timestamp: toISOString(entry.timestamp),
+      total_calories: entry.totalCalories ?? null,
+      total_protein: entry.totalProtein ?? null,
+      total_carbs: entry.totalCarbs ?? null,
+      total_fat: entry.totalFat ?? null,
+      total_fiber: entry.totalFiber ?? null,
+      photo_storage_path: entry.photoUri ?? null,
+    })
+    .eq('id', entry.id)
+    .eq('user_id', userId)
+    .select('id');
   if (error) throw new Error(`updateFoodEntry failed: ${error.message}`);
+  if (!data || data.length === 0) throw new Error('updateFoodEntry failed: no rows were updated');
 
   // Replace ingredients: delete old, insert new
-  await supabase.from('food_ingredients').delete().eq('food_entry_id', entry.id);
+  const { error: delError } = await supabase
+    .from('food_ingredients')
+    .delete()
+    .eq('food_entry_id', entry.id);
+  if (delError) throw new Error(`deleteFoodIngredients failed: ${delError.message}`);
   if (entry.ingredients.length > 0) {
-    const { error: ingError } = await supabase.from('food_ingredients').insert(
-      entry.ingredients.map((ing) => mapFoodIngredientToRow(ing, userId, entry.id))
-    );
+    const { error: ingError } = await supabase
+      .from('food_ingredients')
+      .insert(entry.ingredients.map((ing) => mapFoodIngredientToRow(ing, userId, entry.id)));
     if (ingError) throw new Error(`updateFoodIngredients failed: ${ingError.message}`);
   }
 }
 
 // ── water entries ─────────────────────────────────────────────
 
-export const fetchWaterEntries = (userId: string, options: EntryQueryOptions = {}): Promise<WaterEntry[]> =>
-  loadWaterEntries(userId, options).catch(() => []);
+export const fetchWaterEntries = (
+  userId: string,
+  options: EntryQueryOptions = {},
+): Promise<WaterEntry[]> => loadWaterEntries(userId, options).catch(() => []);
 
 async function loadWaterEntries(userId: string, options: EntryQueryOptions): Promise<WaterEntry[]> {
   const { data: entries, error } = await applyWindow(
@@ -220,15 +250,19 @@ export async function insertWaterEntry(userId: string, entry: WaterEntry): Promi
   if (error) throw new Error(`insertWaterEntry failed: ${error.message}`);
 
   if (entry.ingredients.length > 0) {
-    const { error: ingError } = await supabase.from('water_ingredients').insert(
-      entry.ingredients.map((ing) => mapWaterIngredientToRow(ing, userId, entry.id))
-    );
+    const { error: ingError } = await supabase
+      .from('water_ingredients')
+      .insert(entry.ingredients.map((ing) => mapWaterIngredientToRow(ing, userId, entry.id)));
     if (ingError) throw new Error(`insertWaterIngredients failed: ${ingError.message}`);
   }
 }
 
 export async function deleteWaterEntry(userId: string, entryId: string): Promise<void> {
-  await supabase.from('water_ingredients').delete().eq('water_entry_id', entryId);
+  const { error: ingError } = await supabase
+    .from('water_ingredients')
+    .delete()
+    .eq('water_entry_id', entryId);
+  if (ingError) throw new Error(`deleteWaterIngredients failed: ${ingError.message}`);
   const { error } = await supabase
     .from('water_entries')
     .delete()
@@ -238,28 +272,40 @@ export async function deleteWaterEntry(userId: string, entryId: string): Promise
 }
 
 export async function updateWaterEntry(userId: string, entry: WaterEntry): Promise<void> {
-  const { error } = await supabase.from('water_entries').update({
-    entry_name: entry.entryName,
-    timestamp: toISOString(entry.timestamp),
-    volume_preset_id: entry.volumePresetId,
-    volume_ml: entry.volumeMl,
-    total_volume: entry.totalVolume ?? null,
-  }).eq('id', entry.id).eq('user_id', userId);
+  const { data, error } = await supabase
+    .from('water_entries')
+    .update({
+      entry_name: entry.entryName,
+      timestamp: toISOString(entry.timestamp),
+      volume_preset_id: entry.volumePresetId,
+      volume_ml: entry.volumeMl,
+      total_volume: entry.totalVolume ?? null,
+    })
+    .eq('id', entry.id)
+    .eq('user_id', userId)
+    .select('id');
   if (error) throw new Error(`updateWaterEntry failed: ${error.message}`);
+  if (!data || data.length === 0) throw new Error('updateWaterEntry failed: no rows were updated');
 
-  await supabase.from('water_ingredients').delete().eq('water_entry_id', entry.id);
+  const { error: delError } = await supabase
+    .from('water_ingredients')
+    .delete()
+    .eq('water_entry_id', entry.id);
+  if (delError) throw new Error(`deleteWaterIngredients failed: ${delError.message}`);
   if (entry.ingredients.length > 0) {
-    const { error: ingError } = await supabase.from('water_ingredients').insert(
-      entry.ingredients.map((ing) => mapWaterIngredientToRow(ing, userId, entry.id))
-    );
+    const { error: ingError } = await supabase
+      .from('water_ingredients')
+      .insert(entry.ingredients.map((ing) => mapWaterIngredientToRow(ing, userId, entry.id)));
     if (ingError) throw new Error(`updateWaterIngredients failed: ${ingError.message}`);
   }
 }
 
 // ── bowel entries ─────────────────────────────────────────────
 
-export const fetchBowelEntries = (userId: string, options: EntryQueryOptions = {}): Promise<BowelEntry[]> =>
-  loadBowelEntries(userId, options).catch(() => []);
+export const fetchBowelEntries = (
+  userId: string,
+  options: EntryQueryOptions = {},
+): Promise<BowelEntry[]> => loadBowelEntries(userId, options).catch(() => []);
 
 async function loadBowelEntries(userId: string, options: EntryQueryOptions): Promise<BowelEntry[]> {
   const { data: entries, error } = await applyWindow(
@@ -315,7 +361,7 @@ export async function fetchEntryCounts(userId: string): Promise<EntryCounts> {
       .from(table)
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userId);
-    return error ? 0 : total ?? 0;
+    return error ? 0 : (total ?? 0);
   };
   const [food, water, bowel] = await Promise.all([
     count('food_entries'),
@@ -348,11 +394,15 @@ export async function fetchAllEntriesSince(userId: string, since?: string): Prom
 // ── health reports ────────────────────────────────────────────
 
 /** Invokes the generate-health-report Edge Function and returns the newly created report. */
-export async function generateHealthReport(periodStart: string, periodEnd: string): Promise<HealthReport> {
+export async function generateHealthReport(
+  periodStart: string,
+  periodEnd: string,
+): Promise<HealthReport> {
   const { data, error } = await supabase.functions.invoke('generate-health-report', {
     body: { periodStart, periodEnd },
   });
-  if (error) throw new Error(`generateHealthReport failed: ${await extractFunctionErrorMessage(error)}`);
+  if (error)
+    throw new Error(`generateHealthReport failed: ${await extractFunctionErrorMessage(error)}`);
   return mapHealthReportRow(data.report);
 }
 
@@ -367,7 +417,10 @@ export type DetectedIngredient = {
 };
 
 /** Invokes the analyse-meal-photo Edge Function (Gemini key stays server-side). */
-export async function analyseMealPhotoRemote(imageBase64: string, mimeType: string): Promise<DetectedIngredient[]> {
+export async function analyseMealPhotoRemote(
+  imageBase64: string,
+  mimeType: string,
+): Promise<DetectedIngredient[]> {
   const { data, error } = await supabase.functions.invoke('analyse-meal-photo', {
     body: { imageBase64, mimeType },
   });
@@ -376,7 +429,10 @@ export async function analyseMealPhotoRemote(imageBase64: string, mimeType: stri
 }
 
 // FunctionsHttpError.message is always the generic "non-2xx" text; the real reason is in the response body (error.context).
-async function extractFunctionErrorMessage(error: { message: string; context?: unknown }): Promise<string> {
+async function extractFunctionErrorMessage(error: {
+  message: string;
+  context?: unknown;
+}): Promise<string> {
   const res = error.context as Response | undefined;
   if (!res || typeof res.status !== 'number') return error.message;
   try {
@@ -412,7 +468,7 @@ export async function fetchHealthReports(userId: string): Promise<HealthReport[]
 export async function uploadPhoto(
   userId: string,
   entryId: string,
-  localUri: string
+  localUri: string,
 ): Promise<string | null> {
   // Storage path has no extension — the encrypted blob is not a valid image file
   const path = `${userId}/${entryId}.enc`;
@@ -441,18 +497,22 @@ export async function uploadPhoto(
     uploadView[i] = encBinary.charCodeAt(i);
   }
 
-  const { error } = await supabase.storage
-    .from('user-photos')
-    .upload(path, uploadBuffer, {
-      contentType: 'application/octet-stream',
-      upsert: true,
-    });
+  const { error } = await supabase.storage.from('user-photos').upload(path, uploadBuffer, {
+    contentType: 'application/octet-stream',
+    upsert: true,
+  });
 
   if (error) {
     console.warn('Photo upload failed:', error.message);
     return null;
   }
   return path;
+}
+
+/** Removes an encrypted photo from storage. Best-effort: failures are logged, never thrown. */
+export async function deletePhoto(storagePath: string): Promise<void> {
+  const { error } = await supabase.storage.from('user-photos').remove([storagePath]);
+  if (error) console.warn('Photo delete failed:', error.message);
 }
 
 /**
@@ -474,7 +534,6 @@ export async function getDecryptedPhotoUri(storagePath: string): Promise<string 
   const encryptedBuffer = await response.arrayBuffer();
 
   // Decrypt on-device — decryptPhoto returns quick-crypto's Buffer type
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let plainBuffer: any;
   try {
     plainBuffer = await decryptPhoto(encryptedBuffer);
@@ -510,12 +569,12 @@ function mapHealthReportRow(row: any): HealthReport {
 function mapIngredientRow(row: any): Ingredient {
   const nd = {
     caloriesPer100g: row.calories_per_100g ?? undefined,
-    proteinPer100g:  row.protein_per_100g  ?? undefined,
-    carbsPer100g:    row.carbs_per_100g    ?? undefined,
-    fatPer100g:      row.fat_per_100g      ?? undefined,
-    fiberPer100g:    row.fiber_per_100g    ?? undefined,
-    sugarPer100g:    row.sugar_per_100g    ?? undefined,
-    saltPer100g:     row.salt_per_100g     ?? undefined,
+    proteinPer100g: row.protein_per_100g ?? undefined,
+    carbsPer100g: row.carbs_per_100g ?? undefined,
+    fatPer100g: row.fat_per_100g ?? undefined,
+    fiberPer100g: row.fiber_per_100g ?? undefined,
+    sugarPer100g: row.sugar_per_100g ?? undefined,
+    saltPer100g: row.salt_per_100g ?? undefined,
   };
   const hasNutrition = nd.caloriesPer100g !== undefined;
   return {
@@ -523,13 +582,13 @@ function mapIngredientRow(row: any): Ingredient {
     name: row.name,
     amount: Number(row.amount),
     unit: row.unit,
-    nutritionData:      hasNutrition ? nd : undefined,
-    caloriesPer100g:    nd.caloriesPer100g,
+    nutritionData: hasNutrition ? nd : undefined,
+    caloriesPer100g: nd.caloriesPer100g,
     calculatedCalories: row.calculated_calories ?? undefined,
-    calculatedProtein:  row.calculated_protein  ?? undefined,
-    calculatedCarbs:    row.calculated_carbs    ?? undefined,
-    calculatedFat:      row.calculated_fat      ?? undefined,
-    calculatedFiber:    row.calculated_fiber    ?? undefined,
+    calculatedProtein: row.calculated_protein ?? undefined,
+    calculatedCarbs: row.calculated_carbs ?? undefined,
+    calculatedFat: row.calculated_fat ?? undefined,
+    calculatedFiber: row.calculated_fiber ?? undefined,
   };
 }
 
@@ -542,19 +601,19 @@ function mapFoodIngredientToRow(ing: Ingredient, userId: string, entryId: string
     name: ing.name,
     amount: ing.amount,
     unit: ing.unit,
-    calories_per_100g:  ing.caloriesPer100g        ?? nd?.caloriesPer100g ?? null,
-    protein_per_100g:   nd?.proteinPer100g          ?? null,
-    carbs_per_100g:     nd?.carbsPer100g            ?? null,
-    fat_per_100g:       nd?.fatPer100g              ?? null,
-    fiber_per_100g:     nd?.fiberPer100g            ?? null,
-    sugar_per_100g:     nd?.sugarPer100g            ?? null,
-    salt_per_100g:      nd?.saltPer100g             ?? null,
-    calculated_calories: ing.calculatedCalories     ?? null,
-    calculated_protein:  ing.calculatedProtein      ?? null,
-    calculated_carbs:    ing.calculatedCarbs        ?? null,
-    calculated_fat:      ing.calculatedFat          ?? null,
-    calculated_fiber:    ing.calculatedFiber        ?? null,
-    nutrition_source:    null, // populated by future Gemini hook
+    calories_per_100g: ing.caloriesPer100g ?? nd?.caloriesPer100g ?? null,
+    protein_per_100g: nd?.proteinPer100g ?? null,
+    carbs_per_100g: nd?.carbsPer100g ?? null,
+    fat_per_100g: nd?.fatPer100g ?? null,
+    fiber_per_100g: nd?.fiberPer100g ?? null,
+    sugar_per_100g: nd?.sugarPer100g ?? null,
+    salt_per_100g: nd?.saltPer100g ?? null,
+    calculated_calories: ing.calculatedCalories ?? null,
+    calculated_protein: ing.calculatedProtein ?? null,
+    calculated_carbs: ing.calculatedCarbs ?? null,
+    calculated_fat: ing.calculatedFat ?? null,
+    calculated_fiber: ing.calculatedFiber ?? null,
+    nutrition_source: null, // populated by future Gemini hook
   };
 }
 

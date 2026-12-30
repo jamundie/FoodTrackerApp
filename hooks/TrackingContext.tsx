@@ -1,5 +1,13 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
-import { TrackingData, FoodEntry, WaterEntry, BowelEntry, UserProfile } from '../types/tracking';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  ReactNode,
+} from 'react';
+import { TrackingData, FoodEntry, WaterEntry, BowelEntry, UserProfile } from '@/types/tracking';
 import { useAuth } from './AuthContext';
 import {
   fetchFoodEntries,
@@ -12,13 +20,14 @@ import {
   insertBowelEntry,
   upsertUserProfile,
   uploadPhoto,
+  deletePhoto,
   deleteFoodEntry as svcDeleteFoodEntry,
   deleteWaterEntry as svcDeleteWaterEntry,
   updateFoodEntry as svcUpdateFoodEntry,
   updateWaterEntry as svcUpdateWaterEntry,
-} from '../lib/trackingService';
-import type { EntryCounts } from '../lib/trackingService';
-import { getLookbackStart } from '../utils/dateUtils';
+} from '@/lib/trackingService';
+import type { EntryCounts } from '@/lib/trackingService';
+import { getLookbackStart } from '@/utils/dateUtils';
 
 /** Entries from this many days back are loaded up front; older ones are paged in on demand. */
 export const INITIAL_LOAD_DAYS = 30;
@@ -45,6 +54,18 @@ const DEFAULT_USER_PROFILE: UserProfile = {
   displayName: '',
   defaultVolumePresetId: 'glass',
 };
+
+const isLocalPhotoUri = (uri: string) => uri.startsWith('file://') || uri.startsWith('content://');
+
+// Entries with a device-local photo get it encrypted and uploaded; the URI is replaced by the storage path (undefined if the upload fails).
+async function withUploadedPhoto<T extends { id: string; photoUri?: string }>(
+  userId: string,
+  entry: T,
+): Promise<T> {
+  if (!entry.photoUri || !isLocalPhotoUri(entry.photoUri)) return entry;
+  const storagePath = await uploadPhoto(userId, entry.id, entry.photoUri);
+  return { ...entry, photoUri: storagePath ?? undefined };
+}
 
 const EMPTY_DATA: TrackingData = { foodEntries: [], waterEntries: [], bowelEntries: [] };
 
@@ -79,7 +100,11 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
   const dataRef = useRef(data);
   dataRef.current = data;
   // Oldest timestamp fetched from the server per type; the next page starts here.
-  const cursors = useRef<Record<EntryType, string | null>>({ food: null, water: null, bowel: null });
+  const cursors = useRef<Record<EntryType, string | null>>({
+    food: null,
+    water: null,
+    bowel: null,
+  });
   const loadingMoreRef = useRef(NOT_LOADING);
 
   const userId = user?.id ?? null;
@@ -116,39 +141,49 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
       }
     };
     load();
-    return () => { cancelled = true; };
-  }, [userId]);
-
-  const loadMore = useCallback(async (type: EntryType) => {
-    const cursor = cursors.current[type];
-    if (!userId || !cursor || loadingMoreRef.current[type]) return;
-
-    const setBusy = (busy: boolean) => {
-      loadingMoreRef.current = { ...loadingMoreRef.current, [type]: busy };
-      setLoadingMore(loadingMoreRef.current);
+    return () => {
+      cancelled = true;
     };
-
-    setBusy(true);
-    try {
-      const key = DATA_KEY[type];
-      const loaded = dataRef.current[key] as { id: string; timestamp: string }[];
-      const cursorTime = new Date(cursor).getTime();
-      // `until` is inclusive, so entries already loaded at the cursor timestamp come back too.
-      const atCursor = loaded.filter((e) => new Date(e.timestamp).getTime() === cursorTime).length;
-      const page = (await FETCHERS[type](userId, { until: cursor, limit: PAGE_SIZE + atCursor })) as typeof loaded;
-      if (page.length === 0) return;
-
-      cursors.current = { ...cursors.current, [type]: page[page.length - 1].timestamp };
-      setData((prev) => {
-        const existing = prev[key] as typeof loaded;
-        const seen = new Set(existing.map((e) => e.id));
-        const fresh = page.filter((e) => !seen.has(e.id));
-        return { ...prev, [key]: [...existing, ...fresh] };
-      });
-    } finally {
-      setBusy(false);
-    }
   }, [userId]);
+
+  const loadMore = useCallback(
+    async (type: EntryType) => {
+      const cursor = cursors.current[type];
+      if (!userId || !cursor || loadingMoreRef.current[type]) return;
+
+      const setBusy = (busy: boolean) => {
+        loadingMoreRef.current = { ...loadingMoreRef.current, [type]: busy };
+        setLoadingMore(loadingMoreRef.current);
+      };
+
+      setBusy(true);
+      try {
+        const key = DATA_KEY[type];
+        const loaded = dataRef.current[key] as { id: string; timestamp: string }[];
+        const cursorTime = new Date(cursor).getTime();
+        // `until` is inclusive, so entries already loaded at the cursor timestamp come back too.
+        const atCursor = loaded.filter(
+          (e) => new Date(e.timestamp).getTime() === cursorTime,
+        ).length;
+        const page = (await FETCHERS[type](userId, {
+          until: cursor,
+          limit: PAGE_SIZE + atCursor,
+        })) as typeof loaded;
+        if (page.length === 0) return;
+
+        cursors.current = { ...cursors.current, [type]: page[page.length - 1].timestamp };
+        setData((prev) => {
+          const existing = prev[key] as typeof loaded;
+          const seen = new Set(existing.map((e) => e.id));
+          const fresh = page.filter((e) => !seen.has(e.id));
+          return { ...prev, [key]: [...existing, ...fresh] };
+        });
+      } finally {
+        setBusy(false);
+      }
+    },
+    [userId],
+  );
 
   const counts: EntryCounts = {
     food: Math.max(totals.food, data.foodEntries.length),
@@ -161,120 +196,162 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
     bowel: totals.bowel > data.bowelEntries.length,
   };
 
-  const addFoodEntry = useCallback(async (entry: FoodEntry) => {
-    if (!userId) return;
+  const addFoodEntry = useCallback(
+    async (entry: FoodEntry) => {
+      if (!userId) return;
 
-    // If the entry has a local photo URI, upload it first and replace with storage path
-    let persistedEntry = entry;
-    if (entry.photoUri && !entry.photoUri.startsWith('http')) {
-      const storagePath = await uploadPhoto(userId, entry.id, entry.photoUri);
-      persistedEntry = { ...entry, photoUri: storagePath ?? undefined };
-    }
+      const persistedEntry = await withUploadedPhoto(userId, entry);
 
-    // Persist first — then update local state so load() cannot race and overwrite
-    await insertFoodEntry(userId, persistedEntry);
-    setData((prev) => ({
-      ...prev,
-      foodEntries: [persistedEntry, ...prev.foodEntries],
-    }));
-    setTotals((prev) => ({ ...prev, food: prev.food + 1 }));
-  }, [userId]);
-
-  const addWaterEntry = useCallback(async (entry: WaterEntry) => {
-    if (!userId) return;
-
-    setData((prev) => ({
-      ...prev,
-      waterEntries: [entry, ...prev.waterEntries],
-    }));
-    setTotals((prev) => ({ ...prev, water: prev.water + 1 }));
-
-    try {
-      await insertWaterEntry(userId, entry);
-    } catch (err) {
-      console.error('[TrackingContext] addWaterEntry:', err);
+      // Persist first — then update local state so load() cannot race and overwrite
+      await insertFoodEntry(userId, persistedEntry);
       setData((prev) => ({
         ...prev,
-        waterEntries: prev.waterEntries.filter((e) => e.id !== entry.id),
+        foodEntries: [persistedEntry, ...prev.foodEntries],
+      }));
+      setTotals((prev) => ({ ...prev, food: prev.food + 1 }));
+    },
+    [userId],
+  );
+
+  const addWaterEntry = useCallback(
+    async (entry: WaterEntry) => {
+      if (!userId) return;
+
+      setData((prev) => ({
+        ...prev,
+        waterEntries: [entry, ...prev.waterEntries],
+      }));
+      setTotals((prev) => ({ ...prev, water: prev.water + 1 }));
+
+      try {
+        await insertWaterEntry(userId, entry);
+      } catch (err) {
+        console.error('[TrackingContext] addWaterEntry:', err);
+        setData((prev) => ({
+          ...prev,
+          waterEntries: prev.waterEntries.filter((e) => e.id !== entry.id),
+        }));
+        setTotals((prev) => ({ ...prev, water: Math.max(prev.water - 1, 0) }));
+      }
+    },
+    [userId],
+  );
+
+  const addBowelEntry = useCallback(
+    async (entry: BowelEntry) => {
+      if (!userId) return;
+
+      // Persist first — local state update after so a concurrent load() cannot race and overwrite
+      try {
+        const persistedEntry = await withUploadedPhoto(userId, entry);
+        await insertBowelEntry(userId, persistedEntry);
+        setData((prev) => ({
+          ...prev,
+          bowelEntries: [persistedEntry, ...prev.bowelEntries],
+        }));
+        setTotals((prev) => ({ ...prev, bowel: prev.bowel + 1 }));
+      } catch (err) {
+        console.error('[TrackingContext] addBowelEntry:', err);
+        throw err;
+      }
+    },
+    [userId],
+  );
+
+  const updateUserProfile = useCallback(
+    async (profile: UserProfile) => {
+      if (!userId) return;
+      setUserProfile(profile);
+      try {
+        await upsertUserProfile(userId, profile);
+      } catch (err) {
+        console.error('[TrackingContext] updateUserProfile:', err);
+      }
+    },
+    [userId],
+  );
+
+  const deleteFoodEntry = useCallback(
+    async (id: string) => {
+      if (!userId) return;
+      await svcDeleteFoodEntry(userId, id);
+      setData((prev) => ({
+        ...prev,
+        foodEntries: prev.foodEntries.filter((e) => e.id !== id),
+      }));
+      setTotals((prev) => ({ ...prev, food: Math.max(prev.food - 1, 0) }));
+    },
+    [userId],
+  );
+
+  const deleteWaterEntry = useCallback(
+    async (id: string) => {
+      if (!userId) return;
+      await svcDeleteWaterEntry(userId, id);
+      setData((prev) => ({
+        ...prev,
+        waterEntries: prev.waterEntries.filter((e) => e.id !== id),
       }));
       setTotals((prev) => ({ ...prev, water: Math.max(prev.water - 1, 0) }));
-    }
-  }, [userId]);
+    },
+    [userId],
+  );
 
-  const addBowelEntry = useCallback(async (entry: BowelEntry) => {
-    if (!userId) return;
+  const updateFoodEntry = useCallback(
+    async (entry: FoodEntry) => {
+      if (!userId) return;
+      const previousPhoto = dataRef.current.foodEntries.find((e) => e.id === entry.id)?.photoUri;
+      const persistedEntry = await withUploadedPhoto(userId, entry);
+      if (entry.photoUri && !persistedEntry.photoUri) throw new Error('Photo upload failed');
 
-    // Persist first — local state update after so a concurrent load() cannot race and overwrite
-    try {
-      // If a local photo URI was attached, encrypt + upload it first, then replace with the storage path.
-      let persistedEntry = entry;
-      if (entry.photoUri && !entry.photoUri.startsWith('http')) {
-        const storagePath = await uploadPhoto(userId, entry.id, entry.photoUri);
-        persistedEntry = { ...entry, photoUri: storagePath ?? undefined };
+      await svcUpdateFoodEntry(userId, persistedEntry);
+      if (
+        previousPhoto &&
+        !isLocalPhotoUri(previousPhoto) &&
+        previousPhoto !== persistedEntry.photoUri
+      ) {
+        await deletePhoto(previousPhoto);
       }
-
-      await insertBowelEntry(userId, persistedEntry);
       setData((prev) => ({
         ...prev,
-        bowelEntries: [persistedEntry, ...prev.bowelEntries],
+        foodEntries: prev.foodEntries.map((e) => (e.id === entry.id ? persistedEntry : e)),
       }));
-      setTotals((prev) => ({ ...prev, bowel: prev.bowel + 1 }));
-    } catch (err) {
-      console.error('[TrackingContext] addBowelEntry:', err);
-      throw err;
-    }
-  }, [userId]);
+    },
+    [userId],
+  );
 
-  const updateUserProfile = useCallback(async (profile: UserProfile) => {
-    if (!userId) return;
-    setUserProfile(profile);
-    try {
-      await upsertUserProfile(userId, profile);
-    } catch (err) {
-      console.error('[TrackingContext] updateUserProfile:', err);
-    }
-  }, [userId]);
-
-  const deleteFoodEntry = useCallback(async (id: string) => {
-    if (!userId) return;
-    await svcDeleteFoodEntry(userId, id);
-    setData((prev) => ({
-      ...prev,
-      foodEntries: prev.foodEntries.filter((e) => e.id !== id),
-    }));
-    setTotals((prev) => ({ ...prev, food: Math.max(prev.food - 1, 0) }));
-  }, [userId]);
-
-  const deleteWaterEntry = useCallback(async (id: string) => {
-    if (!userId) return;
-    await svcDeleteWaterEntry(userId, id);
-    setData((prev) => ({
-      ...prev,
-      waterEntries: prev.waterEntries.filter((e) => e.id !== id),
-    }));
-    setTotals((prev) => ({ ...prev, water: Math.max(prev.water - 1, 0) }));
-  }, [userId]);
-
-  const updateFoodEntry = useCallback(async (entry: FoodEntry) => {
-    if (!userId) return;
-    await svcUpdateFoodEntry(userId, entry);
-    setData((prev) => ({
-      ...prev,
-      foodEntries: prev.foodEntries.map((e) => e.id === entry.id ? entry : e),
-    }));
-  }, [userId]);
-
-  const updateWaterEntry = useCallback(async (entry: WaterEntry) => {
-    if (!userId) return;
-    await svcUpdateWaterEntry(userId, entry);
-    setData((prev) => ({
-      ...prev,
-      waterEntries: prev.waterEntries.map((e) => e.id === entry.id ? entry : e),
-    }));
-  }, [userId]);
+  const updateWaterEntry = useCallback(
+    async (entry: WaterEntry) => {
+      if (!userId) return;
+      await svcUpdateWaterEntry(userId, entry);
+      setData((prev) => ({
+        ...prev,
+        waterEntries: prev.waterEntries.map((e) => (e.id === entry.id ? entry : e)),
+      }));
+    },
+    [userId],
+  );
 
   return (
-    <TrackingContext.Provider value={{ data, userProfile, loading, counts, hasMore, loadingMore, loadMore, addFoodEntry, addWaterEntry, addBowelEntry, updateUserProfile, deleteFoodEntry, deleteWaterEntry, updateFoodEntry, updateWaterEntry }}>
+    <TrackingContext.Provider
+      value={{
+        data,
+        userProfile,
+        loading,
+        counts,
+        hasMore,
+        loadingMore,
+        loadMore,
+        addFoodEntry,
+        addWaterEntry,
+        addBowelEntry,
+        updateUserProfile,
+        deleteFoodEntry,
+        deleteWaterEntry,
+        updateFoodEntry,
+        updateWaterEntry,
+      }}
+    >
       {children}
     </TrackingContext.Provider>
   );

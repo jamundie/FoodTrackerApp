@@ -25,9 +25,9 @@ async function uriToBase64(uri: string): Promise<string> {
 /** Detect MIME type from the URI extension (Gemini requires it). */
 function mimeTypeFromUri(uri: string): string {
   const lower = uri.toLowerCase();
-  if (lower.endsWith('.png'))  return 'image/png';
+  if (lower.endsWith('.png')) return 'image/png';
   if (lower.endsWith('.webp')) return 'image/webp';
-  if (lower.endsWith('.gif'))  return 'image/gif';
+  if (lower.endsWith('.gif')) return 'image/gif';
   return 'image/jpeg'; // default for .jpg / .jpeg / camera output
 }
 
@@ -46,14 +46,14 @@ export async function analyseMealPhoto(photoUri: string): Promise<FoodSearchResu
 
   // Map to the shared FoodSearchResult contract
   return ingredients.map((item): FoodSearchResult => ({
-    productName:     item.name,
+    productName: item.name,
     estimatedWeightG: item.estimatedWeightG,
     nutritionData: {
       caloriesPer100g: item.caloriesPer100g,
-      proteinPer100g:  item.proteinPer100g,
-      carbsPer100g:    item.carbsPer100g,
-      fatPer100g:      item.fatPer100g,
-      fiberPer100g:    item.fiberPer100g,
+      proteinPer100g: item.proteinPer100g,
+      carbsPer100g: item.carbsPer100g,
+      fatPer100g: item.fatPer100g,
+      fiberPer100g: item.fiberPer100g,
     },
   }));
 }

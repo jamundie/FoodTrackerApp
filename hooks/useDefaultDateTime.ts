@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { getCurrentTimeSlot } from '../utils/dateUtils';
+import { getCurrentTimeSlot } from '@/utils/dateUtils';
 import { useRefreshOnFocus } from './useRefreshOnFocus';
 
 type TimeOfDay = { hours: number; minutes: number };

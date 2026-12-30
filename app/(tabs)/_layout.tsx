@@ -1,8 +1,8 @@
-import { Tabs } from "expo-router";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import React from "react";
-import { View, Text, StyleSheet } from "react-native";
-import { styles } from "../../styles/layout.styles";
+import { Tabs } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import React from 'react';
+import { View, Text } from 'react-native';
+import { styles } from '@/styles/layout.styles';
 
 export default function TabLayout() {
   return (
@@ -17,16 +17,14 @@ export default function TabLayout() {
         <Tabs.Screen
           name="index"
           options={{
-            title: "Home",
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons name="home" color={color} size={size} />
-            ),
+            title: 'Home',
+            tabBarIcon: ({ color, size }) => <Ionicons name="home" color={color} size={size} />,
           }}
         />
         <Tabs.Screen
           name="food"
           options={{
-            title: "Food",
+            title: 'Food',
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="fast-food" color={color} size={size} />
             ),
@@ -35,16 +33,14 @@ export default function TabLayout() {
         <Tabs.Screen
           name="water"
           options={{
-            title: "Water",
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons name="water" color={color} size={size} />
-            ),
+            title: 'Water',
+            tabBarIcon: ({ color, size }) => <Ionicons name="water" color={color} size={size} />,
           }}
         />
         <Tabs.Screen
           name="bowel"
           options={{
-            title: "Bowel",
+            title: 'Bowel',
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="analytics" color={color} size={size} />
             ),
@@ -53,16 +49,14 @@ export default function TabLayout() {
         <Tabs.Screen
           name="profile"
           options={{
-            title: "Profile",
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons name="person" color={color} size={size} />
-            ),
+            title: 'Profile',
+            tabBarIcon: ({ color, size }) => <Ionicons name="person" color={color} size={size} />,
           }}
         />
         <Tabs.Screen
           name="stats"
           options={{
-            title: "Stats",
+            title: 'Stats',
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="bar-chart" color={color} size={size} />
             ),

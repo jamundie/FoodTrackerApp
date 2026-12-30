@@ -1,11 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {
-  ScrollView,
-  View,
-  Text,
-  TouchableOpacity,
-  useWindowDimensions,
-} from 'react-native';
+import { ScrollView, View, Text, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { Canvas, Rect, Line } from '@shopify/react-native-skia';
 import { useTracking } from '@/hooks/TrackingContext';
 import { useHealthReports } from '@/hooks/useHealthReports';
@@ -78,7 +72,15 @@ function BarChart({ values, goal, barColor, goalColor, canvasWidth, canvasHeight
 
 // ── Day-label row below a chart ───────────────────────────────────────────────
 
-function DayLabels({ dates, canvasWidth, period }: { dates: Date[]; canvasWidth: number; period: Period }) {
+function DayLabels({
+  dates,
+  canvasWidth,
+  period,
+}: {
+  dates: Date[];
+  canvasWidth: number;
+  period: Period;
+}) {
   const n = dates.length;
   const slotW = canvasWidth / n;
   const step = period === 7 ? 1 : Math.ceil(n / 6);
@@ -101,7 +103,17 @@ function DayLabels({ dates, canvasWidth, period }: { dates: Date[]; canvasWidth:
 
 // ── Horizontal macro bar ──────────────────────────────────────────────────────
 
-function MacroBar({ label, value, goal, color }: { label: string; value: number; goal?: number; color: string }) {
+function MacroBar({
+  label,
+  value,
+  goal,
+  color,
+}: {
+  label: string;
+  value: number;
+  goal?: number;
+  color: string;
+}) {
   const pct = goal && goal > 0 ? Math.min(value / goal, 1) : 0;
   return (
     <View style={styles.macroRow}>
@@ -162,7 +174,7 @@ export default function StatsScreen() {
 
       {/* Period selector */}
       <View style={styles.periodRow}>
-        {([7, 30] as Period[]).map(p => (
+        {([7, 30] as Period[]).map((p) => (
           <TouchableOpacity
             key={p}
             style={[styles.periodButton, period === p && styles.periodButtonActive]}
@@ -178,7 +190,9 @@ export default function StatsScreen() {
       {/* Summary row */}
       <View style={styles.summaryRow}>
         <View style={styles.summaryPill}>
-          <Text style={styles.summaryValue}>{avgCalories > 0 ? avgCalories.toLocaleString() : '—'}</Text>
+          <Text style={styles.summaryValue}>
+            {avgCalories > 0 ? avgCalories.toLocaleString() : '—'}
+          </Text>
           <Text style={styles.summaryLabel}>Avg kcal/day</Text>
         </View>
         <View style={styles.summaryPill}>
@@ -241,11 +255,28 @@ export default function StatsScreen() {
       <SectionCard title="Average Macros (per day)">
         {hasMacros ? (
           <>
-            <MacroBar label="Protein" value={macroAvgs.protein} goal={userProfile?.dailyProteinGoal} color="#f59e0b" />
-            <MacroBar label="Carbs" value={macroAvgs.carbs} goal={userProfile?.dailyCarbGoal} color="#10b981" />
-            <MacroBar label="Fat" value={macroAvgs.fat} goal={userProfile?.dailyFatGoal} color="#ef4444" />
+            <MacroBar
+              label="Protein"
+              value={macroAvgs.protein}
+              goal={userProfile?.dailyProteinGoal}
+              color="#f59e0b"
+            />
+            <MacroBar
+              label="Carbs"
+              value={macroAvgs.carbs}
+              goal={userProfile?.dailyCarbGoal}
+              color="#10b981"
+            />
+            <MacroBar
+              label="Fat"
+              value={macroAvgs.fat}
+              goal={userProfile?.dailyFatGoal}
+              color="#ef4444"
+            />
             {!hasMacroGoals && (
-              <Text style={styles.hintText}>Set nutrition goals in your profile to see targets.</Text>
+              <Text style={styles.hintText}>
+                Set nutrition goals in your profile to see targets.
+              </Text>
             )}
           </>
         ) : (
@@ -258,7 +289,9 @@ export default function StatsScreen() {
         <SectionCard title="Bowel Health">
           <View style={styles.bowelSummaryRow}>
             <View style={styles.summaryPill}>
-              <Text style={styles.summaryValue}>{avgBristol != null ? avgBristol.toFixed(1) : '—'}</Text>
+              <Text style={styles.summaryValue}>
+                {avgBristol != null ? avgBristol.toFixed(1) : '—'}
+              </Text>
               <Text style={styles.summaryLabel}>Avg Bristol type</Text>
             </View>
             <View style={styles.summaryPill}>
@@ -267,7 +300,7 @@ export default function StatsScreen() {
             </View>
           </View>
           <Text style={styles.subsectionLabel}>Bristol Type Distribution</Text>
-          {([1, 2, 3, 4, 5, 6, 7] as BristolType[]).map(type => {
+          {([1, 2, 3, 4, 5, 6, 7] as BristolType[]).map((type) => {
             const count = bristolDist[type];
             const pct = count / maxBristolCount;
             return (

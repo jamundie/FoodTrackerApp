@@ -1,74 +1,73 @@
-import { render, fireEvent } from "@testing-library/react-native";
-import React from "react";
-import HomeScreen from "../../../app/(tabs)/index";
-import { TrackingProvider } from "../../../hooks/TrackingContext";
+import { render, fireEvent } from '@testing-library/react-native';
+import React from 'react';
+import HomeScreen from '@/app/(tabs)/index';
+import { TrackingProvider } from '@/hooks/TrackingContext';
 
 const mockPush = jest.fn();
 
-jest.mock("expo-router", () => ({
+jest.mock('expo-router', () => ({
   useRouter: () => ({
     push: mockPush,
   }),
 }));
 
-
-describe("HomeScreen", () => {
+describe('HomeScreen', () => {
   beforeEach(() => {
     mockPush.mockClear();
   });
 
-  it("renders the overview buttons", () => {
+  it('renders the overview buttons', () => {
     const { getByText, getByTestId } = render(
       <TrackingProvider>
         <HomeScreen />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
     expect(getByText(/Food Intake/i)).toBeTruthy();
     // Use getAllByText for Water Intake since it might appear multiple times
-    expect(getByTestId("water-intake-button")).toBeTruthy();
+    expect(getByTestId('water-intake-button')).toBeTruthy();
     expect(getByText(/Sleep/i)).toBeTruthy();
-    expect(getByTestId("bowel-button")).toBeTruthy();
+    expect(getByTestId('bowel-button')).toBeTruthy();
   });
 
-  it("calls router.push when Food Intake is pressed", () => {
+  it('calls router.push when Food Intake is pressed', () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <HomeScreen />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
-    fireEvent.press(getByTestId("food-intake-button"));
+    fireEvent.press(getByTestId('food-intake-button'));
 
-    expect(mockPush).toHaveBeenCalledWith("/food");
+    expect(mockPush).toHaveBeenCalledWith('/food');
   });
 
-  it("calls router.push when Water Intake button is pressed", () => {
+  it('calls router.push when Water Intake button is pressed', () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <HomeScreen />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
-    fireEvent.press(getByTestId("water-intake-button"));
+    fireEvent.press(getByTestId('water-intake-button'));
 
-    expect(mockPush).toHaveBeenCalledWith("/water");
+    expect(mockPush).toHaveBeenCalledWith('/water');
   });
 
-  it("renders the progress snapshot section", () => {
+  it('renders the progress snapshot section', () => {
     const { getByText } = render(
       <TrackingProvider>
         <HomeScreen />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
     expect(getByText(/Progress Snapshot/i)).toBeTruthy();
   });
-  it("renders the recent activities section", () => {
+  it('renders the recent activities section', () => {
     const { getByText } = render(
       <TrackingProvider>
         <HomeScreen />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
     expect(getByText(/Recent Activities/i)).toBeTruthy();

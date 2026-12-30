@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react-native';
-import { useDefaultDateTime } from '../useDefaultDateTime';
-import { useRefreshOnFocus } from '../useRefreshOnFocus';
+import { useDefaultDateTime } from '@/hooks/useDefaultDateTime';
+import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 
 const mockUseRefreshOnFocus = useRefreshOnFocus as jest.Mock;
 

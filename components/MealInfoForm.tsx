@@ -1,13 +1,13 @@
-import React from "react";
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from "react-native";
-import { ThemedText } from "./ThemedText";
-import PhotoInput from "./PhotoInput";
-import { FoodCategory } from "../types/tracking";
-import { styles } from "../styles/food.styles";
+import React from 'react';
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { ThemedText } from './ThemedText';
+import PhotoInput from './PhotoInput';
+import { FoodCategory } from '@/types/tracking';
+import { styles } from '@/styles/food.styles';
 
 export interface MealInfoData {
   mealName: string;
-  category: FoodCategory | "";
+  category: FoodCategory | '';
   selectedDate: Date;
   selectedTime: { hours: number; minutes: number };
 }
@@ -56,31 +56,24 @@ export default function MealInfoForm({
 
       <View style={styles.inputGroup}>
         <ThemedText type="defaultSemiBold">Category</ThemedText>
-        <TouchableOpacity
-          style={styles.dropdownButton}
-          onPress={onShowCategoryDropdown}
-        >
+        <TouchableOpacity style={styles.dropdownButton} onPress={onShowCategoryDropdown}>
           <Text style={[styles.dropdownButtonText, !mealInfo.category && styles.placeholderText]}>
-            {mealInfo.category || "Select a category"}
+            {mealInfo.category || 'Select a category'}
           </Text>
           <Text style={styles.dropdownArrow}>▼</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.inputGroup}>
-        <ThemedText type="defaultSemiBold">
-          Date & Time
-        </ThemedText>
-        
+        <ThemedText type="defaultSemiBold">Date & Time</ThemedText>
+
         {/* Date Picker */}
         <TouchableOpacity
           style={styles.dropdownButton}
           onPress={onShowDatePicker}
           testID="date-picker-button"
         >
-          <Text style={styles.dropdownButtonText}>
-            {formatDisplayDate(mealInfo.selectedDate)}
-          </Text>
+          <Text style={styles.dropdownButtonText}>{formatDisplayDate(mealInfo.selectedDate)}</Text>
           <Text style={styles.dropdownArrow}>📅</Text>
         </TouchableOpacity>
 
@@ -97,11 +90,7 @@ export default function MealInfoForm({
         </TouchableOpacity>
       </View>
 
-      <PhotoInput
-        photoUri={photoUri}
-        onPhotoSelect={onPhotoSelect}
-        onPhotoRemove={onPhotoRemove}
-      />
+      <PhotoInput photoUri={photoUri} onPhotoSelect={onPhotoSelect} onPhotoRemove={onPhotoRemove} />
 
       {photoUri && onAnalysePhoto && (
         <TouchableOpacity

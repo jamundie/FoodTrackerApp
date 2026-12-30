@@ -8,7 +8,9 @@ jest.mock('./lib/supabase', () => ({
   supabase: {
     auth: {
       getSession: jest.fn().mockResolvedValue({ data: { session: null } }),
-      onAuthStateChange: jest.fn().mockReturnValue({ data: { subscription: { unsubscribe: jest.fn() } } }),
+      onAuthStateChange: jest
+        .fn()
+        .mockReturnValue({ data: { subscription: { unsubscribe: jest.fn() } } }),
       signUp: jest.fn().mockResolvedValue({ error: null }),
       signInWithPassword: jest.fn().mockResolvedValue({ error: null }),
       signOut: jest.fn().mockResolvedValue({}),
@@ -24,7 +26,10 @@ jest.mock('./lib/supabase', () => ({
     storage: {
       from: jest.fn().mockReturnValue({
         upload: jest.fn().mockResolvedValue({ error: null }),
-        createSignedUrl: jest.fn().mockResolvedValue({ data: { signedUrl: 'https://mock.url/photo.jpg' }, error: null }),
+        remove: jest.fn().mockResolvedValue({ error: null }),
+        createSignedUrl: jest
+          .fn()
+          .mockResolvedValue({ data: { signedUrl: 'https://mock.url/photo.jpg' }, error: null }),
       }),
     },
     functions: {
@@ -39,13 +44,16 @@ jest.mock('./lib/trackingService', () => ({
   fetchWaterEntries: jest.fn().mockResolvedValue([]),
   fetchBowelEntries: jest.fn().mockResolvedValue([]),
   fetchEntryCounts: jest.fn().mockResolvedValue({ food: 0, water: 0, bowel: 0 }),
-  fetchAllEntriesSince: jest.fn().mockResolvedValue({ foodEntries: [], waterEntries: [], bowelEntries: [] }),
+  fetchAllEntriesSince: jest
+    .fn()
+    .mockResolvedValue({ foodEntries: [], waterEntries: [], bowelEntries: [] }),
   fetchUserProfile: jest.fn().mockResolvedValue(null),
   insertFoodEntry: jest.fn().mockResolvedValue(undefined),
   insertWaterEntry: jest.fn().mockResolvedValue(undefined),
   insertBowelEntry: jest.fn().mockResolvedValue(undefined),
   upsertUserProfile: jest.fn().mockResolvedValue(undefined),
   uploadPhoto: jest.fn().mockResolvedValue(null),
+  deletePhoto: jest.fn().mockResolvedValue(undefined),
   getDecryptedPhotoUri: jest.fn().mockResolvedValue('file:///mock/decrypted-photo.jpg'),
   generateHealthReport: jest.fn().mockResolvedValue(null),
   fetchHealthReports: jest.fn().mockResolvedValue([]),
@@ -57,7 +65,11 @@ jest.mock('./lib/trackingService', () => ({
 
 // Mock AuthContext globally so any test rendering TrackingProvider works without an AuthProvider
 jest.mock('./hooks/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 'test-user-id', email: 'test@example.com' }, session: null, loading: false }),
+  useAuth: () => ({
+    user: { id: 'test-user-id', email: 'test@example.com' },
+    session: null,
+    loading: false,
+  }),
   AuthProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
@@ -91,46 +103,51 @@ jest.mock('expo-sharing', () => ({
 jest.mock('@expo/vector-icons/Ionicons', () => {
   const { Text } = require('react-native');
   const mockReact = require('react');
-  return (props: any) => mockReact.createElement(Text, { testID: 'mocked-icon', ...props }, props.name || 'icon');
+  return (props: any) =>
+    mockReact.createElement(Text, { testID: 'mocked-icon', ...props }, props.name || 'icon');
 });
 
 // Mock React Native Skia components for tests
 jest.mock('@shopify/react-native-skia', () => {
   const React = require('react');
   const { View } = require('react-native');
-  
+
   const MockCanvas = ({ children, style, ...props }: any) => {
-    return React.createElement(View, { 
-      testID: 'mocked-canvas', 
-      style: style,
-      ...props 
-    }, children);
+    return React.createElement(
+      View,
+      {
+        testID: 'mocked-canvas',
+        style: style,
+        ...props,
+      },
+      children,
+    );
   };
-  
+
   const MockLine = (props: any) => {
-    return React.createElement(View, { 
-      testID: 'mocked-line', 
+    return React.createElement(View, {
+      testID: 'mocked-line',
       style: { width: 1, height: 1 },
-      ...props 
+      ...props,
     });
   };
-  
+
   const MockCircle = (props: any) => {
-    return React.createElement(View, { 
-      testID: 'mocked-circle', 
+    return React.createElement(View, {
+      testID: 'mocked-circle',
       style: { width: 1, height: 1 },
-      ...props 
+      ...props,
     });
   };
-  
+
   const MockRect = (props: any) => {
-    return React.createElement(View, { 
-      testID: 'mocked-rect', 
+    return React.createElement(View, {
+      testID: 'mocked-rect',
       style: { width: 1, height: 1 },
-      ...props 
+      ...props,
     });
   };
-  
+
   return {
     Canvas: MockCanvas,
     Line: MockLine,
@@ -149,16 +166,15 @@ console.error = (...args: any[]) => {
   ) {
     return;
   }
-  
+
   // Allow Skia errors through to debug
   if (
     typeof args[0] === 'string' &&
-    (args[0].includes('React.jsx: type is invalid') || 
-     args[0].includes('Element type is invalid'))
+    (args[0].includes('React.jsx: type is invalid') || args[0].includes('Element type is invalid'))
   ) {
     originalError.call(console, ...args);
     return;
   }
-  
+
   originalError.call(console, ...args);
 };

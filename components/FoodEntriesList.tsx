@@ -2,9 +2,9 @@ import React from 'react';
 import { View, TouchableOpacity, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemedText } from './ThemedText';
-import { FoodEntry } from '../types/tracking';
+import { FoodEntry } from '@/types/tracking';
 import LoadMoreButton from './LoadMoreButton';
-import { styles } from '../styles/food.styles';
+import { styles } from '@/styles/food.styles';
 
 export interface FoodEntriesListProps {
   foodEntries: FoodEntry[];
@@ -16,20 +16,24 @@ export interface FoodEntriesListProps {
   onLoadMore?: () => void;
 }
 
-export default function FoodEntriesList({ foodEntries, onEditEntry, onDeleteEntry, totalCount, hasMore, loadingMore, onLoadMore }: FoodEntriesListProps) {
+export default function FoodEntriesList({
+  foodEntries,
+  onEditEntry,
+  onDeleteEntry,
+  totalCount,
+  hasMore,
+  loadingMore,
+  onLoadMore,
+}: FoodEntriesListProps) {
   if (foodEntries.length === 0) {
     return null;
   }
 
   const handleDelete = (entry: FoodEntry) => {
-    Alert.alert(
-      'Delete Entry',
-      `Delete "${entry.mealName}"?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => onDeleteEntry?.(entry.id) },
-      ]
-    );
+    Alert.alert('Delete Entry', `Delete "${entry.mealName}"?`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => onDeleteEntry?.(entry.id) },
+    ]);
   };
 
   return (
@@ -43,7 +47,9 @@ export default function FoodEntriesList({ foodEntries, onEditEntry, onDeleteEntr
         .map((entry) => (
           <View key={entry.id} style={styles.entryCard}>
             <View style={styles.entryCardHeader} testID={`food-entry-header-${entry.id}`}>
-              <ThemedText type="defaultSemiBold" style={styles.entryCardTitle}>{entry.mealName}</ThemedText>
+              <ThemedText type="defaultSemiBold" style={styles.entryCardTitle}>
+                {entry.mealName}
+              </ThemedText>
               {(onEditEntry || onDeleteEntry) && (
                 <View style={styles.entryCardActions}>
                   {onEditEntry && (
@@ -69,7 +75,9 @@ export default function FoodEntriesList({ foodEntries, onEditEntry, onDeleteEntr
                 </View>
               )}
             </View>
-            <ThemedText type="default" style={styles.hint}>{entry.category}</ThemedText>
+            <ThemedText type="default" style={styles.hint}>
+              {entry.category}
+            </ThemedText>
             <ThemedText type="default" style={styles.hint}>
               {entry.ingredients.length} ingredients
               {entry.totalCalories && ` • ${Math.round(entry.totalCalories)} cal`}
@@ -78,9 +86,10 @@ export default function FoodEntriesList({ foodEntries, onEditEntry, onDeleteEntr
               {new Date(entry.timestamp).toLocaleString()}
             </ThemedText>
           </View>
-        ))
-      }
-      {hasMore && onLoadMore && <LoadMoreButton loading={loadingMore} onPress={onLoadMore} testID="load-more-food" />}
+        ))}
+      {hasMore && onLoadMore && (
+        <LoadMoreButton loading={loadingMore} onPress={onLoadMore} testID="load-more-food" />
+      )}
     </View>
   );
 }

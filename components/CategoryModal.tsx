@@ -1,11 +1,11 @@
-import React from "react";
-import { View, Text, ScrollView, TouchableOpacity, Modal } from "react-native";
-import { FoodCategory, FOOD_CATEGORIES } from "../types/tracking";
-import { styles } from "../styles/food.styles";
+import React from 'react';
+import { View, Text, ScrollView, TouchableOpacity, Modal } from 'react-native';
+import { FoodCategory, FOOD_CATEGORIES } from '@/types/tracking';
+import { styles } from '@/styles/food.styles';
 
 interface CategoryModalProps {
   visible: boolean;
-  selectedCategory: FoodCategory | "";
+  selectedCategory: FoodCategory | '';
   onCategorySelect: (category: FoodCategory) => void;
   onClose: () => void;
 }
@@ -40,7 +40,7 @@ export default function CategoryModal({
                 <Text
                   style={[
                     styles.categoryOptionText,
-                    selectedCategory === categoryOption && { fontWeight: "600" },
+                    selectedCategory === categoryOption && { fontWeight: '600' },
                   ]}
                 >
                   {categoryOption}
@@ -48,10 +48,7 @@ export default function CategoryModal({
               </TouchableOpacity>
             ))}
           </ScrollView>
-          <TouchableOpacity
-            style={styles.closeButton}
-            onPress={onClose}
-          >
+          <TouchableOpacity style={styles.closeButton} onPress={onClose}>
             <Text style={styles.closeButtonText}>Close</Text>
           </TouchableOpacity>
         </View>

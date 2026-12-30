@@ -32,8 +32,20 @@ export function buildDateRange(days: number, referenceDate: Date = new Date()): 
   });
 }
 
+/** The food-entry fields the daily aggregates read; lets callers pass partially-selected rows. */
+export type AggregatableFoodEntry = Pick<
+  FoodEntry,
+  'timestamp' | 'totalCalories' | 'totalProtein' | 'totalCarbs' | 'totalFat'
+>;
+
+/** The water-entry fields the daily aggregates read. */
+export type AggregatableWaterEntry = Pick<WaterEntry, 'timestamp' | 'totalVolume' | 'volumeMl'>;
+
 /** Total calories per day across `dates`, in order. */
-export function computeDailyCalories(dates: Date[], foodEntries: FoodEntry[]): number[] {
+export function computeDailyCalories(
+  dates: Date[],
+  foodEntries: Pick<FoodEntry, 'timestamp' | 'totalCalories'>[],
+): number[] {
   return dates.map((d) =>
     foodEntries
       .filter((e) => isSameDay(new Date(e.timestamp), d))
@@ -42,7 +54,7 @@ export function computeDailyCalories(dates: Date[], foodEntries: FoodEntry[]): n
 }
 
 /** Total water volume (ml) per day across `dates`, in order. */
-export function computeDailyWater(dates: Date[], waterEntries: WaterEntry[]): number[] {
+export function computeDailyWater(dates: Date[], waterEntries: AggregatableWaterEntry[]): number[] {
   return dates.map((d) =>
     waterEntries
       .filter((e) => isSameDay(new Date(e.timestamp), d))
@@ -59,7 +71,10 @@ export function computeAverage(dailyValues: number[]): number {
 export type MacroAverages = { protein: number; carbs: number; fat: number };
 
 /** Average daily protein/carbs/fat across food entries falling within `dates`. */
-export function computeMacroAverages(dates: Date[], foodEntries: FoodEntry[]): MacroAverages {
+export function computeMacroAverages(
+  dates: Date[],
+  foodEntries: AggregatableFoodEntry[],
+): MacroAverages {
   const entries = foodEntries.filter((e) => dates.some((d) => isSameDay(new Date(e.timestamp), d)));
   const daysWithData = new Set(entries.map((e) => new Date(e.timestamp).toDateString())).size || 1;
   const totals = entries.reduce(
@@ -83,7 +98,9 @@ export function filterEntriesInRange(dates: Date[], bowelEntries: BowelEntry[]):
 }
 
 /** Count of bowel entries per Bristol type (1–7) within `bowelEntries`. */
-export function computeBristolDistribution(bowelEntries: BowelEntry[]): Record<BristolType, number> {
+export function computeBristolDistribution(
+  bowelEntries: BowelEntry[],
+): Record<BristolType, number> {
   const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
   bowelEntries.forEach((e) => {
     if (e.bristolType != null) counts[e.bristolType]++;
@@ -114,7 +131,11 @@ export type DailyAggregates = {
 /** Convenience wrapper computing every daily-aggregate stat for a date range in one call. */
 export function aggregateDailyStats(
   dates: Date[],
-  data: { foodEntries: FoodEntry[]; waterEntries: WaterEntry[]; bowelEntries: BowelEntry[] },
+  data: {
+    foodEntries: AggregatableFoodEntry[];
+    waterEntries: AggregatableWaterEntry[];
+    bowelEntries: BowelEntry[];
+  },
 ): DailyAggregates {
   const dailyCalories = computeDailyCalories(dates, data.foodEntries);
   const dailyWater = computeDailyWater(dates, data.waterEntries);
@@ -156,7 +177,10 @@ export function extractTriggerExposures(
 ): TriggerExposure[] {
   const exposures: TriggerExposure[] = [];
 
-  const collect = (entryType: EntryType, entries: Pick<FoodEntry | WaterEntry, 'timestamp' | 'ingredients'>[]) => {
+  const collect = (
+    entryType: EntryType,
+    entries: Pick<FoodEntry | WaterEntry, 'timestamp' | 'ingredients'>[],
+  ) => {
     entries.forEach((entry) => {
       const tags = new Set<IngredientTag>();
       entry.ingredients.forEach((ing) => tagIngredient(ing.name).forEach((t) => tags.add(t)));
@@ -207,10 +231,10 @@ export type CorrelationResult = {
   outcomeId: string;
   outcomeLabel: string;
   windowHours: number;
-  exposedCount: number;      // bowel events with the tag present in the lookback window
-  unexposedCount: number;    // bowel events without it
-  observedRate: number;      // adverse-outcome rate when exposed
-  baselineRate: number;      // adverse-outcome rate when not exposed
+  exposedCount: number; // bowel events with the tag present in the lookback window
+  unexposedCount: number; // bowel events without it
+  observedRate: number; // adverse-outcome rate when exposed
+  baselineRate: number; // adverse-outcome rate when not exposed
   /**
    * observedRate / baselineRate. When baselineRate is 0 and observedRate > 0
    * the ratio is undefined (division by zero) but the signal is real, so we
@@ -293,7 +317,12 @@ export function computeCorrelations(
 
         const observedRate = exposedTotal > 0 ? exposedAdverse / exposedTotal : 0;
         const baselineRate = unexposedTotal > 0 ? unexposedAdverse / unexposedTotal : 0;
-        const lift = baselineRate > 0 ? observedRate / baselineRate : observedRate > 0 ? Number.POSITIVE_INFINITY : 0;
+        const lift =
+          baselineRate > 0
+            ? observedRate / baselineRate
+            : observedRate > 0
+              ? Number.POSITIVE_INFINITY
+              : 0;
 
         results.push({
           entryType,
