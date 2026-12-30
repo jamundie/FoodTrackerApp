@@ -15,12 +15,17 @@
     "build": "expo run:android",
     "prepare": "husky",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:integration": "jest --config jest.integration.config.js"
   },
   "jest": {
     "preset": "jest-expo",
     "setupFilesAfterEnv": [
       "<rootDir>/jest.setup.ts"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/lib/__tests__/integration/"
     ]
   },
   "dependencies": {
@@ -60,6 +65,7 @@
     "@babel/core": "^7.26.0",
     "@testing-library/react-native": "^13.2.0",
     "@types/jest": "^29.5.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "~19.0.10",
     "@types/react-test-renderer": "^19.1.0",
     "baseline-browser-mapping": "^2.10.7",
@@ -71,6 +77,7 @@
     "jest": "~29.7.0",
     "jest-expo": "~53.0.14",
     "lint-staged": "^16.4.0",
+    "pg": "^8.23.1",
     "prettier": "^3.10.3",
     "react-test-renderer": "^19.0.0",
     "typescript": "~5.8.3"

@@ -39,12 +39,13 @@ describe('architecture lint rules', () => {
       ).toBe(true);
     });
 
-    it.each(['lib/trackingService.ts', 'hooks/AuthContext.tsx'])(
-      'allows it in %s',
-      async (file) => {
-        expect(hasRule(await messagesFor(file, code), 'no-restricted-imports')).toBe(false);
-      },
-    );
+    it.each([
+      'lib/trackingService.ts',
+      'hooks/AuthContext.tsx',
+      'lib/__tests__/integration/fixtures.ts',
+    ])('allows it in %s', async (file) => {
+      expect(hasRule(await messagesFor(file, code), 'no-restricted-imports')).toBe(false);
+    });
   });
 
   describe('UI service boundary', () => {

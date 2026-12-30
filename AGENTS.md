@@ -41,6 +41,7 @@ docs/         # ARCHITECTURE.md, TECHNICAL_DECISIONS.md, TDRs
 - **Global mocks** in `jest.setup.ts`: `lib/supabase`, `lib/trackingService`, `hooks/AuthContext`, `expo-secure-store` — tests run fully offline.
 - **Async context pattern**: tests rendering `TrackingProvider` must wait for the initial `load()` to settle before asserting on state (`await waitFor(() => loading === 'ready')`).
 - Run tests: `npm test`
+- **Integration tests** (`npm run test:integration`) hit a local Supabase with the real client and service, no global mocks: `supabase start`, then `supabase db reset` to apply migrations and `supabase/seed.sql`. They live in `lib/__tests__/integration/` and are excluded from `npm test`. A new table, policy or `trackingService` function needs a matching integration test; `policyCoverage` fails when a service operation has no RLS policy.
 
 ## Graphify — Orient Before Reading Docs
 

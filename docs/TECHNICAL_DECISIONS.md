@@ -67,3 +67,4 @@ This directory tracks major technical decisions made during the development of t
 | [TDR-033](./decisions/033-bowel-entry-edit-and-delete.md) | Bowel Entry Edit and Delete | 2026-12-30 | Accepted |
 | [TDR-034](./decisions/034-ui-import-boundary-open-food-facts-hooks.md) | UI Import Boundary and Open Food Facts Hooks | 2026-12-30 | Accepted |
 | [TDR-035](./decisions/035-architecture-rules-as-lint-rules.md) | Architecture Rules as Lint Rules | 2026-12-30 | Accepted |
+| [TDR-036](./decisions/036-integration-tests-against-local-supabase.md) | Integration Tests Against Local Supabase | 2026-12-30 | Accepted |
