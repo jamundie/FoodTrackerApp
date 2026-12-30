@@ -26,6 +26,7 @@ jest.mock('./lib/supabase', () => ({
     storage: {
       from: jest.fn().mockReturnValue({
         upload: jest.fn().mockResolvedValue({ error: null }),
+        remove: jest.fn().mockResolvedValue({ error: null }),
         createSignedUrl: jest
           .fn()
           .mockResolvedValue({ data: { signedUrl: 'https://mock.url/photo.jpg' }, error: null }),
@@ -52,6 +53,7 @@ jest.mock('./lib/trackingService', () => ({
   insertBowelEntry: jest.fn().mockResolvedValue(undefined),
   upsertUserProfile: jest.fn().mockResolvedValue(undefined),
   uploadPhoto: jest.fn().mockResolvedValue(null),
+  deletePhoto: jest.fn().mockResolvedValue(undefined),
   getDecryptedPhotoUri: jest.fn().mockResolvedValue('file:///mock/decrypted-photo.jpg'),
   generateHealthReport: jest.fn().mockResolvedValue(null),
   fetchHealthReports: jest.fn().mockResolvedValue([]),

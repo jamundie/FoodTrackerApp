@@ -509,6 +509,12 @@ export async function uploadPhoto(
   return path;
 }
 
+/** Removes an encrypted photo from storage. Best-effort: failures are logged, never thrown. */
+export async function deletePhoto(storagePath: string): Promise<void> {
+  const { error } = await supabase.storage.from('user-photos').remove([storagePath]);
+  if (error) console.warn('Photo delete failed:', error.message);
+}
+
 /**
  * Download an encrypted photo, decrypt it on-device, and return a
  * local file:// URI suitable for use in an <Image> source prop.
@@ -528,7 +534,6 @@ export async function getDecryptedPhotoUri(storagePath: string): Promise<string 
   const encryptedBuffer = await response.arrayBuffer();
 
   // Decrypt on-device — decryptPhoto returns quick-crypto's Buffer type
-
   let plainBuffer: any;
   try {
     plainBuffer = await decryptPhoto(encryptedBuffer);

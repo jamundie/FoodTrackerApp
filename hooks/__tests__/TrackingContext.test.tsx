@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { View, TouchableOpacity, Text } from 'react-native';
 import {
   TrackingProvider,
@@ -7,7 +7,13 @@ import {
   PAGE_SIZE,
   INITIAL_LOAD_DAYS,
 } from '@/hooks/TrackingContext';
-import { fetchFoodEntries, fetchEntryCounts } from '@/lib/trackingService';
+import {
+  fetchFoodEntries,
+  fetchEntryCounts,
+  uploadPhoto,
+  deletePhoto,
+  updateFoodEntry as svcUpdateFoodEntry,
+} from '@/lib/trackingService';
 import { FoodEntry, WaterEntry, UserProfile } from '@/types/tracking';
 
 // ── Mock AuthContext — overrides global jest.setup.ts mock for this test file ──
@@ -309,5 +315,96 @@ describe('TrackingContext — userProfile', () => {
       fireEvent.press(getByTestId('add-food-entry-button'));
       await waitFor(() => expect(getByTestId('count').props.children).toBe(11));
     });
+  });
+});
+
+describe('TrackingContext — editing photos', () => {
+  const mockFetchFood = fetchFoodEntries as jest.Mock;
+  const mockUpload = uploadPhoto as jest.Mock;
+  const mockDelete = deletePhoto as jest.Mock;
+  const mockUpdate = svcUpdateFoodEntry as jest.Mock;
+
+  const stored: FoodEntry = {
+    id: 'e1',
+    mealName: 'Lunch',
+    category: 'Lunch',
+    timestamp: new Date().toISOString(),
+    ingredients: [],
+    photoUri: 'test-user-id/e1.enc',
+  };
+
+  let update: (entry: FoodEntry) => Promise<void>;
+  let photoOf: () => string | undefined;
+
+  const Probe = () => {
+    const { data, loading, updateFoodEntry } = useTracking();
+    update = updateFoodEntry;
+    photoOf = () => data.foodEntries[0]?.photoUri;
+    return (
+      <Text testID="loading">
+        {loading ? 'loading' : data.foodEntries.length ? 'ready' : 'empty'}
+      </Text>
+    );
+  };
+
+  const renderLoaded = async () => {
+    mockFetchFood.mockResolvedValueOnce([stored]);
+    const utils = render(
+      <TrackingProvider>
+        <Probe />
+      </TrackingProvider>,
+    );
+    await waitFor(() => expect(utils.getByTestId('loading').props.children).toBe('ready'));
+  };
+
+  beforeEach(() => {
+    mockUpload.mockReset().mockResolvedValue('test-user-id/e1.enc');
+    mockDelete.mockReset().mockResolvedValue(undefined);
+    mockUpdate.mockReset().mockResolvedValue(undefined);
+  });
+
+  it('uploads a newly picked local photo and persists the storage path', async () => {
+    await renderLoaded();
+
+    await act(() => update({ ...stored, photoUri: 'file:///new.jpg' }));
+
+    expect(mockUpload).toHaveBeenCalledWith('test-user-id', 'e1', 'file:///new.jpg');
+    expect(mockUpdate).toHaveBeenCalledWith(
+      'test-user-id',
+      expect.objectContaining({ photoUri: 'test-user-id/e1.enc' }),
+    );
+    expect(photoOf()).toBe('test-user-id/e1.enc');
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it('removes the stored photo when it is cleared', async () => {
+    await renderLoaded();
+
+    await act(() => update({ ...stored, photoUri: undefined }));
+
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(mockDelete).toHaveBeenCalledWith('test-user-id/e1.enc');
+    expect(photoOf()).toBeUndefined();
+  });
+
+  it('leaves the photo alone when it is unchanged', async () => {
+    await renderLoaded();
+
+    await act(() => update({ ...stored, mealName: 'Renamed' }));
+
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it('does not save when the photo upload fails', async () => {
+    await renderLoaded();
+    mockUpload.mockResolvedValueOnce(null);
+
+    await expect(act(() => update({ ...stored, photoUri: 'file:///new.jpg' }))).rejects.toThrow(
+      'Photo upload failed',
+    );
+
+    expect(mockUpdate).not.toHaveBeenCalled();
+    expect(photoOf()).toBe('test-user-id/e1.enc');
   });
 });

@@ -20,6 +20,7 @@ import {
   insertBowelEntry,
   upsertUserProfile,
   uploadPhoto,
+  deletePhoto,
   deleteFoodEntry as svcDeleteFoodEntry,
   deleteWaterEntry as svcDeleteWaterEntry,
   updateFoodEntry as svcUpdateFoodEntry,
@@ -53,6 +54,18 @@ const DEFAULT_USER_PROFILE: UserProfile = {
   displayName: '',
   defaultVolumePresetId: 'glass',
 };
+
+const isLocalPhotoUri = (uri: string) => uri.startsWith('file://') || uri.startsWith('content://');
+
+// Entries with a device-local photo get it encrypted and uploaded; the URI is replaced by the storage path (undefined if the upload fails).
+async function withUploadedPhoto<T extends { id: string; photoUri?: string }>(
+  userId: string,
+  entry: T,
+): Promise<T> {
+  if (!entry.photoUri || !isLocalPhotoUri(entry.photoUri)) return entry;
+  const storagePath = await uploadPhoto(userId, entry.id, entry.photoUri);
+  return { ...entry, photoUri: storagePath ?? undefined };
+}
 
 const EMPTY_DATA: TrackingData = { foodEntries: [], waterEntries: [], bowelEntries: [] };
 
@@ -187,12 +200,7 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
     async (entry: FoodEntry) => {
       if (!userId) return;
 
-      // If the entry has a local photo URI, upload it first and replace with storage path
-      let persistedEntry = entry;
-      if (entry.photoUri && !entry.photoUri.startsWith('http')) {
-        const storagePath = await uploadPhoto(userId, entry.id, entry.photoUri);
-        persistedEntry = { ...entry, photoUri: storagePath ?? undefined };
-      }
+      const persistedEntry = await withUploadedPhoto(userId, entry);
 
       // Persist first — then update local state so load() cannot race and overwrite
       await insertFoodEntry(userId, persistedEntry);
@@ -235,13 +243,7 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
 
       // Persist first — local state update after so a concurrent load() cannot race and overwrite
       try {
-        // If a local photo URI was attached, encrypt + upload it first, then replace with the storage path.
-        let persistedEntry = entry;
-        if (entry.photoUri && !entry.photoUri.startsWith('http')) {
-          const storagePath = await uploadPhoto(userId, entry.id, entry.photoUri);
-          persistedEntry = { ...entry, photoUri: storagePath ?? undefined };
-        }
-
+        const persistedEntry = await withUploadedPhoto(userId, entry);
         await insertBowelEntry(userId, persistedEntry);
         setData((prev) => ({
           ...prev,
@@ -298,10 +300,21 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
   const updateFoodEntry = useCallback(
     async (entry: FoodEntry) => {
       if (!userId) return;
-      await svcUpdateFoodEntry(userId, entry);
+      const previousPhoto = dataRef.current.foodEntries.find((e) => e.id === entry.id)?.photoUri;
+      const persistedEntry = await withUploadedPhoto(userId, entry);
+      if (entry.photoUri && !persistedEntry.photoUri) throw new Error('Photo upload failed');
+
+      await svcUpdateFoodEntry(userId, persistedEntry);
+      if (
+        previousPhoto &&
+        !isLocalPhotoUri(previousPhoto) &&
+        previousPhoto !== persistedEntry.photoUri
+      ) {
+        await deletePhoto(previousPhoto);
+      }
       setData((prev) => ({
         ...prev,
-        foodEntries: prev.foodEntries.map((e) => (e.id === entry.id ? entry : e)),
+        foodEntries: prev.foodEntries.map((e) => (e.id === entry.id ? persistedEntry : e)),
       }));
     },
     [userId],
