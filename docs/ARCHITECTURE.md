@@ -60,7 +60,8 @@ Food Tracker App is a React Native application built with Expo, designed for tra
 │              lib/trackingService.ts                    │
 │  fetchFoodEntries / insertFoodEntry                    │
 │  fetchWaterEntries / insertWaterEntry                  │
-│  fetchBowelEntries / insertBowelEntry                  │
+│  fetchBowelEntries / insertBowelEntry /                │
+│  updateBowelEntry / deleteBowelEntry                   │
 │  fetchEntryCounts / fetchAllEntriesSince               │
 │  fetchUserProfile / upsertUserProfile                  │
 │  uploadPhoto / getDecryptedPhotoUri                    │
@@ -124,7 +125,8 @@ components/
 ├── WaterIngredientsForm.tsx # Compact ingredient row list (water, inside a Collapsible) — same AddIngredientModal in `mode="water"`
 ├── WaterEntriesList.tsx  # Rendered list of past water entries (edit/delete icons share the title row)
 ├── BowelEntryForm.tsx    # Bristol type, optional volume, urgency, pain, blood toggle, notes
-├── BowelEntriesList.tsx  # Rendered list of past bowel entries
+├── BowelEntriesList.tsx  # Rendered list of past bowel entries (edit/delete icons share the title row)
+├── EditBowelEntryModal.tsx # Full-screen edit modal reusing BowelEntryForm via useBowelEntryForm(entry, onClose)
 ├── ProfileForm.tsx       # User profile form (name, age, weight, height, goals, default glass)
 ├── HealthReportGenerator.tsx # Period picker (7/30/90d) + generate button/loading, Stats tab
 ├── HealthReportsList.tsx      # Past health reports newest-first as collapsible cards (newest open), plain-English AI summary + top 3 evidence lines, Stats tab
@@ -155,7 +157,8 @@ components/
 - Depends on `useAuth()` — loads data for signed-in user, clears on sign-out
 - Uses `user?.id` (not the whole `user` object) as `useEffect` dependency to avoid re-running on object reference changes
 - **Windowed loading**: sign-in loads only the last 30 days of entries plus total counts (`fetchEntryCounts`). `counts`, `hasMore`, `loadingMore` and `loadMore(type)` expose the totals and page older entries (20 at a time, timestamp cursor, deduped by id) for the Food/Water/Bowel lists. See TDR-030
-- **Optimistic updates**: `addFoodEntry` / `addWaterEntry` update local state immediately before the Supabase write resolves
+- **Load errors**: a failed initial load or `loadMore` sets `loadError` (cleared on the next success; loaded entries are kept) and `retryLoad()` re-runs the initial load. See TDR-031
+- **Persist-first mutations**: every add/update/delete goes through `runMutation`, which awaits the Supabase write and only then updates local state; failures are rethrown for the caller to surface (profile save, entry forms and list deletes show an alert). See TDR-032
 - User tracking data (food, water, bowel): the loaded window only — recent 30 days plus any pages loaded via "Load more"; totals live in `counts`
 - User profile (`userProfile`: display name, age, weight, height, daily water goal, default glass volume preset)
 
@@ -174,13 +177,19 @@ components/
 
 `lib/trackingService.ts` isolates all Supabase DB and storage calls. `TrackingContext` never imports from `lib/supabase.ts` directly — it only calls service functions. This makes the persistence layer swappable and trivially mockable in tests.
 
+**Error handling:** every Supabase call is wrapped in `exec` / `execMaybe` / `execCount` from `lib/exec.ts`, which throws a `ServiceError` (`"<operation> failed: <detail>"`) on failure; `expectRows` makes an update that matched nothing (RLS) an error. Fetchers throw rather than returning `[]`. `TrackingContext` exposes `loadError` / `retryLoad`, rendered by `components/LoadErrorBanner.tsx` in the tabs layout. Photo helpers (`uploadPhoto`, `getDecryptedPhotoUri`) keep returning `null` on failure and `deletePhoto` is best-effort. Child ingredient rows are removed by `on delete cascade`, not client-side. See TDR-031.
+
+**Shared row mappers:** `lib/entryMappers.ts` maps food/water/bowel DB rows (and nested ingredient rows) to domain types. It is imported by `trackingService.ts` and by the `generate-health-report` edge function (`db.ts`), so the two cannot drift; it is listed with the other Deno-shared files in `eslint.config.js` and uses explicit `.ts` specifiers. Food and water insert/update/delete share one generic implementation in `trackingService.ts` (`insertEntry` / `updateEntry` / `deleteEntry`, parameterised by an `EntryKind` that names the tables and builds the per-table ingredient columns).
+
+**UI import boundary:** components and screens never import `lib/` services. `components/FoodSearchInput.tsx` uses `hooks/useFoodSearch.ts` and `components/BarcodeScannerModal.tsx` uses `hooks/useBarcodeLookup.ts` (both wrap `lib/openFoodFactsService.ts`); `FoodSearchResult` lives in `types/ingredient.ts`. ESLint `no-restricted-imports` for `components/**` and `app/**` enforces this. See TDR-034.
+
 **Entry queries:** `fetchFoodEntries` / `fetchWaterEntries` / `fetchBowelEntries` accept `{ since, until, limit, offset }` and order newest-first with `id` as a tiebreaker. `fetchEntryCounts` uses head-only exact counts. `fetchAllEntriesSince` pages 1000 rows at a time for the XLSX export (`hooks/useDataExport.ts`) and throws on failure so exports are never truncated. `components/LoadMoreButton.tsx` is the shared "Load more" control used by `FoodEntriesList`, `WaterEntriesList` and `BowelEntriesList`.
 
 **Meal photos flow:**
 1. User picks/captures photo → local `file://` URI stored in form state
 2. On submit: `uploadPhoto` reads the file, encrypts it on-device (AES-256-GCM, per-user key in device keychain), uploads ciphertext to private `user-photos` bucket as `userId/entryId.enc`
 3. Returned storage path stored on `FoodEntry.photoUri`
-4. `hooks/useSignedPhotoUrl.ts` calls `getDecryptedPhotoUri`: downloads ciphertext via signed URL, decrypts on-device, writes to a temp `file://` URI for `<Image>` to render
+4. `getDecryptedPhotoUri` downloads ciphertext via signed URL, decrypts on-device and writes a temp `file://` URI for `<Image>`. `hooks/useSignedPhotoUrl.ts` wraps it but is not used by any screen yet, so stored photos are not displayed (known gap, see Known Limitations)
 5. Encryption key (`PHOTO_ENCRYPTION_KEY`) lives only in `expo-secure-store` — never leaves the device
 
 **Health reports:** `hooks/useHealthReports.ts` is a standalone hook (own `useState`/`useEffect`, not folded into `TrackingContext`) — reports are opt-in and infrequent, so eagerly loading them in the boot-time `Promise.all` would grow every app-start load for a feature most sessions won't touch. It fetches `fetchHealthReports(userId)` on mount and exposes `generateReport(periodStart, periodEnd)`, which calls `generateHealthReport` (invokes the `generate-health-report` Edge Function via `supabase.functions.invoke`) and prepends the result to local state on success. Consumed by the Stats tab's Health Reports section (`components/HealthReportGenerator.tsx` + `components/HealthReportsList.tsx`) — `useHealthReports` surfaces generation failures via `Alert.alert` itself, so the UI has no separate error state to render. Full generation flow and schema: see [Reporting](#reporting) below.
@@ -241,7 +250,7 @@ The app's first Supabase Edge Function (Deno runtime), introduced to fix the pre
 
 Gemini Vision meal-photo analysis, moved server-side (TDR-028) so the key is not in the app bundle.
 
-**Flow:** client sends `{ imageBase64, mimeType }` with the user's session JWT → function validates MIME type (jpeg/png/webp/gif) and size (~10 MB base64 cap) → calls `gemini-2.5-flash` (thinking disabled) with the nutrition-analysis prompt → parses the JSON array → returns `{ ingredients }`. Errors are returned as `{ error }` JSON; the client surfaces them via `extractFunctionErrorMessage` in `lib/trackingService.ts`. Shares the `GEMINI_API_KEY` secret with `generate-health-report`.
+**Flow:** client sends `{ imageBase64, mimeType }` with the user's session JWT → function validates MIME type (jpeg/png/webp/gif) and size (~10 MB base64 cap) → calls `gemini-2.5-flash` (thinking disabled) with the nutrition-analysis prompt → parses the JSON array → returns `{ ingredients }`. Errors are returned as `{ error }` JSON; the client surfaces them via `extractFunctionErrorMessage` in `lib/trackingService.ts`. Shares the `GEMINI_API_KEY` secret with `generate-health-report`; both functions make the REST call through `supabase/functions/_shared/gemini.ts` (`generateContent`) and keep only their own prompt and response handling.
 
 ### `lib/insightsEngine.ts` + `lib/ingredientTags.ts` (shared modules)
 
@@ -254,7 +263,7 @@ Plain, dependency-free TypeScript — no React Native or Deno-specific APIs — 
 
 ### `health_reports` table
 
-Added in migration `009_health_reports.sql`. Stores generated reports as immutable snapshots — RLS policies cover select/insert/delete only (no update), matching the `bowel_entries` precedent (reports are never edited after generation).
+Added in migration `009_health_reports.sql`. Stores generated reports as immutable snapshots — RLS policies cover select/insert/delete only (no update), by design (reports are never edited after generation). `bowel_entries` gained an update policy in `012_bowel_update_policy.sql`.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -307,7 +316,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 ### Testing Strategy
 - **Framework**: Jest + `@testing-library/react-native`
 - **Global mocks**: `jest.setup.ts` mocks `lib/supabase`, `lib/trackingService`, `hooks/AuthContext`, `hooks/useRefreshOnFocus` (needs a navigation container) and `expo-secure-store` so all tests run without network or native modules
-- **Async pattern**: Tests that render `TrackingProvider` must wait for the initial `load()` to settle (`await waitFor(() => loading === 'ready')`) before asserting on context-driven state, to avoid race conditions with optimistic updates
+- **Async pattern**: Tests that render `TrackingProvider` must wait for the initial `load()` to settle (`await waitFor(() => loading === 'ready')`) before asserting on context-driven state, to avoid race conditions with in-flight loads
 - **Test organization**: `components/__tests__/forms/`, `lists/`, `modals/`, `screens/`
 
 ### Code Quality
@@ -350,10 +359,10 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 | Macro tracking | Complete | `Ingredient` carries `calculatedProtein/Carbs/Fat`; `FoodEntry` carries `totalProtein/Carbs/Fat`; `calculateTotals()` in `foodHelpers.ts` |
 | Nutrition goals | Complete | `UserProfile` carries `dailyCalorieGoal/ProteinGoal/CarbGoal/FatGoal`; set in Profile tab; shown in `DailySummaryCard` |
 | Daily summary | Complete | `DailySummaryCard` on Home — today's calorie + macro progress bars vs goals; context-driven, no props |
-| Water tracking | Complete | Volume preset selector, optional ingredients, optimistic updates, Supabase-persisted |
+| Water tracking | Complete | Volume preset selector, optional ingredients, Supabase-persisted |
 | User profile | Complete | Display name, age, weight, height, water goal, glass size, nutrition goals — Supabase-persisted |
 | Auth | Complete | Email/password, session in device keychain |
-| Bowel movement tracking | Complete | Bristol scale 1–7 (optional on false alarm), false alarm flag, optional volume (next to none/little/average/above average/large; migration `010_bowel_volume.sql`), urgency, pain level 0–10, blood flag, notes — Supabase-persisted via `bowel_entries` |
+| Bowel movement tracking | Complete (add, edit, delete) | Bristol scale 1–7 (optional on false alarm), false alarm flag, optional volume (next to none/little/average/above average/large; migration `010_bowel_volume.sql`), urgency, pain level 0–10, blood flag, notes — Supabase-persisted via `bowel_entries` |
 | Health reports (Edge Function + client + UI) | Complete | `supabase/functions/generate-health-report` computes deterministic stats/correlations via `lib/insightsEngine.ts`, sends only that compact payload to Gemini, and persists to `health_reports`. UI lives in a "Health Reports" section on the Stats tab (`app/(tabs)/stats.tsx`): `HealthReportGenerator` (7/30/90-day period picker + generate button, loading state) and `HealthReportsList` (past reports newest-first as collapsible cards, only the newest expanded by default; plain-English AI summary plus up to 3 strongest evidence lines, insufficient-data messaging when a report has no surfaced correlations) |
 
 | Home dashboard | Mostly real | `DailySummaryCard` + summary cards + 7-day chart use real data; 2500 kcal reference line in `ProgressChart` is still hardcoded |
@@ -378,6 +387,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 - 2500 kcal reference line in `ProgressChart` is hardcoded — not yet wired to `userProfile.dailyCalorieGoal`
 - Data export is mobile-only (`expo-sharing` is unsupported on web) and builds the whole workbook in memory on the JS thread; fine for personal-scale histories.
 - `TrackingContext.data` holds only the last 30 days plus any pages loaded via "Load more" (TDR-030). Stats-tab charts and Home aggregates aggregate that window client-side, which covers the 7/30-day periods; anything older needs "Load more" or the export. Counts are fetched once at sign-in. Health reports are unaffected: `generate-health-report` runs server-side date-range queries against the new reporting indexes (migration `008_reporting_indexes.sql`), so report generation cost doesn't grow with total history size
+- Stored meal and bowel photos are never displayed: `hooks/useSignedPhotoUrl.ts` has no consumer, and edit forms pre-fill the raw storage path (tracked as a follow-up)
 - Photo encryption key tied to device install — reinstalling the app permanently loses access to previously uploaded photos
 - No offline support — app requires network for data operations
 - CI uses Node 18 but `.nvmrc` pins Node 20 — align before changing CI

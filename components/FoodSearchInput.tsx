@@ -12,7 +12,7 @@
  * only handles the search-by-name path.
  */
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -24,7 +24,8 @@ import {
   Image,
   Keyboard,
 } from 'react-native';
-import { searchFoodByName, FoodSearchResult } from '@/lib/openFoodFactsService';
+import { useFoodSearch } from '@/hooks/useFoodSearch';
+import type { FoodSearchResult } from '@/types/ingredient';
 
 interface FoodSearchInputProps {
   value: string;
@@ -39,52 +40,28 @@ export default function FoodSearchInput({
   onSelectResult,
   placeholder = 'Search ingredient or product…',
 }: FoodSearchInputProps) {
-  const [results, setResults] = useState<FoodSearchResult[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { results, loading, error, search, clear } = useFoodSearch();
   const [showDropdown, setShowDropdown] = useState(false);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<TextInput>(null);
-  // Track the active query so stale responses from slow requests are discarded.
-  const activeQuery = useRef<string>('');
   // Search only runs for text the user typed, not for prefilled or selected values.
   const userEdited = useRef(false);
   const focused = useRef(false);
 
-  const runSearch = useCallback(async (query: string) => {
-    activeQuery.current = query;
-    if (query.trim().length < 2) {
-      setResults([]);
-      setShowDropdown(false);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const hits = await searchFoodByName(query);
-      if (activeQuery.current !== query) return; // stale — discard
-      setResults(hits);
-      setShowDropdown(hits.length > 0 && focused.current);
-    } catch {
-      if (activeQuery.current !== query) return;
-      setError('Could not reach Open Food Facts. Check your connection.');
-      setShowDropdown(false);
-    } finally {
-      if (activeQuery.current === query) setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     if (!userEdited.current) return;
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
-    debounceTimer.current = setTimeout(() => runSearch(value), 350);
+    debounceTimer.current = setTimeout(() => search(value), 350);
     return () => {
       if (debounceTimer.current) clearTimeout(debounceTimer.current);
     };
-  }, [value, runSearch]);
+  }, [value, search]);
+
+  useEffect(() => {
+    if (results.length === 0) setShowDropdown(false);
+    else if (focused.current) setShowDropdown(true);
+  }, [results]);
 
   useEffect(() => {
     return () => {
@@ -94,16 +71,13 @@ export default function FoodSearchInput({
 
   const closeDropdown = () => {
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
-    activeQuery.current = '';
     userEdited.current = false;
     setShowDropdown(false);
-    setResults([]);
-    setLoading(false);
+    clear();
   };
 
   const handleSelect = (result: FoodSearchResult) => {
     closeDropdown();
-    setError(null);
     onChangeText(result.productName);
     onSelectResult(result);
     Keyboard.dismiss();

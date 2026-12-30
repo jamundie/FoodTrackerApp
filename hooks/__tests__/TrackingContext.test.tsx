@@ -9,12 +9,23 @@ import {
 } from '@/hooks/TrackingContext';
 import {
   fetchFoodEntries,
+  fetchWaterEntries,
+  fetchBowelEntries,
   fetchEntryCounts,
+  insertFoodEntry,
+  insertWaterEntry,
+  insertBowelEntry,
+  upsertUserProfile,
+  deleteFoodEntry as svcDeleteFoodEntry,
+  deleteWaterEntry as svcDeleteWaterEntry,
+  updateWaterEntry as svcUpdateWaterEntry,
+  updateBowelEntry as svcUpdateBowelEntry,
+  deleteBowelEntry as svcDeleteBowelEntry,
   uploadPhoto,
   deletePhoto,
   updateFoodEntry as svcUpdateFoodEntry,
 } from '@/lib/trackingService';
-import { FoodEntry, WaterEntry, UserProfile } from '@/types/tracking';
+import { FoodEntry, WaterEntry, BowelEntry, UserProfile } from '@/types/tracking';
 
 // ── Mock AuthContext — overrides global jest.setup.ts mock for this test file ──
 // (keeps a user so addFoodEntry / addWaterEntry don't bail out early)
@@ -100,7 +111,7 @@ describe('TrackingContext', () => {
     expect(getByTestId('water-entries-count').props.children).toBe(0);
   });
 
-  it('adds food entries optimistically', async () => {
+  it('adds food entries', async () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestTrackingComponent />
@@ -117,7 +128,7 @@ describe('TrackingContext', () => {
     await waitFor(() => expect(getByTestId('food-entries-count').props.children).toBe(2));
   });
 
-  it('adds water entries optimistically', async () => {
+  it('adds water entries', async () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestTrackingComponent />
@@ -406,5 +417,361 @@ describe('TrackingContext — editing photos', () => {
 
     expect(mockUpdate).not.toHaveBeenCalled();
     expect(photoOf()).toBe('test-user-id/e1.enc');
+  });
+});
+
+describe('TrackingContext — load errors', () => {
+  const mockFetchFood = fetchFoodEntries as jest.Mock;
+  const mockFetchCounts = fetchEntryCounts as jest.Mock;
+
+  const Probe = () => {
+    const { data, loading, loadError, retryLoad, hasMore, loadMore } = useTracking();
+    return (
+      <View>
+        <Text testID="status">{loading ? 'loading' : 'ready'}</Text>
+        <Text testID="error">{loadError ?? 'none'}</Text>
+        <Text testID="food-count">{data.foodEntries.length}</Text>
+        <Text testID="has-more">{String(hasMore.food)}</Text>
+        <TouchableOpacity onPress={retryLoad} testID="retry">
+          <Text>retry</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => loadMore('food')} testID="load-more">
+          <Text>more</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  const renderProbe = () =>
+    render(
+      <TrackingProvider>
+        <Probe />
+      </TrackingProvider>,
+    );
+
+  const stored: FoodEntry = {
+    id: 'e1',
+    mealName: 'Lunch',
+    category: 'Lunch',
+    timestamp: new Date().toISOString(),
+    ingredients: [],
+  };
+
+  let consoleError: jest.SpyInstance;
+  beforeEach(() => {
+    consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    consoleError.mockRestore();
+    mockFetchFood.mockReset().mockResolvedValue([]);
+    mockFetchCounts.mockReset().mockResolvedValue({ food: 0, water: 0, bowel: 0 });
+  });
+
+  it('surfaces a failed initial load as an error rather than an empty list', async () => {
+    mockFetchFood.mockRejectedValueOnce(new Error('fetchFoodEntries failed: denied'));
+    const { getByTestId } = renderProbe();
+
+    await waitFor(() => expect(getByTestId('status').props.children).toBe('ready'));
+    expect(getByTestId('error').props.children).toBe('fetchFoodEntries failed: denied');
+  });
+
+  it('reloads on retry and clears the error', async () => {
+    mockFetchFood.mockRejectedValueOnce(new Error('offline'));
+    const { getByTestId } = renderProbe();
+    await waitFor(() => expect(getByTestId('error').props.children).toBe('offline'));
+
+    mockFetchFood.mockResolvedValueOnce([stored]);
+    fireEvent.press(getByTestId('retry'));
+
+    await waitFor(() => expect(getByTestId('food-count').props.children).toBe(1));
+    expect(getByTestId('error').props.children).toBe('none');
+  });
+
+  it('keeps loaded entries and reports an error when "Load more" fails', async () => {
+    mockFetchFood.mockResolvedValueOnce([stored]);
+    mockFetchCounts.mockResolvedValueOnce({ food: 5, water: 0, bowel: 0 });
+    const { getByTestId } = renderProbe();
+    await waitFor(() => expect(getByTestId('food-count').props.children).toBe(1));
+
+    mockFetchFood.mockRejectedValueOnce(new Error('offline'));
+    fireEvent.press(getByTestId('load-more'));
+
+    await waitFor(() => expect(getByTestId('error').props.children).toBe('offline'));
+    expect(getByTestId('food-count').props.children).toBe(1);
+    expect(getByTestId('has-more').props.children).toBe('true');
+  });
+});
+
+describe('TrackingContext — mutations persist first, then update state', () => {
+  const food: FoodEntry = {
+    id: 'f1',
+    mealName: 'Lunch',
+    category: 'Lunch',
+    timestamp: new Date().toISOString(),
+    ingredients: [],
+  };
+  const water: WaterEntry = {
+    id: 'w1',
+    entryName: 'Water',
+    timestamp: new Date().toISOString(),
+    volumePresetId: 'glass',
+    volumeMl: 250,
+    ingredients: [],
+  };
+  const bowel: BowelEntry = {
+    id: 'b1',
+    timestamp: new Date().toISOString(),
+    falseAlarm: false,
+    bristolType: 4,
+    urgency: 'none',
+    hasBlood: false,
+    painLevel: 0,
+  };
+  const profile: UserProfile = { displayName: 'Alice', defaultVolumePresetId: 'pint' };
+
+  type Api = ReturnType<typeof useTracking>;
+  let api: Api;
+  const Probe = () => {
+    api = useTracking();
+    return <Text testID="status">{api.loading ? 'loading' : 'ready'}</Text>;
+  };
+
+  const renderWith = async (initial: {
+    food?: FoodEntry[];
+    water?: WaterEntry[];
+    bowel?: BowelEntry[];
+  }) => {
+    (fetchFoodEntries as jest.Mock).mockResolvedValueOnce(initial.food ?? []);
+    (fetchWaterEntries as jest.Mock).mockResolvedValueOnce(initial.water ?? []);
+    (fetchBowelEntries as jest.Mock).mockResolvedValueOnce(initial.bowel ?? []);
+    const utils = render(
+      <TrackingProvider>
+        <Probe />
+      </TrackingProvider>,
+    );
+    await waitFor(() => expect(utils.getByTestId('status').props.children).toBe('ready'));
+  };
+
+  let consoleError: jest.SpyInstance;
+  beforeEach(() => {
+    consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    consoleError.mockRestore();
+    jest.clearAllMocks();
+  });
+
+  const failure = new Error('denied');
+
+  const cases: {
+    name: string;
+    initial: { food?: FoodEntry[]; water?: WaterEntry[]; bowel?: BowelEntry[] };
+    service: jest.Mock;
+    run: () => Promise<void>;
+    read: () => unknown;
+    before: unknown;
+    after: unknown;
+  }[] = [
+    {
+      name: 'addFoodEntry',
+      initial: {},
+      service: insertFoodEntry as jest.Mock,
+      run: () => api.addFoodEntry(food),
+      read: () => [api.data.foodEntries.length, api.counts.food],
+      before: [0, 0],
+      after: [1, 1],
+    },
+    {
+      name: 'addWaterEntry',
+      initial: {},
+      service: insertWaterEntry as jest.Mock,
+      run: () => api.addWaterEntry(water),
+      read: () => [api.data.waterEntries.length, api.counts.water],
+      before: [0, 0],
+      after: [1, 1],
+    },
+    {
+      name: 'addBowelEntry',
+      initial: {},
+      service: insertBowelEntry as jest.Mock,
+      run: () => api.addBowelEntry(bowel),
+      read: () => [api.data.bowelEntries.length, api.counts.bowel],
+      before: [0, 0],
+      after: [1, 1],
+    },
+    {
+      name: 'updateFoodEntry',
+      initial: { food: [food] },
+      service: svcUpdateFoodEntry as jest.Mock,
+      run: () => api.updateFoodEntry({ ...food, mealName: 'Dinner' }),
+      read: () => api.data.foodEntries[0].mealName,
+      before: 'Lunch',
+      after: 'Dinner',
+    },
+    {
+      name: 'updateWaterEntry',
+      initial: { water: [water] },
+      service: svcUpdateWaterEntry as jest.Mock,
+      run: () => api.updateWaterEntry({ ...water, entryName: 'Tea' }),
+      read: () => api.data.waterEntries[0].entryName,
+      before: 'Water',
+      after: 'Tea',
+    },
+    {
+      name: 'deleteFoodEntry',
+      initial: { food: [food] },
+      service: svcDeleteFoodEntry as jest.Mock,
+      run: () => api.deleteFoodEntry('f1'),
+      read: () => api.data.foodEntries.length,
+      before: 1,
+      after: 0,
+    },
+    {
+      name: 'deleteWaterEntry',
+      initial: { water: [water] },
+      service: svcDeleteWaterEntry as jest.Mock,
+      run: () => api.deleteWaterEntry('w1'),
+      read: () => api.data.waterEntries.length,
+      before: 1,
+      after: 0,
+    },
+    {
+      name: 'updateBowelEntry',
+      initial: { bowel: [bowel] },
+      service: svcUpdateBowelEntry as jest.Mock,
+      run: () => api.updateBowelEntry({ ...bowel, painLevel: 7 }),
+      read: () => api.data.bowelEntries[0].painLevel,
+      before: 0,
+      after: 7,
+    },
+    {
+      name: 'deleteBowelEntry',
+      initial: { bowel: [bowel] },
+      service: svcDeleteBowelEntry as jest.Mock,
+      run: () => api.deleteBowelEntry('b1'),
+      read: () => [api.data.bowelEntries.length, api.counts.bowel],
+      before: [1, 1],
+      after: [0, 0],
+    },
+    {
+      name: 'updateUserProfile',
+      initial: {},
+      service: upsertUserProfile as jest.Mock,
+      run: () => api.updateUserProfile(profile),
+      read: () => api.userProfile.displayName,
+      before: '',
+      after: 'Alice',
+    },
+  ];
+
+  describe.each(cases)('$name', ({ initial, service, run, read, before, after }) => {
+    it('updates state once the service call succeeds', async () => {
+      await renderWith(initial);
+      service.mockResolvedValueOnce(undefined);
+      expect(read()).toEqual(before);
+
+      await act(run);
+
+      expect(service).toHaveBeenCalled();
+      expect(read()).toEqual(after);
+    });
+
+    it('leaves state untouched and rejects when the service call fails', async () => {
+      await renderWith(initial);
+      service.mockRejectedValueOnce(failure);
+
+      await expect(act(run)).rejects.toBe(failure);
+
+      expect(read()).toEqual(before);
+    });
+  });
+
+  it('does not update state while the write is still in flight', async () => {
+    await renderWith({});
+    let finish: () => void = () => {};
+    (insertWaterEntry as jest.Mock).mockReturnValueOnce(
+      new Promise<void>((resolve) => (finish = resolve)),
+    );
+
+    let pending: Promise<void> = Promise.resolve();
+    act(() => {
+      pending = api.addWaterEntry(water);
+    });
+    expect(api.data.waterEntries).toHaveLength(0);
+
+    await act(async () => {
+      finish();
+      await pending;
+    });
+    expect(api.data.waterEntries).toHaveLength(1);
+  });
+});
+
+describe('TrackingContext — bowel entry photos', () => {
+  const stored: BowelEntry = {
+    id: 'b1',
+    timestamp: new Date().toISOString(),
+    falseAlarm: false,
+    bristolType: 4,
+    urgency: 'none',
+    hasBlood: false,
+    painLevel: 0,
+    photoUri: 'test-user-id/b1.enc',
+  };
+  const mockUpload = uploadPhoto as jest.Mock;
+  const mockDelete = deletePhoto as jest.Mock;
+  const mockUpdate = svcUpdateBowelEntry as jest.Mock;
+
+  type Api = ReturnType<typeof useTracking>;
+  let api: Api;
+  const Probe = () => {
+    api = useTracking();
+    return <Text testID="status">{api.loading ? 'loading' : 'ready'}</Text>;
+  };
+
+  beforeEach(async () => {
+    mockUpload.mockReset().mockResolvedValue('test-user-id/b1.enc');
+    mockDelete.mockReset().mockResolvedValue(undefined);
+    mockUpdate.mockReset().mockResolvedValue(undefined);
+    (fetchBowelEntries as jest.Mock).mockResolvedValueOnce([stored]);
+    const utils = render(
+      <TrackingProvider>
+        <Probe />
+      </TrackingProvider>,
+    );
+    await waitFor(() => expect(utils.getByTestId('status').props.children).toBe('ready'));
+  });
+
+  it('uploads a newly picked photo and persists the storage path', async () => {
+    await act(() => api.updateBowelEntry({ ...stored, photoUri: 'file:///new.jpg' }));
+
+    expect(mockUpload).toHaveBeenCalledWith('test-user-id', 'b1', 'file:///new.jpg');
+    expect(mockUpdate).toHaveBeenCalledWith(
+      'test-user-id',
+      expect.objectContaining({ photoUri: 'test-user-id/b1.enc' }),
+    );
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it('removes the stored photo when it is cleared', async () => {
+    await act(() => api.updateBowelEntry({ ...stored, photoUri: undefined }));
+
+    expect(mockDelete).toHaveBeenCalledWith('test-user-id/b1.enc');
+    expect(api.data.bowelEntries[0].photoUri).toBeUndefined();
+  });
+
+  it('does not save when the photo upload fails', async () => {
+    mockUpload.mockResolvedValueOnce(null);
+
+    await expect(
+      act(() => api.updateBowelEntry({ ...stored, photoUri: 'file:///new.jpg' })),
+    ).rejects.toThrow('Photo upload failed');
+
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it('removes the stored photo when the entry is deleted', async () => {
+    await act(() => api.deleteBowelEntry('b1'));
+    expect(mockDelete).toHaveBeenCalledWith('test-user-id/b1.enc');
   });
 });

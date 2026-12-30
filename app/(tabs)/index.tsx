@@ -49,7 +49,8 @@ export default function HomeScreen() {
           </Pressable>
           <Pressable
             style={styles.card}
-            onPress={() => console.log('Sleep pressed')}
+            disabled
+            accessibilityState={{ disabled: true }}
             testID="sleep-button"
           >
             <PlaceholderCircle backgroundColor="#D8B4FEFF"></PlaceholderCircle>

@@ -5,7 +5,6 @@
   "scripts": {
     "start": "expo start",
     "dev": "adb reverse tcp:8081 tcp:8081 || true && npx expo start --port 8081 --clear",
-    "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { render, fireEvent, act } from '@testing-library/react-native';
 import ProfileForm from '@/components/ProfileForm';
 import { UserProfile } from '@/types/tracking';
@@ -91,12 +92,14 @@ describe('ProfileForm', () => {
     );
   });
 
-  it('shows saved confirmation banner after saving and hides it after 2s', () => {
+  it('shows saved confirmation banner after saving and hides it after 2s', async () => {
     const { getByTestId, queryByTestId } = render(
       <ProfileForm profile={defaultProfile} onSave={mockOnSave} />,
     );
 
-    fireEvent.press(getByTestId('profile-save-button'));
+    await act(async () => {
+      fireEvent.press(getByTestId('profile-save-button'));
+    });
 
     expect(getByTestId('profile-saved-banner')).toBeTruthy();
 
@@ -105,6 +108,22 @@ describe('ProfileForm', () => {
     });
 
     expect(queryByTestId('profile-saved-banner')).toBeNull();
+  });
+
+  it('alerts and shows no saved banner when saving fails', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockOnSave.mockRejectedValueOnce(new Error('denied'));
+    const { getByTestId, queryByTestId } = render(
+      <ProfileForm profile={defaultProfile} onSave={mockOnSave} />,
+    );
+
+    await act(async () => {
+      fireEvent.press(getByTestId('profile-save-button'));
+    });
+
+    expect(alertSpy).toHaveBeenCalledWith('Error', 'Failed to save profile. Please try again.');
+    expect(queryByTestId('profile-saved-banner')).toBeNull();
+    alertSpy.mockRestore();
   });
 
   it('updates defaultVolumePresetId when a different preset is selected', () => {

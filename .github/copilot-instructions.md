@@ -28,12 +28,27 @@ This is a React Native food tracking app built with Expo Router, TypeScript, and
 
 ### Persistence Pattern
 - All Supabase DB, storage, and Edge Function calls go through `lib/trackingService.ts` — never call `supabase.from()`, `supabase.storage`, or `supabase.functions.invoke()` directly from components or hooks
+- Wrap every Supabase call in `exec` / `execMaybe` / `execCount` (`lib/exec.ts`) so failures throw a `ServiceError`; use `{ expectRows: true }` for updates that must match a row. Never `.catch(() => [])` or return an empty result on error — let it throw and surface it (`TrackingContext.loadError`, hook `error` state)
 - Supabase client singleton is in `lib/supabase.ts` — import from there, never instantiate inline
 - `TrackingContext` uses `user?.id` (not the whole `user` object) as `useEffect` dependency to prevent re-running when the auth provider returns a new object reference on re-render
+
+### Shared code
+- Row-to-domain mapping lives once in `lib/entryMappers.ts` (shared with the edge function; keep it free of RN/Deno APIs and use `.ts` import specifiers). Food/water writes go through the generic `insertEntry`/`updateEntry`/`deleteEntry` in `trackingService.ts`; add a new `EntryKind` rather than copying them
+- Edge functions call Gemini through `supabase/functions/_shared/gemini.ts`; don't add another `fetch` to the Gemini API
+
+### Entry CRUD parity
+- Every entry type (food, water, bowel) supports add, edit and delete: service `insert*`/`update*`/`delete*` (update uses `expectRows`), a `TrackingContext` mutation via `runMutation`, an `Edit*EntryModal` reusing the add form hook with an `initialEntry`, and list rows with edit/delete icons in the title row. A table that needs update must have an update RLS policy migration; without one `.update()` silently matches 0 rows
+
+### Mutations
+- Every `TrackingContext` add/update/delete goes through `runMutation`: persist first, then update state, rethrow on failure. No optimistic updates, no swallowed errors. Callers `await` the mutation and `Alert.alert` on failure; new mutations need a success and a failure test
 
 ### Windowed Data Loading
 - Never fetch an unbounded entry history. Initial load is the last `INITIAL_LOAD_DAYS` (30); older entries come from `loadMore(type)` (`PAGE_SIZE` 20, timestamp cursor, dedupe by id). Show totals from `counts`, not `data.*.length`, and render `LoadMoreButton` while `hasMore[type]` is true
 - Anything needing data beyond the window (e.g. export) fetches it on demand via `trackingService` (`fetchAllEntriesSince`) instead of reading `useTracking().data`
+
+### UI import boundary (enforced by ESLint)
+- Files in `components/` and `app/` never import `@/lib/supabase`, `@/lib/trackingService`, `@/lib/openFoodFactsService` or `@/lib/geminiService`. Reach them through a hook in `hooks/`: `useTracking` (persisted data), `useHealthReports`, `useDataExport`, `useFoodSearch` and `useBarcodeLookup` (Open Food Facts), `useFoodEntryForm` (Gemini photo analysis). Shared types such as `FoodSearchResult` live in `types/`
+- A new network or persistence service gets a hook plus an entry in the `no-restricted-imports` block for UI files in `eslint.config.js`; pure helpers (`lib/insightsEngine`, `lib/exportBuilder`) may still be imported directly
 
 ### Standalone Data Hooks (outside TrackingContext)
 - Not every feature belongs in `TrackingContext`'s boot-time `Promise.all` load. Opt-in/infrequently-visited data (e.g. `hooks/useHealthReports.ts`) should be its own hook with its own `useState`/`useEffect`, fetching only when mounted — this keeps `TrackingContext`'s shape stable and avoids growing every app-start load for features most sessions won't touch
@@ -96,7 +111,7 @@ export type Ingredient = {
 ### Barcode Scanning Pattern
 - `BarcodeScannerModal` wraps `expo-camera`'s `CameraView` with a viewfinder overlay and handles camera permissions at runtime.
 - `AddIngredientModal` (in `mode="food"`) renders a `barcode-outline` icon button next to the name field; pressing it opens `BarcodeScannerModal` targeted at the modal's current draft.
-- On a successful scan the modal calls `searchFoodByBarcode()` from `openFoodFactsService.ts`; the result is passed to `onResult`, which writes straight into the draft (same field-population logic as a search-result select — see Nutrition Lookup Pattern below). The draft is only committed to the parent ingredient array on Save.
+- On a successful scan the modal calls `lookup()` from `useBarcodeLookup` (which wraps `searchFoodByBarcode()` in `openFoodFactsService.ts`); the result is passed to `onResult`, which writes straight into the draft (same field-population logic as a search-result select — see Nutrition Lookup Pattern below). The draft is only committed to the parent ingredient array on Save.
 - The `scanning` boolean gate in `BarcodeScannerModal` prevents duplicate scan events; it resets each time the modal opens.
 - Do NOT add `expo-barcode-scanner` — it is deprecated; use `expo-camera` only.
 
@@ -140,7 +155,7 @@ IngredientFormData {
 ```
 
 **Rules:**
-- `FoodSearchResult` and `NutritionData` from `lib/openFoodFactsService.ts` are the shared contract; Gemini Vision (Option B) must produce the same shapes.
+- `FoodSearchResult` and `NutritionData` from `types/ingredient.ts` are the shared contract; Gemini Vision (Option B) must produce the same shapes.
 - `useFoodEntryForm` exposes `applyNutritionToIngredient(index, result)` — this is the only way to write a lookup result into an ingredient row once the modal's draft is committed via `onSave`.
 - `AddIngredientModal` calls `FoodSearchInput.onSelectResult` directly against its local draft; the result only reaches `applyNutritionToIngredient` indirectly, via `IngredientForm`'s `commitIngredientData` writing the saved draft's fields (including `nutritionSource`) back through `onUpdateIngredient`.
 - Macro fields in `IngredientFormData` (`proteinPer100g`, `carbsPer100g`, `fatPer100g`) are strings for the form; `processIngredients()` parses them.
@@ -241,7 +256,7 @@ npm run ios            # iOS build
   await waitFor(() => expect(getByTestId('context-loading').props.children).toBe('ready'));
   // Now safe to interact and assert on state
   ```
-  This prevents a race where `load()` resolves after an optimistic update and overwrites it with empty data.
+  This prevents a race where `load()` resolves after a mutation and overwrites it with empty data.
 - **Test Organization**: Component tests must be organized into appropriate subfolders within `components/__tests__/`:
   - `forms/` - for form components (e.g., `IngredientForm`, `MealInfoForm`)
   - `lists/` - for list/display components (e.g., `FoodEntriesList`, `RecentActivities`)

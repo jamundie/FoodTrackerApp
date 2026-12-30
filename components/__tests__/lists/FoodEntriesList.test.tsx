@@ -170,6 +170,24 @@ describe('FoodEntriesList', () => {
     );
   });
 
+  test('confirming delete calls onDeleteEntry and alerts when it fails', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const onDelete = jest.fn().mockRejectedValue(new Error('denied'));
+    const { getByTestId } = render(
+      <FoodEntriesList foodEntries={[mockFoodEntries[0]]} onDeleteEntry={onDelete} />,
+    );
+    fireEvent.press(getByTestId('delete-food-entry-1'));
+    const buttons = alertSpy.mock.calls[alertSpy.mock.calls.length - 1][2] as {
+      text: string;
+      onPress?: () => Promise<void>;
+    }[];
+    await buttons.find((b) => b.text === 'Delete')!.onPress!();
+
+    expect(onDelete).toHaveBeenCalledWith('1');
+    expect(alertSpy).toHaveBeenLastCalledWith('Error', 'Failed to delete entry. Please try again.');
+    alertSpy.mockRestore();
+  });
+
   test('displays entries in reverse chronological order', () => {
     const { getByText, getAllByText } = render(<FoodEntriesList foodEntries={mockFoodEntries} />);
     // All 4 entries visible

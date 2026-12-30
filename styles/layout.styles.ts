@@ -15,4 +15,23 @@ export const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
   },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: '#fee2e2',
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 13,
+    color: '#991b1b',
+  },
+  errorBannerAction: {
+    marginLeft: 12,
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: '#991b1b',
+  },
 });

@@ -8,7 +8,7 @@
 
 import * as FileSystem from 'expo-file-system';
 import { analyseMealPhotoRemote } from './trackingService';
-import type { FoodSearchResult } from './openFoodFactsService';
+import type { FoodSearchResult } from '@/types/ingredient';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

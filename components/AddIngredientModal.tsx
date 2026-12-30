@@ -29,7 +29,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { ThemedText } from './ThemedText';
 import { Unit, IngredientFormData } from '@/types/ingredient';
-import { FoodSearchResult } from '@/lib/openFoodFactsService';
+import type { FoodSearchResult } from '@/types/ingredient';
 import FoodSearchInput from './FoodSearchInput';
 import BarcodeScannerModal from './BarcodeScannerModal';
 import { styles as foodStyles } from '@/styles/food.styles';

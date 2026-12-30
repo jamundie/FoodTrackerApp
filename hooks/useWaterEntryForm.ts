@@ -167,7 +167,7 @@ export const useWaterEntryForm = (initialEntry?: WaterEntry, onSuccess?: () => v
           volumePresetId,
           selectedPreset.ml,
         );
-        addWaterEntry(waterEntry);
+        await addWaterEntry(waterEntry);
         resetForm();
         Alert.alert('Success', 'Water entry added successfully!');
       }

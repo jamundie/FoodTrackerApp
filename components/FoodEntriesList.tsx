@@ -9,7 +9,7 @@ import { styles } from '@/styles/food.styles';
 export interface FoodEntriesListProps {
   foodEntries: FoodEntry[];
   onEditEntry?: (entry: FoodEntry) => void;
-  onDeleteEntry?: (id: string) => void;
+  onDeleteEntry?: (id: string) => void | Promise<void>;
   totalCount?: number;
   hasMore?: boolean;
   loadingMore?: boolean;
@@ -32,7 +32,17 @@ export default function FoodEntriesList({
   const handleDelete = (entry: FoodEntry) => {
     Alert.alert('Delete Entry', `Delete "${entry.mealName}"?`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => onDeleteEntry?.(entry.id) },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await onDeleteEntry?.(entry.id);
+          } catch {
+            Alert.alert('Error', 'Failed to delete entry. Please try again.');
+          }
+        },
+      },
     ]);
   };
 

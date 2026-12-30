@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity } from 'react-native';
+import { Alert, View, Text, TextInput, TouchableOpacity } from 'react-native';
 import { ThemedText } from './ThemedText';
 import WaterVolumeSelector from './WaterVolumeSelector';
 import { profileStyles } from '@/styles/profile.styles';
@@ -7,7 +7,7 @@ import { UserProfile, VolumePreset } from '@/types/tracking';
 
 interface ProfileFormProps {
   profile: UserProfile;
-  onSave: (profile: UserProfile) => void;
+  onSave: (profile: UserProfile) => void | Promise<void>;
 }
 
 export default function ProfileForm({ profile, onSave }: ProfileFormProps) {
@@ -42,7 +42,7 @@ export default function ProfileForm({ profile, onSave }: ProfileFormProps) {
     setDefaultVolumePresetId(preset.id);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const updated: UserProfile = {
       displayName,
       defaultVolumePresetId,
@@ -55,7 +55,12 @@ export default function ProfileForm({ profile, onSave }: ProfileFormProps) {
       dailyCarbGoal: dailyCarbGoal !== '' ? Number(dailyCarbGoal) : undefined,
       dailyFatGoal: dailyFatGoal !== '' ? Number(dailyFatGoal) : undefined,
     };
-    onSave(updated);
+    try {
+      await onSave(updated);
+    } catch {
+      Alert.alert('Error', 'Failed to save profile. Please try again.');
+      return;
+    }
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };

@@ -23,6 +23,16 @@ export type NutritionData = {
   saltPer100g?: number;
 };
 
+/** A lookup result (Open Food Facts search/barcode or Gemini Vision) that can populate an ingredient row. */
+export type FoodSearchResult = {
+  productName: string;
+  brand?: string;
+  thumbnailUrl?: string;
+  nutritionData: NutritionData;
+  /** Estimated weight in grams. Set by Gemini Vision; never set by Open Food Facts. */
+  estimatedWeightG?: number;
+};
+
 export type Ingredient = {
   id: string;
   name: string; // "Minced beef", "Cheese", etc.

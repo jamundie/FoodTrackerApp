@@ -1,18 +1,21 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Text, ScrollView, TouchableOpacity } from 'react-native';
 import { ThemedView } from '@/components/ThemedView';
 import { ThemedText } from '@/components/ThemedText';
 import BowelEntryForm from '@/components/BowelEntryForm';
 import BowelEntriesList from '@/components/BowelEntriesList';
+import EditBowelEntryModal from '@/components/EditBowelEntryModal';
 import DatePickerModal from '@/components/DatePickerModal';
 import TimePickerModal from '@/components/TimePickerModal';
 import { useTracking } from '@/hooks/TrackingContext';
 import { useBowelEntryForm } from '@/hooks/useBowelEntryForm';
 import { styles } from '@/styles/food.styles';
 import { bowelStyles } from '@/styles/bowel.styles';
+import { BowelEntry } from '@/types/tracking';
 
 export default function BowelScreen() {
-  const { data, counts, hasMore, loadingMore, loadMore } = useTracking();
+  const { data, counts, hasMore, loadingMore, loadMore, deleteBowelEntry } = useTracking();
+  const [editingEntry, setEditingEntry] = useState<BowelEntry | null>(null);
   const {
     form,
     photoUri,
@@ -67,6 +70,8 @@ export default function BowelScreen() {
 
         <BowelEntriesList
           bowelEntries={data.bowelEntries}
+          onEditEntry={setEditingEntry}
+          onDeleteEntry={deleteBowelEntry}
           totalCount={counts.bowel}
           hasMore={hasMore.bowel}
           loadingMore={loadingMore.bowel}
@@ -86,6 +91,15 @@ export default function BowelScreen() {
         onTimeSelect={handleTimeSelect}
         onClose={() => setShowTimePicker(false)}
       />
+
+      {editingEntry && (
+        <EditBowelEntryModal
+          key={editingEntry.id}
+          entry={editingEntry}
+          visible={true}
+          onClose={() => setEditingEntry(null)}
+        />
+      )}
     </ScrollView>
   );
 }

@@ -1,6 +1,5 @@
-// Gemini Vision call for meal-photo analysis. Key comes from the GEMINI_API_KEY Edge Function
-// secret — never EXPO_PUBLIC_* — so it is not extractable from the app bundle (TDR-021 gap).
-const MODEL = "gemini-2.5-flash";
+// Gemini Vision call for meal-photo analysis. The raw REST call lives in ../_shared/gemini.ts.
+import { generateContent } from "../_shared/gemini.ts";
 
 const SYSTEM_PROMPT = `You are a nutrition analysis assistant. Analyse the meal photo and identify each distinct ingredient or food item visible.
 
@@ -31,11 +30,6 @@ export type DetectedIngredient = {
   fiberPer100g: number;
 };
 
-type GeminiResponse = {
-  candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  error?: { message: string; code: number };
-};
-
 /** Strip markdown fences if the model ignores the "no fences" instruction. */
 function stripFences(text: string): string {
   return text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
@@ -55,29 +49,9 @@ function parseIngredients(text: string): DetectedIngredient[] {
 }
 
 export async function analyseMealImage(imageBase64: string, mimeType: string): Promise<DetectedIngredient[]> {
-  const apiKey = Deno.env.get("GEMINI_API_KEY") ?? "";
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY secret is not configured. Run: supabase secrets set GEMINI_API_KEY=...");
-  }
-
-  const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`;
-
-  const response = await fetch(apiUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [
-        { parts: [{ text: SYSTEM_PROMPT }, { inline_data: { mime_type: mimeType, data: imageBase64 } }] },
-      ],
-      // thinkingBudget: 0 stops 2.5 Flash's thinking tokens eating maxOutputTokens and truncating the JSON array
-      generationConfig: { temperature: 0.2, maxOutputTokens: 4096, thinkingConfig: { thinkingBudget: 0 } },
-    }),
-  });
-
-  const json: GeminiResponse = await response.json();
-  if (!response.ok || json.error) {
-    throw new Error(json.error?.message ?? `Gemini API error ${response.status}`);
-  }
-
-  return parseIngredients(json.candidates?.[0]?.content?.parts?.[0]?.text ?? "");
+  const text = await generateContent(
+    [{ text: SYSTEM_PROMPT }, { inline_data: { mime_type: mimeType, data: imageBase64 } }],
+    { temperature: 0.2, maxOutputTokens: 4096 },
+  );
+  return parseIngredients(text);
 }

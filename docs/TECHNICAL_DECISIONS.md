@@ -62,3 +62,7 @@ This directory tracks major technical decisions made during the development of t
 | [TDR-028](./decisions/028-meal-photo-analysis-via-supabase-edge-function.md) | Meal Photo Analysis via Supabase Edge Function | 2026-10-05 | Accepted |
 | [TDR-029](./decisions/029-xlsx-data-export.md) | Multi-Tab XLSX Data Export via Native Share Sheet | 2026-10-05 | Accepted |
 | [TDR-030](./decisions/030-windowed-entry-loading-and-pagination.md) | Windowed Entry Loading with "Load more" Pagination | 2026-12-15 | Accepted |
+| [TDR-031](./decisions/031-exec-query-helper-and-load-errors.md) | Single `exec()` Query Helper and Surfaced Load Errors | 2026-12-30 | Accepted |
+| [TDR-032](./decisions/032-persist-first-mutations.md) | Persist-First Mutations via `runMutation` | 2026-12-30 | Accepted |
+| [TDR-033](./decisions/033-bowel-entry-edit-and-delete.md) | Bowel Entry Edit and Delete | 2026-12-30 | Accepted |
+| [TDR-034](./decisions/034-ui-import-boundary-open-food-facts-hooks.md) | UI Import Boundary and Open Food Facts Hooks | 2026-12-30 | Accepted |
