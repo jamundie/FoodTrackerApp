@@ -1,4 +1,3 @@
-import React from 'react';
 import { renderHook, act } from '@testing-library/react-native';
 import { useDataExport } from '@/hooks/useDataExport';
 import { useTracking } from '@/hooks/TrackingContext';

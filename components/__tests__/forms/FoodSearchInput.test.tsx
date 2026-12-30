@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
 import FoodSearchInput from '@/components/FoodSearchInput';
 import * as offService from '@/lib/openFoodFactsService';
 

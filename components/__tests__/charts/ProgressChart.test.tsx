@@ -71,7 +71,7 @@ describe('ProgressChart', () => {
       try {
         getByText(day);
         foundDays++;
-      } catch (e) {
+      } catch {
         // Day not found, which is okay since we only check if any are rendered
       }
     });

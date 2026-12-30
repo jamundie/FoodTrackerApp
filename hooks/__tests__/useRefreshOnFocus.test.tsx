@@ -1,12 +1,11 @@
 import { renderHook } from '@testing-library/react-native';
 import { AppState } from 'react-native';
+import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 
 jest.unmock('../useRefreshOnFocus');
 
 const mockUseFocusEffect = jest.fn();
 jest.mock('expo-router', () => ({ useFocusEffect: (cb: () => void) => mockUseFocusEffect(cb) }));
-
-import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 
 describe('useRefreshOnFocus', () => {
   beforeEach(() => jest.clearAllMocks());

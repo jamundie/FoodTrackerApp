@@ -8,6 +8,8 @@
  */
 
 import nodeCrypto from 'crypto';
+import * as SecureStore from 'expo-secure-store';
+import { encryptPhoto, decryptPhoto } from '@/utils/photoEncryption';
 
 // ── mock react-native-quick-crypto using Node crypto ─────────────────────────
 
@@ -45,11 +47,6 @@ jest.mock('expo-secure-store', () => ({
     return Promise.resolve();
   }),
 }));
-
-// ── import after mocks are in place ──────────────────────────────────────────
-
-import { encryptPhoto, decryptPhoto } from '@/utils/photoEncryption';
-import * as SecureStore from 'expo-secure-store';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 

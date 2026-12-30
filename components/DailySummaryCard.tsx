@@ -39,9 +39,10 @@ function MacroBar({ label, consumed, goal, unit, color }: MacroBarProps) {
 
 export default function DailySummaryCard() {
   const { data, userProfile } = useTracking();
-  const today = new Date();
+  const todayKey = new Date().toDateString();
 
   const todayTotals = useMemo(() => {
+    const today = new Date(todayKey);
     const todayEntries = data.foodEntries.filter((e) => isSameDay(new Date(e.timestamp), today));
     return todayEntries.reduce(
       (acc, e) => ({
@@ -53,8 +54,7 @@ export default function DailySummaryCard() {
       }),
       { calories: 0, protein: 0, carbs: 0, fat: 0, entryCount: 0 },
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.foodEntries]);
+  }, [data.foodEntries, todayKey]);
 
   const hasGoal = !!userProfile.dailyCalorieGoal;
   const hasMacroGoals =

@@ -229,7 +229,7 @@ describe('Water Screen Integration', () => {
 
   describe('Date and Time Pickers', () => {
     it('opens and closes date picker modal', () => {
-      const { getByTestId, queryByText } = renderWaterScreen();
+      const { getByTestId } = renderWaterScreen();
 
       const datePickerButton = getByTestId('date-picker-button');
       fireEvent.press(datePickerButton);
