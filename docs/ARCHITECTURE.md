@@ -189,7 +189,7 @@ components/
 1. User picks/captures photo → local `file://` URI stored in form state
 2. On submit: `uploadPhoto` reads the file, encrypts it on-device (AES-256-GCM, per-user key in device keychain), uploads ciphertext to private `user-photos` bucket as `userId/entryId.enc`
 3. Returned storage path stored on `FoodEntry.photoUri`
-4. `hooks/useSignedPhotoUrl.ts` calls `getDecryptedPhotoUri`: downloads ciphertext via signed URL, decrypts on-device, writes to a temp `file://` URI for `<Image>` to render
+4. `getDecryptedPhotoUri` downloads ciphertext via signed URL, decrypts on-device and writes a temp `file://` URI for `<Image>`. `hooks/useSignedPhotoUrl.ts` wraps it but is not used by any screen yet, so stored photos are not displayed (known gap, see Known Limitations)
 5. Encryption key (`PHOTO_ENCRYPTION_KEY`) lives only in `expo-secure-store` — never leaves the device
 
 **Health reports:** `hooks/useHealthReports.ts` is a standalone hook (own `useState`/`useEffect`, not folded into `TrackingContext`) — reports are opt-in and infrequent, so eagerly loading them in the boot-time `Promise.all` would grow every app-start load for a feature most sessions won't touch. It fetches `fetchHealthReports(userId)` on mount and exposes `generateReport(periodStart, periodEnd)`, which calls `generateHealthReport` (invokes the `generate-health-report` Edge Function via `supabase.functions.invoke`) and prepends the result to local state on success. Consumed by the Stats tab's Health Reports section (`components/HealthReportGenerator.tsx` + `components/HealthReportsList.tsx`) — `useHealthReports` surfaces generation failures via `Alert.alert` itself, so the UI has no separate error state to render. Full generation flow and schema: see [Reporting](#reporting) below.
@@ -387,6 +387,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 - 2500 kcal reference line in `ProgressChart` is hardcoded — not yet wired to `userProfile.dailyCalorieGoal`
 - Data export is mobile-only (`expo-sharing` is unsupported on web) and builds the whole workbook in memory on the JS thread; fine for personal-scale histories.
 - `TrackingContext.data` holds only the last 30 days plus any pages loaded via "Load more" (TDR-030). Stats-tab charts and Home aggregates aggregate that window client-side, which covers the 7/30-day periods; anything older needs "Load more" or the export. Counts are fetched once at sign-in. Health reports are unaffected: `generate-health-report` runs server-side date-range queries against the new reporting indexes (migration `008_reporting_indexes.sql`), so report generation cost doesn't grow with total history size
+- Stored meal and bowel photos are never displayed: `hooks/useSignedPhotoUrl.ts` has no consumer, and edit forms pre-fill the raw storage path (tracked as a follow-up)
 - Photo encryption key tied to device install — reinstalling the app permanently loses access to previously uploaded photos
 - No offline support — app requires network for data operations
 - CI uses Node 18 but `.nvmrc` pins Node 20 — align before changing CI

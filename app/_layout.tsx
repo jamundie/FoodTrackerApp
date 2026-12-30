@@ -23,9 +23,9 @@ function AuthGate() {
     const inAuthGroup = segments[0] === '(auth)';
 
     if (!session && !inAuthGroup) {
-      router.replace('/(auth)/sign-in' as any);
+      router.replace('/(auth)/sign-in');
     } else if (session && inAuthGroup) {
-      router.replace('/(tabs)' as any);
+      router.replace('/(tabs)');
     }
   }, [session, loading, segments, router]);
 

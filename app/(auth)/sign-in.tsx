@@ -101,7 +101,7 @@ export default function SignInScreen() {
 
         <View style={s.switchRow}>
           <Text style={s.switchText}>Don&apos;t have an account?</Text>
-          <TouchableOpacity onPress={() => router.replace('/(auth)/sign-up' as any)}>
+          <TouchableOpacity onPress={() => router.replace('/(auth)/sign-up')}>
             <Text style={s.switchLink}> Sign Up</Text>
           </TouchableOpacity>
         </View>

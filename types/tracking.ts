@@ -1,6 +1,5 @@
 // Explicit .ts extension required for Deno resolution (supabase/functions/generate-health-report imports this file).
-import type { Unit, Ingredient, IngredientFormData } from './ingredient.ts';
-export type { Unit, Ingredient, IngredientFormData };
+import type { Ingredient } from './ingredient.ts';
 
 export type FoodEntry = {
   id: string;

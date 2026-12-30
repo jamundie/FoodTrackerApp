@@ -19,8 +19,8 @@ import type {
   FoodEntry,
   WaterEntry,
   BowelEntry,
-  Ingredient,
 } from '@/types/tracking';
+import type { Ingredient } from '@/types/ingredient';
 import { BOWEL_URGENCY_LABELS, BOWEL_VOLUME_LABELS, VOLUME_PRESETS } from '@/types/tracking';
 
 export type Cell = string | number | boolean | null;

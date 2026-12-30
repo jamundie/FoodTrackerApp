@@ -30,6 +30,23 @@ describe('HomeScreen', () => {
     expect(getByTestId('bowel-button')).toBeTruthy();
   });
 
+  it('shows the Sleep card as disabled "Coming Soon" and does nothing when pressed', () => {
+    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    const { getByTestId, getByText } = render(
+      <TrackingProvider>
+        <HomeScreen />
+      </TrackingProvider>,
+    );
+
+    expect(getByText('Coming Soon')).toBeTruthy();
+    expect(getByTestId('sleep-button').props.accessibilityState).toMatchObject({ disabled: true });
+    fireEvent.press(getByTestId('sleep-button'));
+
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+
   it('calls router.push when Food Intake is pressed', () => {
     const { getByTestId } = render(
       <TrackingProvider>
