@@ -46,6 +46,10 @@ This is a React Native food tracking app built with Expo Router, TypeScript, and
 - Never fetch an unbounded entry history. Initial load is the last `INITIAL_LOAD_DAYS` (30); older entries come from `loadMore(type)` (`PAGE_SIZE` 20, timestamp cursor, dedupe by id). Show totals from `counts`, not `data.*.length`, and render `LoadMoreButton` while `hasMore[type]` is true
 - Anything needing data beyond the window (e.g. export) fetches it on demand via `trackingService` (`fetchAllEntriesSince`) instead of reading `useTracking().data`
 
+### UI import boundary (enforced by ESLint)
+- Files in `components/` and `app/` never import `@/lib/supabase`, `@/lib/trackingService`, `@/lib/openFoodFactsService` or `@/lib/geminiService`. Reach them through a hook in `hooks/`: `useTracking` (persisted data), `useHealthReports`, `useDataExport`, `useFoodSearch` and `useBarcodeLookup` (Open Food Facts), `useFoodEntryForm` (Gemini photo analysis). Shared types such as `FoodSearchResult` live in `types/`
+- A new network or persistence service gets a hook plus an entry in the `no-restricted-imports` block for UI files in `eslint.config.js`; pure helpers (`lib/insightsEngine`, `lib/exportBuilder`) may still be imported directly
+
 ### Standalone Data Hooks (outside TrackingContext)
 - Not every feature belongs in `TrackingContext`'s boot-time `Promise.all` load. Opt-in/infrequently-visited data (e.g. `hooks/useHealthReports.ts`) should be its own hook with its own `useState`/`useEffect`, fetching only when mounted — this keeps `TrackingContext`'s shape stable and avoids growing every app-start load for features most sessions won't touch
 - Pattern: `loading` (fetch-on-mount state) + a separate `generating`/`submitting`-style busy flag for user-triggered async actions, guarded at the top of the action (`if (!x || generating) return`), `try { await service call } catch { Alert.alert(...) } finally { setGenerating(false) }`
@@ -107,7 +111,7 @@ export type Ingredient = {
 ### Barcode Scanning Pattern
 - `BarcodeScannerModal` wraps `expo-camera`'s `CameraView` with a viewfinder overlay and handles camera permissions at runtime.
 - `AddIngredientModal` (in `mode="food"`) renders a `barcode-outline` icon button next to the name field; pressing it opens `BarcodeScannerModal` targeted at the modal's current draft.
-- On a successful scan the modal calls `searchFoodByBarcode()` from `openFoodFactsService.ts`; the result is passed to `onResult`, which writes straight into the draft (same field-population logic as a search-result select — see Nutrition Lookup Pattern below). The draft is only committed to the parent ingredient array on Save.
+- On a successful scan the modal calls `lookup()` from `useBarcodeLookup` (which wraps `searchFoodByBarcode()` in `openFoodFactsService.ts`); the result is passed to `onResult`, which writes straight into the draft (same field-population logic as a search-result select — see Nutrition Lookup Pattern below). The draft is only committed to the parent ingredient array on Save.
 - The `scanning` boolean gate in `BarcodeScannerModal` prevents duplicate scan events; it resets each time the modal opens.
 - Do NOT add `expo-barcode-scanner` — it is deprecated; use `expo-camera` only.
 
@@ -151,7 +155,7 @@ IngredientFormData {
 ```
 
 **Rules:**
-- `FoodSearchResult` and `NutritionData` from `lib/openFoodFactsService.ts` are the shared contract; Gemini Vision (Option B) must produce the same shapes.
+- `FoodSearchResult` and `NutritionData` from `types/ingredient.ts` are the shared contract; Gemini Vision (Option B) must produce the same shapes.
 - `useFoodEntryForm` exposes `applyNutritionToIngredient(index, result)` — this is the only way to write a lookup result into an ingredient row once the modal's draft is committed via `onSave`.
 - `AddIngredientModal` calls `FoodSearchInput.onSelectResult` directly against its local draft; the result only reaches `applyNutritionToIngredient` indirectly, via `IngredientForm`'s `commitIngredientData` writing the saved draft's fields (including `nutritionSource`) back through `onUpdateIngredient`.
 - Macro fields in `IngredientFormData` (`proteinPer100g`, `carbsPer100g`, `fatPer100g`) are strings for the form; `processIngredients()` parses them.

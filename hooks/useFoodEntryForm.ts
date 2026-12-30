@@ -7,7 +7,7 @@ import { MealInfoData } from '@/components/MealInfoForm';
 import { processIngredients, createFoodEntry } from '@/utils/foodHelpers';
 import { createTimestamp, getCurrentTimeSlot } from '@/utils/dateUtils';
 import { useDefaultDateTime } from './useDefaultDateTime';
-import { FoodSearchResult } from '@/lib/openFoodFactsService';
+import type { FoodSearchResult } from '@/types/ingredient';
 import { analyseMealPhoto } from '@/lib/geminiService';
 
 // Convert a domain Ingredient back to editable form data

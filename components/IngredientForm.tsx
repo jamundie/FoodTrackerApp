@@ -3,7 +3,7 @@ import { View, TouchableOpacity, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemedText } from './ThemedText';
 import { IngredientFormData } from '@/types/ingredient';
-import { FoodSearchResult } from '@/lib/openFoodFactsService';
+import type { FoodSearchResult } from '@/types/ingredient';
 import AddIngredientModal from './AddIngredientModal';
 import { styles as foodStyles } from '@/styles/food.styles';
 

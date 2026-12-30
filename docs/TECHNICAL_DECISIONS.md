@@ -65,3 +65,4 @@ This directory tracks major technical decisions made during the development of t
 | [TDR-031](./decisions/031-exec-query-helper-and-load-errors.md) | Single `exec()` Query Helper and Surfaced Load Errors | 2026-12-30 | Accepted |
 | [TDR-032](./decisions/032-persist-first-mutations.md) | Persist-First Mutations via `runMutation` | 2026-12-30 | Accepted |
 | [TDR-033](./decisions/033-bowel-entry-edit-and-delete.md) | Bowel Entry Edit and Delete | 2026-12-30 | Accepted |
+| [TDR-034](./decisions/034-ui-import-boundary-open-food-facts-hooks.md) | UI Import Boundary and Open Food Facts Hooks | 2026-12-30 | Accepted |

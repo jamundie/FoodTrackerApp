@@ -9,7 +9,8 @@ import {
   Alert,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { searchFoodByBarcode, FoodSearchResult } from '@/lib/openFoodFactsService';
+import { useBarcodeLookup } from '@/hooks/useBarcodeLookup';
+import type { FoodSearchResult } from '@/types/ingredient';
 
 interface BarcodeScannerModalProps {
   visible: boolean;
@@ -24,13 +25,12 @@ export default function BarcodeScannerModal({
 }: BarcodeScannerModalProps) {
   const [permission, requestPermission] = useCameraPermissions();
   const [scanning, setScanning] = useState(true);
-  const [loading, setLoading] = useState(false);
+  const { lookup, loading } = useBarcodeLookup();
 
   // Reset scanning state each time modal opens
   useEffect(() => {
     if (visible) {
       setScanning(true);
-      setLoading(false);
     }
   }, [visible]);
 
@@ -38,10 +38,9 @@ export default function BarcodeScannerModal({
     async ({ data }: { data: string }) => {
       if (!scanning) return;
       setScanning(false);
-      setLoading(true);
 
       try {
-        const result = await searchFoodByBarcode(data);
+        const result = await lookup(data);
         if (result) {
           onResult(result);
           onClose();
@@ -56,11 +55,9 @@ export default function BarcodeScannerModal({
         Alert.alert('Error', 'Failed to look up barcode. Please try again.', [
           { text: 'OK', onPress: () => setScanning(true) },
         ]);
-      } finally {
-        setLoading(false);
       }
     },
-    [scanning, onResult, onClose],
+    [scanning, lookup, onResult, onClose],
   );
 
   if (!visible) return null;

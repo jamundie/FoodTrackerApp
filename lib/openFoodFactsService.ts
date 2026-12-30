@@ -8,19 +8,12 @@
  * integrated.
  */
 
-import type { NutritionData } from '@/types/ingredient';
+import type { FoodSearchResult, NutritionData } from '@/types/ingredient';
+
+export type { FoodSearchResult };
 
 const BASE_URL = 'https://world.openfoodfacts.org';
 const SEARCH_FIELDS = 'product_name,brands,image_small_url,nutriments';
-
-export type FoodSearchResult = {
-  productName: string;
-  brand?: string;
-  thumbnailUrl?: string;
-  nutritionData: NutritionData;
-  /** Estimated weight in grams — set by Gemini Vision; never set by Open Food Facts. */
-  estimatedWeightG?: number;
-};
 
 // ── Raw OFF API shapes ────────────────────────────────────────────────────────
 

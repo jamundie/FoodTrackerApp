@@ -181,6 +181,8 @@ components/
 
 **Shared row mappers:** `lib/entryMappers.ts` maps food/water/bowel DB rows (and nested ingredient rows) to domain types. It is imported by `trackingService.ts` and by the `generate-health-report` edge function (`db.ts`), so the two cannot drift; it is listed with the other Deno-shared files in `eslint.config.js` and uses explicit `.ts` specifiers. Food and water insert/update/delete share one generic implementation in `trackingService.ts` (`insertEntry` / `updateEntry` / `deleteEntry`, parameterised by an `EntryKind` that names the tables and builds the per-table ingredient columns).
 
+**UI import boundary:** components and screens never import `lib/` services. `components/FoodSearchInput.tsx` uses `hooks/useFoodSearch.ts` and `components/BarcodeScannerModal.tsx` uses `hooks/useBarcodeLookup.ts` (both wrap `lib/openFoodFactsService.ts`); `FoodSearchResult` lives in `types/ingredient.ts`. ESLint `no-restricted-imports` for `components/**` and `app/**` enforces this. See TDR-034.
+
 **Entry queries:** `fetchFoodEntries` / `fetchWaterEntries` / `fetchBowelEntries` accept `{ since, until, limit, offset }` and order newest-first with `id` as a tiebreaker. `fetchEntryCounts` uses head-only exact counts. `fetchAllEntriesSince` pages 1000 rows at a time for the XLSX export (`hooks/useDataExport.ts`) and throws on failure so exports are never truncated. `components/LoadMoreButton.tsx` is the shared "Load more" control used by `FoodEntriesList`, `WaterEntriesList` and `BowelEntriesList`.
 
 **Meal photos flow:**

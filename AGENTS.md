@@ -25,6 +25,7 @@ docs/         # ARCHITECTURE.md, TECHNICAL_DECISIONS.md, TDRs
 - **Service errors**: every Supabase call in `lib/trackingService.ts` goes through `exec` / `execMaybe` / `execCount` (`lib/exec.ts`). Never swallow errors or return `[]` on failure; load failures surface as `TrackingContext.loadError`.
 - **Auth**: `useAuth()` from `hooks/AuthContext.tsx`. Never access `supabase.auth` directly in components.
 - **Persistence**: All Supabase calls go through `lib/trackingService.ts`. Never import `supabase` in components or screens — only in `trackingService.ts`.
+- **UI boundary**: `components/` and `app/` never import `lib/` network or persistence services (`supabase`, `trackingService`, `openFoodFactsService`, `geminiService`); use a hook (`useTracking`, `useFoodSearch`, `useBarcodeLookup`, …). Enforced by ESLint `no-restricted-imports`.
 - **Imports**: Use the `@/` alias for cross-folder imports; `../` is a lint error. Exception: files shared with the Deno edge functions (listed in `eslint.config.js`) keep relative `.ts` specifiers.
 - **Checks**: `npm run lint` (zero warnings), `npm run typecheck`, `npm run format:check` and `npm test` all run in CI; a pre-commit hook runs eslint `--fix` and Prettier on staged files.
 - **Routing**: Expo Router file-based. Never manually configure routes.
