@@ -165,6 +165,7 @@ module.exports = defineConfig([
       'lib/trackingService.ts',
       'hooks/AuthContext.tsx',
       'lib/__tests__/trackingService.test.ts',
+      'lib/__tests__/integration/**',
     ],
     rules: { 'no-restricted-imports': restrictedImports() },
   },

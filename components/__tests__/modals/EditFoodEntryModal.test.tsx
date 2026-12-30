@@ -1,7 +1,6 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
 import EditFoodEntryModal from '@/components/EditFoodEntryModal';
-import { TrackingProvider } from '@/hooks/TrackingContext';
+import { renderWithTracking } from '@/test-utils/renderWithTracking';
 import { FoodEntry } from '@/types/tracking';
 
 const mockEntry: FoodEntry = {
@@ -23,20 +22,16 @@ const mockEntry: FoodEntry = {
 };
 
 describe('EditFoodEntryModal', () => {
-  it('renders with pre-filled meal name when visible', () => {
-    const { getByDisplayValue } = render(
-      <TrackingProvider>
-        <EditFoodEntryModal entry={mockEntry} visible={true} onClose={jest.fn()} />
-      </TrackingProvider>,
+  it('renders with pre-filled meal name when visible', async () => {
+    const { getByDisplayValue } = await renderWithTracking(
+      <EditFoodEntryModal entry={mockEntry} visible={true} onClose={jest.fn()} />,
     );
     expect(getByDisplayValue('Test Meal')).toBeTruthy();
   });
 
-  it('does not render content when not visible', () => {
-    const { queryByText } = render(
-      <TrackingProvider>
-        <EditFoodEntryModal entry={mockEntry} visible={false} onClose={jest.fn()} />
-      </TrackingProvider>,
+  it('does not render content when not visible', async () => {
+    const { queryByText } = await renderWithTracking(
+      <EditFoodEntryModal entry={mockEntry} visible={false} onClose={jest.fn()} />,
     );
     expect(queryByText('Edit Entry')).toBeNull();
   });

@@ -1,8 +1,9 @@
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { fireEvent, waitFor } from '@testing-library/react-native';
 import { Alert, Text, View } from 'react-native';
 import WaterScreen from '@/app/(tabs)/water';
-import { TrackingProvider, useTracking } from '@/hooks/TrackingContext';
+import { useTracking } from '@/hooks/TrackingContext';
+import { renderWithTracking } from '@/test-utils/renderWithTracking';
 
 // Mock Alert.alert
 jest.spyOn(Alert, 'alert');
@@ -18,15 +19,12 @@ const LoadingGate = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-const renderWaterScreen = () => {
-  return render(
-    <TrackingProvider>
-      <LoadingGate>
-        <WaterScreen />
-      </LoadingGate>
-    </TrackingProvider>,
+const renderWaterScreen = () =>
+  renderWithTracking(
+    <LoadingGate>
+      <WaterScreen />
+    </LoadingGate>,
   );
-};
 
 describe('Water Screen Integration', () => {
   beforeEach(() => {
@@ -34,8 +32,8 @@ describe('Water Screen Integration', () => {
   });
 
   describe('Initial Render', () => {
-    it('renders the water entry form correctly', () => {
-      const { getByText, getByPlaceholderText } = renderWaterScreen();
+    it('renders the water entry form correctly', async () => {
+      const { getByText, getByPlaceholderText } = await renderWaterScreen();
 
       expect(getByText('💧 Add Water Entry')).toBeTruthy();
       expect(getByText('Water Entry Name')).toBeTruthy();
@@ -44,30 +42,30 @@ describe('Water Screen Integration', () => {
       expect(getByText('Add Flavoring / Supplements (Optional)')).toBeTruthy();
     });
 
-    it('renders submit button', () => {
-      const { getByTestId } = renderWaterScreen();
+    it('renders submit button', async () => {
+      const { getByTestId } = await renderWaterScreen();
 
       expect(getByTestId('submit-water-entry-button')).toBeTruthy();
     });
 
-    it('does not show recent entries initially', () => {
-      const { queryByText } = renderWaterScreen();
+    it('does not show recent entries initially', async () => {
+      const { queryByText } = await renderWaterScreen();
 
       expect(queryByText('Recent Water Entries')).toBeNull();
     });
   });
 
   describe('Form Interaction', () => {
-    it('allows typing in entry name field', () => {
-      const { getByPlaceholderText } = renderWaterScreen();
+    it('allows typing in entry name field', async () => {
+      const { getByPlaceholderText } = await renderWaterScreen();
       const entryNameInput = getByPlaceholderText('e.g., Morning hydration, Post-workout drink');
 
       fireEvent.changeText(entryNameInput, 'Morning hydration');
       expect(entryNameInput.props.value).toBe('Morning hydration');
     });
 
-    it('allows date and time selection through pickers', () => {
-      const { getByTestId } = renderWaterScreen();
+    it('allows date and time selection through pickers', async () => {
+      const { getByTestId } = await renderWaterScreen();
 
       const datePickerButton = getByTestId('date-picker-button');
       expect(datePickerButton).toBeTruthy();
@@ -79,8 +77,8 @@ describe('Water Screen Integration', () => {
       fireEvent.press(timePickerButton);
     });
 
-    it('allows adding ingredients through collapsible section', () => {
-      const { getByText, getByTestId } = renderWaterScreen();
+    it('allows adding ingredients through collapsible section', async () => {
+      const { getByText, getByTestId } = await renderWaterScreen();
 
       // Expand the collapsible section
       fireEvent.press(getByText('Add Flavoring / Supplements (Optional)'));
@@ -95,7 +93,7 @@ describe('Water Screen Integration', () => {
 
   describe('Form Validation', () => {
     it('shows error when submitting without entry name', async () => {
-      const { getByTestId } = renderWaterScreen();
+      const { getByTestId } = await renderWaterScreen();
       const submitButton = getByTestId('submit-water-entry-button');
 
       fireEvent.press(submitButton);
@@ -106,7 +104,7 @@ describe('Water Screen Integration', () => {
     });
 
     it('allows submission with entry name only', async () => {
-      const { getByPlaceholderText, getByTestId } = renderWaterScreen();
+      const { getByPlaceholderText, getByTestId } = await renderWaterScreen();
       const entryNameInput = getByPlaceholderText('e.g., Morning hydration, Post-workout drink');
       const submitButton = getByTestId('submit-water-entry-button');
 
@@ -121,7 +119,7 @@ describe('Water Screen Integration', () => {
 
   describe('Successful Form Submission', () => {
     it('successfully submits a complete water entry with ingredients', async () => {
-      const { getByText, getByPlaceholderText, getByTestId } = renderWaterScreen();
+      const { getByText, getByPlaceholderText, getByTestId } = await renderWaterScreen();
 
       // Fill entry name
       const entryNameInput = getByPlaceholderText('e.g., Morning hydration, Post-workout drink');
@@ -149,7 +147,7 @@ describe('Water Screen Integration', () => {
     });
 
     it('resets form after successful submission', async () => {
-      const { getByPlaceholderText, getByTestId } = renderWaterScreen();
+      const { getByPlaceholderText, getByTestId } = await renderWaterScreen();
 
       // Fill out form
       const entryNameInput = getByPlaceholderText('e.g., Morning hydration, Post-workout drink');
@@ -170,7 +168,7 @@ describe('Water Screen Integration', () => {
     });
 
     it('shows recent entries after successful submission', async () => {
-      const { getByPlaceholderText, getByTestId, getByText } = renderWaterScreen();
+      const { getByPlaceholderText, getByTestId, getByText } = await renderWaterScreen();
 
       // Wait for initial context load before submitting
       await waitFor(() => expect(getByTestId('context-loading').props.children).toBe('ready'));
@@ -194,7 +192,7 @@ describe('Water Screen Integration', () => {
     });
 
     it('displays multiple entries in recent list', async () => {
-      const { getByPlaceholderText, getByTestId, getByText } = renderWaterScreen();
+      const { getByPlaceholderText, getByTestId, getByText } = await renderWaterScreen();
 
       // Wait for initial context load before submitting
       await waitFor(() => expect(getByTestId('context-loading').props.children).toBe('ready'));
@@ -228,8 +226,8 @@ describe('Water Screen Integration', () => {
   });
 
   describe('Date and Time Pickers', () => {
-    it('opens and closes date picker modal', () => {
-      const { getByTestId } = renderWaterScreen();
+    it('opens and closes date picker modal', async () => {
+      const { getByTestId } = await renderWaterScreen();
 
       const datePickerButton = getByTestId('date-picker-button');
       fireEvent.press(datePickerButton);
@@ -239,8 +237,8 @@ describe('Water Screen Integration', () => {
       expect(datePickerButton).toBeTruthy();
     });
 
-    it('opens and closes time picker modal', () => {
-      const { getByTestId } = renderWaterScreen();
+    it('opens and closes time picker modal', async () => {
+      const { getByTestId } = await renderWaterScreen();
 
       const timePickerButton = getByTestId('time-picker-button');
       fireEvent.press(timePickerButton);

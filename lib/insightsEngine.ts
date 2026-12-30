@@ -222,6 +222,9 @@ export const DEFAULT_OUTCOMES: readonly OutcomeDefinition[] = [
 /** Lag/lookback windows tested per tag/outcome pair, in hours (proposed in #1). */
 export const LOOKBACK_WINDOWS_HOURS: readonly number[] = [6, 12, 24, 48];
 
+/** How far before a period food and water are still needed: the longest lookback window. */
+export const LOOKBACK_BUFFER_MS = Math.max(...LOOKBACK_WINDOWS_HOURS) * 60 * 60 * 1000;
+
 /** Minimum number of exposed events required before a correlation is surfaced (proposed in #1). */
 export const MIN_EXPOSED_SAMPLE_SIZE = 5;
 
@@ -288,7 +291,9 @@ export function computeCorrelations(
   // water — recorded on the exposure, not the outcome).
   const tagsByEntryType = new Map<IngredientTag, EntryType>();
   exposures.forEach((ex) => {
-    if (!tagsByEntryType.has(ex.tag)) tagsByEntryType.set(ex.tag, ex.entryType);
+    if (ex.entryType === 'food' || !tagsByEntryType.has(ex.tag)) {
+      tagsByEntryType.set(ex.tag, ex.entryType);
+    }
   });
 
   const results: CorrelationResult[] = [];

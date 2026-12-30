@@ -56,6 +56,7 @@ jest.mock('./lib/trackingService', () => ({
   deletePhoto: jest.fn().mockResolvedValue(undefined),
   getDecryptedPhotoUri: jest.fn().mockResolvedValue('file:///mock/decrypted-photo.jpg'),
   generateHealthReport: jest.fn().mockResolvedValue(null),
+  analyseMealPhotoRemote: jest.fn().mockResolvedValue([]),
   fetchHealthReports: jest.fn().mockResolvedValue([]),
   deleteFoodEntry: jest.fn().mockResolvedValue(undefined),
   deleteWaterEntry: jest.fn().mockResolvedValue(undefined),
@@ -101,13 +102,17 @@ jest.mock('expo-sharing', () => ({
   shareAsync: jest.fn().mockResolvedValue(undefined),
 }));
 
-// Mock Ionicons to prevent async state updates in tests
+// Real icon components load fonts asynchronously and update state after the test has finished;
+// both import styles (`@expo/vector-icons` and `@expo/vector-icons/Ionicons`) get the same stub.
 jest.mock('@expo/vector-icons/Ionicons', () => {
   const { Text } = require('react-native');
   const mockReact = require('react');
   return (props: { name?: string }) =>
     mockReact.createElement(Text, { testID: 'mocked-icon', ...props }, props.name || 'icon');
 });
+jest.mock('@expo/vector-icons', () => ({
+  Ionicons: jest.requireMock('@expo/vector-icons/Ionicons'),
+}));
 
 // Mock React Native Skia components for tests
 jest.mock('@shopify/react-native-skia', () => {
@@ -159,26 +164,3 @@ jest.mock('@shopify/react-native-skia', () => {
     Rect: MockRect,
   };
 });
-
-// Silence act() warnings for tests that can't easily be wrapped
-const originalError = console.error;
-console.error = (...args: unknown[]) => {
-  // Suppress the specific act() warning for Icon components
-  if (
-    typeof args[0] === 'string' &&
-    args[0].includes('An update to Icon inside a test was not wrapped in act')
-  ) {
-    return;
-  }
-
-  // Allow Skia errors through to debug
-  if (
-    typeof args[0] === 'string' &&
-    (args[0].includes('React.jsx: type is invalid') || args[0].includes('Element type is invalid'))
-  ) {
-    originalError.call(console, ...args);
-    return;
-  }
-
-  originalError.call(console, ...args);
-};

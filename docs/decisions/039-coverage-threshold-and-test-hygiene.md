@@ -1,0 +1,15 @@
+## TDR-039: Coverage Threshold and Test Hygiene
+**Date**: 2026-12-30
+**Status**: Accepted
+**Context**: Several screens, `hooks/useFoodEntryForm.ts` and `lib/geminiService.ts` had no direct tests, the suite printed about 150 `act()` warnings that hid real ones, and nothing stopped coverage from falling (issue #39, epic #48). Jest's default coverage only counts files a test imports, so `profile.tsx`, `stats.tsx` and `sign-in.tsx` did not appear at all and the headline figure (87%) overstated reality (79% once every source file counts).
+**Decision**:
+- `collectCoverageFrom` lists `app/`, `components/`, `hooks/`, `lib/` and `utils/` (minus tests), so an untested file counts as 0%.
+- `npm run test:coverage` enforces a global threshold set just under the measured numbers (statements 85, branches 78, functions 84, lines 86; measured 86.9, 79.6, 85.4, 87.0) and replaces `npm test` in the `test` CI job. The job name is unchanged. The numbers only go up.
+- New tests: `SignInScreen`, `ProfileScreen`, `StatsScreen`, `BowelScreen`, `DailySummaryCard`, `LoadMoreButton`, `Collapsible`, `useFoodEntryForm` (24 cases including double-submit and photo-analysis overflow), `geminiService`, and the missing `BarcodeScannerModal` and `HomeScreen` paths. Each was mutation-checked (edit keeps the id, a failed save keeps the form, analysis never overwrites typed rows, the submit and analysis re-entry guards, the MIME type and `file://` handling).
+- `openFoodFactsService.test.ts` moved from `components/__tests__/forms/` to `lib/__tests__/`; the two `app/(tabs)/__tests__` files moved to `components/__tests__/screens/`, so the test-location rule has one answer.
+- The act warnings were not caused by an expo-camera mock (there is none in `jest.setup.ts`). 132 came from `TrackingProvider`'s initial `load()` resolving after a synchronous test returned, and 15 from the icon library. Fixes: `renderWithTracking` waits for the load; `@expo/vector-icons` (named import) is now mocked as well as `@expo/vector-icons/Ionicons`; save presses in `ProfileForm` tests are awaited. The dead `console.error` filter in `jest.setup.ts` was removed, and the expected "photo upload failed" logs are asserted rather than printed.
+- One bug found on the way: `buildExportSheets` ordered entries that share a timestamp by input order, so the same data could export in a different row order (it failed intermittently in the property test). Ties now break by id.
+- Alternatives rejected: a global `afterEach(act)` flush (broke 20 unrelated suites); a per-file threshold (noisy, and files with native code such as `AuthContext` and the root layout are legitimately hard to unit test); an 80% round-number threshold (it would allow 7 points of regression).
+**Consequences**:
+- A change that drops coverage below the numbers fails CI. Raise the numbers in the same change when coverage rises.
+- Still uncovered by design or deferred: `hooks/AuthContext.tsx`, `app/_layout.tsx`, `app/(tabs)/_layout.tsx`, `lib/supabase.ts`, `hooks/useAuthRedirect.ts`, `hooks/useSignedPhotoUrl.ts`. They need native modules or a navigation container; the phase 4 Maestro flows are the better check.

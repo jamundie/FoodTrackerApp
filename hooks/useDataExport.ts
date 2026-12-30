@@ -3,7 +3,8 @@ import { useAuth } from './AuthContext';
 import { useTracking } from './TrackingContext';
 import { getExportRange } from '@/utils/dateUtils';
 import type { ExportRangeKey } from '@/utils/dateUtils';
-import { buildExportSheets, LOOKBACK_BUFFER_MS } from '@/lib/exportBuilder';
+import { buildExportSheets } from '@/lib/exportBuilder';
+import { LOOKBACK_BUFFER_MS } from '@/lib/insightsEngine';
 import { fetchAllEntriesSince } from '@/lib/trackingService';
 import { shareWorkbook } from '@/utils/exportWorkbook';
 

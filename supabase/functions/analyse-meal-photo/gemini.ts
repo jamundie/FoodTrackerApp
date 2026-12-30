@@ -35,17 +35,24 @@ function stripFences(text: string): string {
   return text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
 }
 
-function parseIngredients(text: string): DetectedIngredient[] {
+const isDetectedIngredient = (item: unknown): item is DetectedIngredient => {
+  const i = item as Partial<DetectedIngredient> | null;
+  return typeof i?.name === "string" && typeof i?.caloriesPer100g === "number" &&
+    Number.isFinite(i.caloriesPer100g) && i.caloriesPer100g >= 0;
+};
+
+/** Throws when the text is not a JSON array, so a garbled reply is not mistaken for "no food visible". */
+export function parseIngredients(text: string): DetectedIngredient[] {
+  let parsed: unknown;
   try {
-    const parsed = JSON.parse(stripFences(text));
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is DetectedIngredient =>
-        typeof item?.name === "string" && typeof item?.caloriesPer100g === "number",
-    );
+    parsed = JSON.parse(stripFences(text));
   } catch {
-    return [];
+    throw new Error("Gemini returned an unreadable response. Please try again.");
   }
+  if (!Array.isArray(parsed)) {
+    throw new Error("Gemini returned an unreadable response. Please try again.");
+  }
+  return parsed.filter(isDetectedIngredient);
 }
 
 export async function analyseMealImage(imageBase64: string, mimeType: string): Promise<DetectedIngredient[]> {

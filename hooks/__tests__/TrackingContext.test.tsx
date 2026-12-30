@@ -100,12 +100,13 @@ const TestProfileComponent = () => {
 // ── Tests ─────────────────────────────────────────────────────
 
 describe('TrackingContext', () => {
-  it('provides initial empty state when no user is signed in', () => {
+  it('provides initial empty state when no user is signed in', async () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestTrackingComponent />
       </TrackingProvider>,
     );
+    await waitFor(() => expect(getByTestId('loading').props.children).toBe('ready'));
 
     expect(getByTestId('food-entries-count').props.children).toBe(0);
     expect(getByTestId('water-entries-count').props.children).toBe(0);
@@ -185,12 +186,13 @@ describe('TrackingContext', () => {
 });
 
 describe('TrackingContext — userProfile', () => {
-  it('provides default userProfile', () => {
+  it('provides default userProfile', async () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestProfileComponent />
       </TrackingProvider>,
     );
+    await act(async () => {});
 
     expect(getByTestId('display-name').props.children).toBe('');
     expect(getByTestId('default-preset').props.children).toBe('glass');
@@ -408,6 +410,7 @@ describe('TrackingContext — editing photos', () => {
   });
 
   it('does not save when the photo upload fails', async () => {
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
     await renderLoaded();
     mockUpload.mockResolvedValueOnce(null);
 
@@ -417,6 +420,12 @@ describe('TrackingContext — editing photos', () => {
 
     expect(mockUpdate).not.toHaveBeenCalled();
     expect(photoOf()).toBe('test-user-id/e1.enc');
+    await act(async () => {});
+    expect(logged).toHaveBeenCalledWith(
+      expect.stringContaining('updateFoodEntry'),
+      expect.any(Error),
+    );
+    logged.mockRestore();
   });
 });
 
@@ -761,6 +770,7 @@ describe('TrackingContext — bowel entry photos', () => {
   });
 
   it('does not save when the photo upload fails', async () => {
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
     mockUpload.mockResolvedValueOnce(null);
 
     await expect(
@@ -768,6 +778,12 @@ describe('TrackingContext — bowel entry photos', () => {
     ).rejects.toThrow('Photo upload failed');
 
     expect(mockUpdate).not.toHaveBeenCalled();
+    await act(async () => {});
+    expect(logged).toHaveBeenCalledWith(
+      expect.stringContaining('updateBowelEntry'),
+      expect.any(Error),
+    );
+    logged.mockRestore();
   });
 
   it('removes the stored photo when the entry is deleted', async () => {

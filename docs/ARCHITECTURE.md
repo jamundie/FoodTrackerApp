@@ -240,11 +240,13 @@ The app's first Supabase Edge Function (Deno runtime), introduced to fix the pre
 **Flow:**
 1. Client calls the function with `{ periodStart, periodEnd }` (`YYYY-MM-DD`), authenticated via the user's session JWT — no service-role key, RLS applies throughout
 2. Rate limit check: rejects with `429` if the caller already has ≥5 `health_reports` rows generated in the last 24h
-3. Fetches `food_entries`, `water_entries`, `bowel_entries` for the period, widened by a 2-day lookback buffer on food/water only (so a bowel entry near the period start can still see triggers just before it)
+3. Fetches `food_entries`, `water_entries`, `bowel_entries` for the period, widened by the shared `LOOKBACK_BUFFER_MS` (`lib/insightsEngine.ts`, the longest lookback window, 48h) on food/water only (so a bowel entry near the period start can still see triggers just before it)
 4. Computes `summary_stats` and `correlations` via `lib/insightsEngine.ts` — the **same shared module** used by the Stats screen, imported by relative path into the Deno function (see below)
 5. Sends only that compact JSON (never raw entry logs) to Gemini (`gemini-2.5-flash`, thinking disabled to avoid output truncation) with a report-writing prompt hard-coding the "not medical advice" and correlation-≠-causation framing
-6. A code-level backstop (`ensureBloodCallout`) appends a doctor recommendation if the model's own text somehow omits it despite `hasBlood === true` in the period's data — the mandatory safety call-out never depends solely on prompt compliance
+6. A code-level backstop (`ensureBloodCallout` in `safety.ts`) appends a fixed safety block when `hasBlood === true` and no sentence firmly tells the reader to see a doctor (negated or hedged mentions such as "no need to see a doctor" do not count) — the mandatory safety call-out never depends solely on prompt compliance
 7. Inserts the result into `health_reports` and returns it to the caller
+
+**Tests:** `deno test --allow-env` in each function directory (TDR-038), run by the `deno` CI job. Handlers are exported as `handleRequest` and tested with a stubbed Gemini `fetch` and a real supabase-js client over an in-memory PostgREST (`supabase/functions/_shared/testing.ts`).
 
 **Secrets:** the Gemini key is stored as an Edge Function secret (`GEMINI_API_KEY`, via `supabase secrets set`), never `EXPO_PUBLIC_*`. Local dev reads it from `supabase/functions/.env` (gitignored).
 
@@ -319,7 +321,10 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 - **Framework**: Jest + `@testing-library/react-native`
 - **Global mocks**: `jest.setup.ts` mocks `lib/supabase`, `lib/trackingService`, `hooks/AuthContext`, `hooks/useRefreshOnFocus` (needs a navigation container) and `expo-secure-store` so all tests run without network or native modules
 - **Async pattern**: Tests that render `TrackingProvider` must wait for the initial `load()` to settle (`await waitFor(() => loading === 'ready')`) before asserting on context-driven state, to avoid race conditions with in-flight loads
-- **Test organization**: `components/__tests__/forms/`, `lists/`, `modals/`, `screens/`
+- **Test organization**: `components/__tests__/forms/`, `lists/`, `modals/`, `screens/` (including the `app/(tabs)` screens)
+- **Coverage** (TDR-039): `npm run test:coverage` enforces a global threshold (`jest.coverageThreshold`) over every source file in `app/`, `components/`, `hooks/`, `lib/` and `utils/`, loaded or not, and runs in the `test` CI job. `test-utils/renderWithTracking.tsx` renders under `TrackingProvider` and waits for its initial load.
+- **Property-based tests** (TDR-037): `*.property.test.ts` files use `fast-check` for the pure modules: `utils/foodHelpers.ts` (totals equal the sum of ingredients, macros scale linearly, no NaN, infinite or negative values from hostile input), `utils/dateUtils.ts` (slot rounding idempotent, ISO round trip, unique ids), `utils/pagination.ts` (cursor pagination loads every entry exactly once, in order, through timestamp ties), `lib/exportBuilder.ts` (every in-range entry exported once, in order, nothing outside the range, no `Infinity` cells) and `lib/insightsEngine.ts` (rates in [0, 1], lift consistent, stable under permutation, window edges). Generators are in `test-utils/arbitraries.ts`; `jest.globalSetup.js` pins `TZ=Europe/London`.
+- **Integration tests** (TDR-036): `npm run test:integration` runs `lib/__tests__/integration/` against a local Supabase (`supabase start`, `supabase db reset`) with the real client and the real `lib/trackingService.ts`, no `jest.setup.ts` mocks. `supabase/seed.sql` provides three users (alice, bob, carol; password in `fixtures.ts`) and a fixed dataset. Suites: `trackingService` CRUD, pagination and `fetchAllEntriesSince`; `rls` cross-user isolation for every table and the `user-photos` bucket; `policyCoverage`, which instruments the client and fails if a table operation the service performs has no policy. They are excluded from `npm test` and run in the `integration` CI job.
 
 ### Code Quality
 - **Husky**: Pre-commit hooks
@@ -330,7 +335,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 - **Development**: `expo start` with development build
 - **Android**: `npm run android`
 - **iOS**: `npm run ios`
-- **Supabase migrations**: SQL files in `supabase/migrations/`, numbered sequentially (001 → 012). Local/first-time setup runs them manually in the Supabase Dashboard SQL Editor; pushes to `main` deploy them automatically to production via `.github/workflows/supabase-migrations.yml` (Supabase CLI `db push`)
+- **Supabase migrations**: SQL files in `supabase/migrations/`, numbered sequentially (001 → 013). Local/first-time setup runs them manually in the Supabase Dashboard SQL Editor; pushes to `main` deploy them automatically to production via `.github/workflows/supabase-migrations.yml` (Supabase CLI `db push`)
 
 ## Scalability Considerations
 
@@ -423,7 +428,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 1. **Prerequisites**: Node.js 20, Android Studio, Java 17
 2. **Setup**: `npm install` → copy `.env.example` to `.env.local` and fill in Supabase credentials → run all SQL migrations in order (001 → 009) in Supabase Dashboard SQL Editor → `npm run android`
 3. **Development**: Use development builds, not Expo Go
-4. **Testing**: `npm test` for unit tests (runs fully offline via mocks)
+4. **Testing**: `npm test` for unit tests (runs fully offline via mocks); `npm run test:integration` for database and RLS tests (needs Docker and `supabase start`)
 5. **Architecture**: Follow existing patterns, update this doc for major changes
 
 ## Contributing Guidelines

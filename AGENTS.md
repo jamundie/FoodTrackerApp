@@ -36,11 +36,17 @@ docs/         # ARCHITECTURE.md, TECHNICAL_DECISIONS.md, TDRs
 ## Testing
 
 - Framework: Jest + `@testing-library/react-native`
-- Component tests live in a subfolder of `components/__tests__/` (`forms/`, `lists/`, `modals/`, `screens/`, `charts/`).
+- Component tests live in a subfolder of `components/__tests__/` (`forms/`, `lists/`, `modals/`, `screens/`, `charts/`). Screen tests for `app/(tabs)/*` go in `screens/`.
 - Prefer behavioural tests over snapshots.
 - **Global mocks** in `jest.setup.ts`: `lib/supabase`, `lib/trackingService`, `hooks/AuthContext`, `expo-secure-store` — tests run fully offline.
 - **Async context pattern**: tests rendering `TrackingProvider` must wait for the initial `load()` to settle before asserting on state (`await waitFor(() => loading === 'ready')`).
+- **Property-based tests** (`*.property.test.ts`, `fast-check`) cover pure modules; shared generators live in `test-utils/arbitraries.ts`. Add one for any new pure helper that parses input, aggregates or merges. Jest pins `TZ=Europe/London` in `jest.globalSetup.js` so local-time date logic spans DST.
+- Parse user-typed numbers with `parseNonNegative` (`utils/parseNumber.ts`), never bare `parseFloat`.
+- **Edge function tests** are Deno tests next to each function (`deno test --allow-env --config supabase/functions/<fn>/deno.json supabase/functions/<fn>/`; needs Deno 2). Gemini is always stubbed (`_shared/testing.ts`); Jest ignores `supabase/functions`.
+- **Coverage**: `npm run test:coverage` runs in CI with a global threshold in `package.json` (`jest.coverageThreshold`), measured over `app/`, `components/`, `hooks/`, `lib/` and `utils/` including files no test loads. Raise the numbers when coverage rises; never lower them to land a change.
+- Tests that render `TrackingProvider` use `renderWithTracking` (`test-utils/renderWithTracking.tsx`), which waits for the initial load so no state update lands outside `act`. The suite is expected to print no `console.error` or act warnings.
 - Run tests: `npm test`
+- **Integration tests** (`npm run test:integration`) hit a local Supabase with the real client and service, no global mocks: `supabase start`, then `supabase db reset` to apply migrations and `supabase/seed.sql`. They live in `lib/__tests__/integration/` and are excluded from `npm test`. A new table, policy or `trackingService` function needs a matching integration test; `policyCoverage` fails when a service operation has no RLS policy.
 
 ## Graphify — Orient Before Reading Docs
 

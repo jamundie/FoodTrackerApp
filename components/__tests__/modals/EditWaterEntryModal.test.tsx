@@ -1,7 +1,6 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
 import EditWaterEntryModal from '@/components/EditWaterEntryModal';
-import { TrackingProvider } from '@/hooks/TrackingContext';
+import { renderWithTracking } from '@/test-utils/renderWithTracking';
 import { WaterEntry } from '@/types/tracking';
 
 const mockEntry: WaterEntry = {
@@ -15,20 +14,16 @@ const mockEntry: WaterEntry = {
 };
 
 describe('EditWaterEntryModal', () => {
-  it('renders with pre-filled entry name when visible', () => {
-    const { getByDisplayValue } = render(
-      <TrackingProvider>
-        <EditWaterEntryModal entry={mockEntry} visible={true} onClose={jest.fn()} />
-      </TrackingProvider>,
+  it('renders with pre-filled entry name when visible', async () => {
+    const { getByDisplayValue } = await renderWithTracking(
+      <EditWaterEntryModal entry={mockEntry} visible={true} onClose={jest.fn()} />,
     );
     expect(getByDisplayValue('Morning Glass')).toBeTruthy();
   });
 
-  it('does not render content when not visible', () => {
-    const { queryByText } = render(
-      <TrackingProvider>
-        <EditWaterEntryModal entry={mockEntry} visible={false} onClose={jest.fn()} />
-      </TrackingProvider>,
+  it('does not render content when not visible', async () => {
+    const { queryByText } = await renderWithTracking(
+      <EditWaterEntryModal entry={mockEntry} visible={false} onClose={jest.fn()} />,
     );
     expect(queryByText('Edit Water Entry')).toBeNull();
   });

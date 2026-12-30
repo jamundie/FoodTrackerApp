@@ -8,6 +8,7 @@ import {
   aggregateDailyStats,
   computeCorrelations,
   extractTriggerExposures,
+  LOOKBACK_BUFFER_MS,
   MIN_EXPOSED_SAMPLE_SIZE,
 } from './insightsEngine';
 import { tagIngredient } from './ingredientTags';
@@ -34,9 +35,6 @@ export type ExportSheets = {
   patterns: SheetRows;
 };
 
-// Matches LOOKBACK_BUFFER_DAYS in the generate-health-report Edge Function.
-export const LOOKBACK_BUFFER_MS = 2 * 24 * 60 * 60 * 1000;
-
 const MAX_DAYS = 3660; // guards against absurd all-time ranges from bad timestamps
 
 const pad = (n: number) => n.toString().padStart(2, '0');
@@ -48,8 +46,8 @@ const inRange = (timestamp: string, range: ExportRange) => {
   return !Number.isNaN(t) && t >= range.start.getTime() && t <= range.end.getTime();
 };
 
-const byTimestamp = <T extends { timestamp: string }>(a: T, b: T) =>
-  new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
+const byTimestamp = <T extends { id: string; timestamp: string }>(a: T, b: T) =>
+  new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime() || a.id.localeCompare(b.id);
 
 const formatIngredients = (ingredients: Ingredient[]): string =>
   ingredients.map((i) => `${i.name} (${i.amount} ${i.unit})`).join('; ');

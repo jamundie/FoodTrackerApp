@@ -1,8 +1,8 @@
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { fireEvent, waitFor } from '@testing-library/react-native';
 import { View, TouchableOpacity, Text, Alert } from 'react-native';
 import { useWaterEntryForm } from '@/hooks/useWaterEntryForm';
-import { TrackingProvider } from '@/hooks/TrackingContext';
+import { renderWithTracking } from '@/test-utils/renderWithTracking';
 
 // Mock Alert.alert
 jest.spyOn(Alert, 'alert');
@@ -86,17 +86,15 @@ const TestWaterFormComponent = () => {
   );
 };
 
-const renderWithProvider = (component: React.ReactElement) => {
-  return render(<TrackingProvider>{component}</TrackingProvider>);
-};
+const renderWithProvider = (component: React.ReactElement) => renderWithTracking(component);
 
 describe('useWaterEntryForm', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('initializes with default values', () => {
-    const { getByTestId } = renderWithProvider(<TestWaterFormComponent />);
+  it('initializes with default values', async () => {
+    const { getByTestId } = await renderWithProvider(<TestWaterFormComponent />);
 
     expect(getByTestId('entry-name').props.children).toBe('');
     expect(getByTestId('ingredients-count').props.children).toBe(0);
@@ -104,16 +102,16 @@ describe('useWaterEntryForm', () => {
     expect(getByTestId('show-time-picker').props.children).toBe('false');
   });
 
-  it('updates entry name', () => {
-    const { getByTestId } = renderWithProvider(<TestWaterFormComponent />);
+  it('updates entry name', async () => {
+    const { getByTestId } = await renderWithProvider(<TestWaterFormComponent />);
 
     fireEvent.press(getByTestId('update-name-button'));
 
     expect(getByTestId('entry-name').props.children).toBe('Test Entry');
   });
 
-  it('handles date selection', () => {
-    const { getByTestId } = renderWithProvider(<TestWaterFormComponent />);
+  it('handles date selection', async () => {
+    const { getByTestId } = await renderWithProvider(<TestWaterFormComponent />);
 
     fireEvent.press(getByTestId('select-date-button'));
 
@@ -122,8 +120,8 @@ describe('useWaterEntryForm', () => {
     expect(getByTestId('show-date-picker').props.children).toBe('false');
   });
 
-  it('handles time selection', () => {
-    const { getByTestId } = renderWithProvider(<TestWaterFormComponent />);
+  it('handles time selection', async () => {
+    const { getByTestId } = await renderWithProvider(<TestWaterFormComponent />);
 
     fireEvent.press(getByTestId('select-time-button'));
 
@@ -132,16 +130,16 @@ describe('useWaterEntryForm', () => {
     expect(getByTestId('show-time-picker').props.children).toBe('false');
   });
 
-  it('adds ingredients', () => {
-    const { getByTestId } = renderWithProvider(<TestWaterFormComponent />);
+  it('adds ingredients', async () => {
+    const { getByTestId } = await renderWithProvider(<TestWaterFormComponent />);
 
     fireEvent.press(getByTestId('add-ingredient-button'));
 
     expect(getByTestId('ingredients-count').props.children).toBe(1);
   });
 
-  it('updates ingredients', () => {
-    const { getByTestId } = renderWithProvider(<TestWaterFormComponent />);
+  it('updates ingredients', async () => {
+    const { getByTestId } = await renderWithProvider(<TestWaterFormComponent />);
 
     fireEvent.press(getByTestId('add-ingredient-button'));
     fireEvent.press(getByTestId('update-ingredient-button'));
@@ -149,8 +147,8 @@ describe('useWaterEntryForm', () => {
     expect(getByTestId('ingredient-0-name').props.children).toBe('Lemon');
   });
 
-  it('removes ingredients down to zero', () => {
-    const { getByTestId } = renderWithProvider(<TestWaterFormComponent />);
+  it('removes ingredients down to zero', async () => {
+    const { getByTestId } = await renderWithProvider(<TestWaterFormComponent />);
 
     // Add two ingredients
     fireEvent.press(getByTestId('add-ingredient-button'));
@@ -166,16 +164,16 @@ describe('useWaterEntryForm', () => {
     expect(getByTestId('ingredients-count').props.children).toBe(0);
   });
 
-  it('controls date picker visibility', () => {
-    const { getByTestId } = renderWithProvider(<TestWaterFormComponent />);
+  it('controls date picker visibility', async () => {
+    const { getByTestId } = await renderWithProvider(<TestWaterFormComponent />);
 
     fireEvent.press(getByTestId('show-date-picker-button'));
 
     expect(getByTestId('show-date-picker').props.children).toBe('true');
   });
 
-  it('controls time picker visibility', () => {
-    const { getByTestId } = renderWithProvider(<TestWaterFormComponent />);
+  it('controls time picker visibility', async () => {
+    const { getByTestId } = await renderWithProvider(<TestWaterFormComponent />);
 
     fireEvent.press(getByTestId('show-time-picker-button'));
 
@@ -183,7 +181,7 @@ describe('useWaterEntryForm', () => {
   });
 
   it('validates form and shows error for empty entry name', async () => {
-    const { getByTestId } = renderWithProvider(<TestWaterFormComponent />);
+    const { getByTestId } = await renderWithProvider(<TestWaterFormComponent />);
 
     fireEvent.press(getByTestId('submit-button'));
 
@@ -193,7 +191,7 @@ describe('useWaterEntryForm', () => {
   });
 
   it('submits valid form successfully', async () => {
-    const { getByTestId } = renderWithProvider(<TestWaterFormComponent />);
+    const { getByTestId } = await renderWithProvider(<TestWaterFormComponent />);
 
     // Set entry name
     fireEvent.press(getByTestId('update-name-button'));
@@ -207,7 +205,7 @@ describe('useWaterEntryForm', () => {
   });
 
   it('resets form after successful submission', async () => {
-    const { getByTestId } = renderWithProvider(<TestWaterFormComponent />);
+    const { getByTestId } = await renderWithProvider(<TestWaterFormComponent />);
 
     // Set entry name and add ingredients
     fireEvent.press(getByTestId('update-name-button'));

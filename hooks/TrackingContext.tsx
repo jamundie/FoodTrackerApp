@@ -30,6 +30,7 @@ import {
 } from '@/lib/trackingService';
 import type { EntryCounts } from '@/lib/trackingService';
 import { getLookbackStart } from '@/utils/dateUtils';
+import { mergePage, nextPageLimit } from '@/utils/pagination';
 
 /** Entries from this many days back are loaded up front; older ones are paged in on demand. */
 export const INITIAL_LOAD_DAYS = 30;
@@ -195,25 +196,15 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
       try {
         const key = DATA_KEY[type];
         const loaded = dataRef.current[key] as { id: string; timestamp: string }[];
-        const cursorTime = new Date(cursor).getTime();
-        // `until` is inclusive, so entries already loaded at the cursor timestamp come back too.
-        const atCursor = loaded.filter(
-          (e) => new Date(e.timestamp).getTime() === cursorTime,
-        ).length;
         const page = (await FETCHERS[type](userId, {
           until: cursor,
-          limit: PAGE_SIZE + atCursor,
+          limit: nextPageLimit(loaded, cursor, PAGE_SIZE),
         })) as typeof loaded;
         setLoadError(null);
         if (page.length === 0) return;
 
         cursors.current = { ...cursors.current, [type]: page[page.length - 1].timestamp };
-        setData((prev) => {
-          const existing = prev[key] as typeof loaded;
-          const seen = new Set(existing.map((e) => e.id));
-          const fresh = page.filter((e) => !seen.has(e.id));
-          return { ...prev, [key]: [...existing, ...fresh] };
-        });
+        setData((prev) => ({ ...prev, [key]: mergePage(prev[key] as typeof loaded, page) }));
       } catch (err) {
         console.error('[TrackingContext] loadMore:', err);
         setLoadError(errorMessage(err));
