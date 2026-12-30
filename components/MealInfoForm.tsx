@@ -94,7 +94,7 @@ export default function MealInfoForm({
 
       {photoUri && onAnalysePhoto && (
         <TouchableOpacity
-          style={[styles.analysePhotoButton, analysingPhoto && { opacity: 0.6 }]}
+          style={[styles.analysePhotoButton, analysingPhoto && styles.analysePhotoButtonDisabled]}
           onPress={onAnalysePhoto}
           disabled={analysingPhoto}
           testID="analyse-photo-button"

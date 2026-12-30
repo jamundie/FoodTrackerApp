@@ -51,7 +51,7 @@ export async function encryptPhoto(plainBytes: ArrayBuffer): Promise<Buffer> {
 
   const part1 = cipher.update(Buffer.from(new Uint8Array(plainBytes))) as unknown as Buffer;
   cipher.final();
-  const tag = (cipher as any).getAuthTag() as unknown as Buffer;
+  const tag = cipher.getAuthTag();
 
   // Layout: [ IV (12) | ciphertext | auth tag (16) ]
   const result = Buffer.concat([iv, part1, tag]);
@@ -76,7 +76,7 @@ export async function decryptPhoto(encryptedBytes: ArrayBuffer): Promise<Buffer>
   const ciphertext = buf.subarray(IV_LENGTH, buf.length - TAG_LENGTH);
 
   const decipher = QuickCrypto.createDecipheriv('aes-256-gcm', Buffer.from(keyBytes), iv);
-  (decipher as any).setAuthTag(tag);
+  decipher.setAuthTag(tag as unknown as Parameters<typeof decipher.setAuthTag>[0]);
 
   const part1 = decipher.update(ciphertext) as unknown as Buffer;
   const part2 = decipher.final() as unknown as Buffer;

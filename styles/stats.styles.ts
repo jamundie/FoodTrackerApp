@@ -269,4 +269,21 @@ export const statsStyles = StyleSheet.create({
     marginBottom: 4,
     lineHeight: 17,
   },
+  legendDotWater: {
+    backgroundColor: '#17a2b8',
+  },
+  dayLabelRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 4,
+  },
+  dayLabelSlot: {
+    alignItems: 'center',
+  },
+  dayLabelText: {
+    fontSize: 10,
+    color: '#888',
+  },
+  bottomSpacer: {
+    height: 32,
+  },
 });

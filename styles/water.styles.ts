@@ -29,4 +29,7 @@ export const waterStyles = StyleSheet.create({
     flex: 1,
     flexShrink: 1,
   },
+  volumeOptionHint: {
+    marginTop: 0,
+  },
 });

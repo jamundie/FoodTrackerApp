@@ -3,6 +3,7 @@ import React from 'react';
 import FoodScreen from '@/app/(tabs)/food';
 import { TrackingProvider } from '@/hooks/TrackingContext';
 import { Alert } from 'react-native';
+import { findAlertButton, firstAlertButtons } from '@/test-utils/alert';
 
 // Mock Alert
 jest.spyOn(Alert, 'alert');
@@ -213,9 +214,8 @@ describe('FoodScreen', () => {
       expect(screen.getByText('Ground Beef')).toBeTruthy();
 
       fireEvent.press(getByTestId('delete-ingredient-0'));
-      const alertCall = (Alert.alert as jest.Mock).mock.calls[0];
       act(() => {
-        alertCall[2].find((b: any) => b.text === 'Delete').onPress();
+        findAlertButton(firstAlertButtons(), 'Delete').onPress?.();
       });
 
       expect(queryByText('Ground Beef')).toBeNull();

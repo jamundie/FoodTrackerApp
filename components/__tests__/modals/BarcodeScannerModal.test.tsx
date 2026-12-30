@@ -88,4 +88,18 @@ describe('BarcodeScannerModal', () => {
     });
     expect(mockLookup).toHaveBeenCalledTimes(1);
   });
+
+  it('scans again after being closed and reopened mid-lookup', async () => {
+    mockLookup.mockResolvedValue(null);
+    const props = { onResult: jest.fn(), onClose: jest.fn() };
+    const api = render(<BarcodeScannerModal visible {...props} />);
+
+    await scan(api);
+    expect(api.getByTestId('camera').props.onBarcodeScanned).toBeUndefined();
+
+    api.rerender(<BarcodeScannerModal visible={false} {...props} />);
+    api.rerender(<BarcodeScannerModal visible {...props} />);
+
+    expect(api.getByTestId('camera').props.onBarcodeScanned).toBeDefined();
+  });
 });

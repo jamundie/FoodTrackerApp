@@ -21,15 +21,10 @@ export default function ProfileScreen() {
 
         {user?.email && (
           <View style={profileStyles.card}>
-            <Text style={[profileStyles.fieldLabel, { color: '#666', fontSize: 13 }]}>
+            <Text style={[profileStyles.fieldLabel, profileStyles.signedInLabel]}>
               Signed in as
             </Text>
-            <Text
-              style={[
-                profileStyles.fieldLabel,
-                { color: '#333', fontWeight: '500', textTransform: 'none', letterSpacing: 0 },
-              ]}
-            >
+            <Text style={[profileStyles.fieldLabel, profileStyles.signedInEmail]}>
               {user.email}
             </Text>
           </View>
@@ -38,10 +33,7 @@ export default function ProfileScreen() {
         <ProfileForm profile={userProfile} onSave={updateUserProfile} />
 
         <TouchableOpacity
-          style={[
-            profileStyles.saveButton,
-            { backgroundColor: '#ff3b30', marginTop: 16, marginBottom: 32 },
-          ]}
+          style={[profileStyles.saveButton, profileStyles.signOutButton]}
           onPress={signOut}
         >
           <Text style={profileStyles.saveButtonText}>Sign Out</Text>

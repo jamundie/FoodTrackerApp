@@ -88,4 +88,8 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     color: '#999',
   },
+
+  bottomSpacer: {
+    height: 200,
+  },
 });

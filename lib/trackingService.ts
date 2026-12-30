@@ -412,7 +412,7 @@ export async function getDecryptedPhotoUri(storagePath: string): Promise<string 
   const encryptedBuffer = await response.arrayBuffer();
 
   // Decrypt on-device — decryptPhoto returns quick-crypto's Buffer type
-  let plainBuffer: any;
+  let plainBuffer: Buffer;
   try {
     plainBuffer = await decryptPhoto(encryptedBuffer);
   } catch {
@@ -422,7 +422,7 @@ export async function getDecryptedPhotoUri(storagePath: string): Promise<string 
 
   // Write decrypted bytes to a temp file so <Image> can read it
   const tempUri = `${FileSystem.cacheDirectory}photo_${generateId()}.jpg`;
-  const base64 = Buffer.from(plainBuffer as Buffer).toString('base64');
+  const base64 = plainBuffer.toString('base64');
   await FileSystem.writeAsStringAsync(tempUri, base64, {
     encoding: FileSystem.EncodingType.Base64,
   });
@@ -431,7 +431,18 @@ export async function getDecryptedPhotoUri(storagePath: string): Promise<string 
 
 // ── private row mappers ───────────────────────────────────────
 
-function mapHealthReportRow(row: any): HealthReport {
+type HealthReportRow = {
+  id: string;
+  period_start: string;
+  period_end: string;
+  generated_at: string;
+  summary_stats: HealthReport['summaryStats'];
+  correlations: HealthReport['correlations'];
+  ai_report_text: string;
+  model: string;
+};
+
+function mapHealthReportRow(row: HealthReportRow): HealthReport {
   return {
     id: row.id,
     periodStart: row.period_start,

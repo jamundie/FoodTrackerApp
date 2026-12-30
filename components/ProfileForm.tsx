@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, View, Text, TextInput, TouchableOpacity } from 'react-native';
 import { ThemedText } from './ThemedText';
+import { useTransientFlag } from '@/hooks/useTransientFlag';
 import WaterVolumeSelector from './WaterVolumeSelector';
 import { profileStyles } from '@/styles/profile.styles';
 import { UserProfile, VolumePreset } from '@/types/tracking';
@@ -36,7 +37,7 @@ export default function ProfileForm({ profile, onSave }: ProfileFormProps) {
   const [dailyFatGoal, setDailyFatGoal] = useState(
     profile.dailyFatGoal !== undefined ? String(profile.dailyFatGoal) : '',
   );
-  const [saved, setSaved] = useState(false);
+  const [saved, flashSaved] = useTransientFlag(2000);
 
   const handleVolumeSelect = (preset: VolumePreset) => {
     setDefaultVolumePresetId(preset.id);
@@ -61,8 +62,7 @@ export default function ProfileForm({ profile, onSave }: ProfileFormProps) {
       Alert.alert('Error', 'Failed to save profile. Please try again.');
       return;
     }
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    flashSaved();
   };
 
   return (

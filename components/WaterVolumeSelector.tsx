@@ -61,7 +61,7 @@ export default function WaterVolumeSelector({
                   testID={`volume-option-${item.id}`}
                 >
                   <Text style={styles.categoryOptionText}>{item.label}</Text>
-                  <Text style={[styles.hint, { marginTop: 0 }]}>{item.ml} ml</Text>
+                  <Text style={[styles.hint, waterStyles.volumeOptionHint]}>{item.ml} ml</Text>
                 </TouchableOpacity>
               )}
             />

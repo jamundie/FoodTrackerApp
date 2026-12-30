@@ -67,6 +67,10 @@ export async function shareWorkbook(sheets: ExportSheets, range: ExportRange): P
     });
   } finally {
     // Cache copy contains health data; don't leave it lying around after sharing.
-    await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+    try {
+      await FileSystem.deleteAsync(uri, { idempotent: true });
+    } catch (err) {
+      console.warn('Could not delete the export cache file', err);
+    }
   }
 }

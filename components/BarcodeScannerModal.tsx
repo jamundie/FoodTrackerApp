@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   Modal,
   View,
@@ -18,21 +18,16 @@ interface BarcodeScannerModalProps {
   onClose: () => void;
 }
 
-export default function BarcodeScannerModal({
-  visible,
-  onResult,
-  onClose,
-}: BarcodeScannerModalProps) {
+// The body mounts each time the modal opens, so `scanning` resets on open without an effect.
+export default function BarcodeScannerModal(props: BarcodeScannerModalProps) {
+  if (!props.visible) return null;
+  return <BarcodeScannerBody {...props} />;
+}
+
+function BarcodeScannerBody({ visible, onResult, onClose }: BarcodeScannerModalProps) {
   const [permission, requestPermission] = useCameraPermissions();
   const [scanning, setScanning] = useState(true);
   const { lookup, loading } = useBarcodeLookup();
-
-  // Reset scanning state each time modal opens
-  useEffect(() => {
-    if (visible) {
-      setScanning(true);
-    }
-  }, [visible]);
 
   const handleBarcode = useCallback(
     async ({ data }: { data: string }) => {
@@ -59,8 +54,6 @@ export default function BarcodeScannerModal({
     },
     [scanning, lookup, onResult, onClose],
   );
-
-  if (!visible) return null;
 
   if (!permission) {
     return null;

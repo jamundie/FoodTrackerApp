@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, ViewStyle } from 'react-native';
+import { StyleSheet, View, ViewStyle } from 'react-native';
 
 interface PlaceholderCircleProps {
   backgroundColor?: string;
@@ -16,20 +16,21 @@ const PlaceholderCircle: React.FC<PlaceholderCircleProps> = ({
 }) => (
   <View
     style={[
-      {
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor,
-        marginBottom: 8,
-        alignItems: 'center',
-        justifyContent: 'center',
-      },
+      styles.circle,
+      { width: size, height: size, borderRadius: size / 2, backgroundColor },
       style,
     ]}
   >
     {children}
   </View>
 );
+
+const styles = StyleSheet.create({
+  circle: {
+    marginBottom: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
 
 export default PlaceholderCircle;

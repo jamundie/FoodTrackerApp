@@ -52,12 +52,12 @@ export default function SignUpScreen() {
 
   if (success) {
     return (
-      <View style={[s.container, { justifyContent: 'center' }]}>
+      <View style={s.container}>
         <View style={s.card}>
           <Text style={s.title}>Check your email</Text>
-          <Text style={[s.subtitle, { marginBottom: 0 }]}>
+          <Text style={[s.subtitle, s.subtitleFlush]}>
             We sent a confirmation link to{'\n'}
-            <Text style={{ fontWeight: '600', color: '#333' }}>{email}</Text>
+            <Text style={s.emailHighlight}>{email}</Text>
             {'\n\n'}Once confirmed, sign in below.
           </Text>
         </View>
@@ -71,10 +71,7 @@ export default function SignUpScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
+    <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
         <View style={s.logoContainer}>
           <Text style={s.appName}>FoodTracker</Text>

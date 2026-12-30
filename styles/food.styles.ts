@@ -78,6 +78,9 @@ export const styles = StyleSheet.create({
   selectedCategoryOption: {
     backgroundColor: '#f0f8ff',
   },
+  selectedCategoryOptionText: {
+    fontWeight: '600',
+  },
   dateSeparator: {
     paddingVertical: 12,
     paddingHorizontal: 16,
@@ -391,6 +394,9 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 6,
+  },
+  analysePhotoButtonDisabled: {
+    opacity: 0.6,
   },
   analysePhotoButtonText: {
     color: '#5856D6',

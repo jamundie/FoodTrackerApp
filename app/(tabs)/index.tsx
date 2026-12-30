@@ -82,7 +82,7 @@ export default function HomeScreen() {
         maxEntries={20}
       />
       {/* Add some extra space at the bottom for testing */}
-      <View style={{ height: 200 }} />
+      <View style={styles.bottomSpacer} />
     </ScrollView>
   );
 }

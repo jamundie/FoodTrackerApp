@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
-import { Alert, Platform } from 'react-native';
+import { Alert, Platform, type AlertButton } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import PhotoInput from '@/components/PhotoInput';
 
@@ -123,7 +123,7 @@ describe('PhotoInput', () => {
         assets: [{ uri: 'file:///picked.jpg' }],
       });
 
-      let alertActions: any[] = [];
+      let alertActions: AlertButton[] = [];
       (Alert.alert as jest.Mock).mockImplementation((_title, _msg, actions) => {
         alertActions = actions ?? [];
       });
@@ -138,8 +138,8 @@ describe('PhotoInput', () => {
 
       fireEvent.press(getByTestId('add-photo-button'));
 
-      const libraryAction = alertActions.find((a: any) => a.text === 'Photo Library');
-      await libraryAction?.onPress();
+      const libraryAction = alertActions.find((a) => a.text === 'Photo Library');
+      await libraryAction?.onPress?.();
 
       expect(mockOnPhotoSelect).toHaveBeenCalledWith('file:///picked.jpg');
     });
@@ -149,7 +149,7 @@ describe('PhotoInput', () => {
         status: 'denied',
       });
 
-      let alertActions: any[] = [];
+      let alertActions: AlertButton[] = [];
       (Alert.alert as jest.Mock).mockImplementation((_title, _msg, actions) => {
         alertActions = actions ?? [];
       });
@@ -164,8 +164,8 @@ describe('PhotoInput', () => {
 
       fireEvent.press(getByTestId('add-photo-button'));
 
-      const libraryAction = alertActions.find((a: any) => a.text === 'Photo Library');
-      await libraryAction?.onPress();
+      const libraryAction = alertActions.find((a) => a.text === 'Photo Library');
+      await libraryAction?.onPress?.();
 
       expect(mockOnPhotoSelect).not.toHaveBeenCalled();
       expect(Alert.alert).toHaveBeenCalledWith(
@@ -183,7 +183,7 @@ describe('PhotoInput', () => {
         assets: [],
       });
 
-      let alertActions: any[] = [];
+      let alertActions: AlertButton[] = [];
       (Alert.alert as jest.Mock).mockImplementation((_title, _msg, actions) => {
         alertActions = actions ?? [];
       });
@@ -198,8 +198,8 @@ describe('PhotoInput', () => {
 
       fireEvent.press(getByTestId('add-photo-button'));
 
-      const libraryAction = alertActions.find((a: any) => a.text === 'Photo Library');
-      await libraryAction?.onPress();
+      const libraryAction = alertActions.find((a) => a.text === 'Photo Library');
+      await libraryAction?.onPress?.();
 
       expect(mockOnPhotoSelect).not.toHaveBeenCalled();
     });

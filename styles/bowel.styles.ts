@@ -233,4 +233,14 @@ export const bowelStyles = StyleSheet.create({
     width: '100%',
     resizeMode: 'contain',
   },
+  dateTimeRow: {
+    marginTop: 8,
+  },
+  dateTimeButton: {
+    flex: 1,
+  },
+  notesInput: {
+    height: 80,
+    textAlignVertical: 'top',
+  },
 });

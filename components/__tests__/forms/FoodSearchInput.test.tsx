@@ -139,6 +139,36 @@ describe('FoodSearchInput', () => {
     expect(api.queryByText('Whole Milk')).toBeNull();
   });
 
+  it('keeps the suggestions open when a result is pressed while the input blurs', async () => {
+    mockSearch.mockResolvedValue([mockResult]);
+    const onSelectResult = jest.fn();
+    const api = render(<Harness onSelectResult={onSelectResult} />);
+    const input = await typeAndSettle(api, 'milk');
+    const row = await api.findByText('Whole Milk');
+
+    fireEvent(row, 'pressIn');
+    fireEvent(input, 'blur');
+    act(() => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(api.queryByText('Whole Milk')).toBeTruthy();
+
+    fireEvent.press(row);
+    expect(onSelectResult).toHaveBeenCalledWith(mockResult);
+  });
+
+  it('does not search after the input is dismissed before the debounce elapses', async () => {
+    mockSearch.mockResolvedValue([mockResult]);
+    const api = render(<Harness />);
+    const input = api.getByPlaceholderText(PLACEHOLDER);
+    fireEvent.changeText(input, 'milk');
+    fireEvent(input, 'blur');
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(mockSearch).not.toHaveBeenCalled();
+  });
+
   it('shows an error message when the search fails', async () => {
     mockSearch.mockRejectedValue(new Error('Network error'));
     const api = render(<Harness />);

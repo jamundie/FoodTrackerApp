@@ -14,7 +14,7 @@
  * Edit flow (initialData present): a single Save commits and closes.
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   Modal,
   View,
@@ -49,7 +49,13 @@ function blankDraft(mode: IngredientModalMode): IngredientFormData {
   return { name: '', amount: '', unit: mode === 'water' ? 'ml' : 'g', caloriesRef: '' };
 }
 
-export default function AddIngredientModal({
+// The body mounts each time the modal opens, so its draft state resets on open without an effect.
+export default function AddIngredientModal(props: AddIngredientModalProps) {
+  if (!props.visible) return null;
+  return <AddIngredientModalBody {...props} />;
+}
+
+function AddIngredientModalBody({
   visible,
   mode,
   initialData,
@@ -60,15 +66,6 @@ export default function AddIngredientModal({
   const [draft, setDraft] = useState<IngredientFormData>(initialData ?? blankDraft(mode));
   const [saved, setSaved] = useState(false);
   const [scannerVisible, setScannerVisible] = useState(false);
-
-  // Reset draft whenever the modal opens (covers both add and edit entry points)
-  useEffect(() => {
-    if (visible) {
-      setDraft(initialData ?? blankDraft(mode));
-      setSaved(false);
-      setScannerVisible(false);
-    }
-  }, [visible, initialData, mode]);
 
   const updateField = useCallback((field: keyof IngredientFormData, value: string) => {
     setDraft((prev) => ({ ...prev, [field]: value }));
@@ -114,8 +111,6 @@ export default function AddIngredientModal({
     setDraft(blankDraft(mode));
     setSaved(false);
   }, [mode]);
-
-  if (!visible) return null;
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>

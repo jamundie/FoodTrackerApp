@@ -40,7 +40,7 @@ export default function CategoryModal({
                 <Text
                   style={[
                     styles.categoryOptionText,
-                    selectedCategory === categoryOption && { fontWeight: '600' },
+                    selectedCategory === categoryOption && styles.selectedCategoryOptionText,
                   ]}
                 >
                   {categoryOption}
