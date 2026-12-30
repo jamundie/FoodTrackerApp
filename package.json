@@ -17,7 +17,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:integration": "jest --config jest.integration.config.js",
-    "test:coverage": "jest --coverage --coverageReporters=text-summary --coverageReporters=lcov"
+    "test:coverage": "jest --coverage --coverageReporters=text-summary --coverageReporters=lcov",
+    "graphify:refresh": "npx graphifyy@latest update . --scope all --no-description",
+    "graphify:check": "node scripts/graphify-check.js"
   },
   "jest": {
     "preset": "jest-expo",
