@@ -86,12 +86,12 @@ function DayLabels({
   const step = period === 7 ? 1 : Math.ceil(n / 6);
 
   return (
-    <View style={{ flexDirection: 'row', width: canvasWidth, paddingHorizontal: 4 }}>
+    <View style={[styles.dayLabelRow, { width: canvasWidth }]}>
       {dates.map((d, i) => {
         const show = i % step === 0 || i === n - 1;
         return (
-          <View key={i} style={{ width: slotW, alignItems: 'center' }}>
-            <Text style={{ fontSize: 10, color: '#888' }}>
+          <View key={i} style={[styles.dayLabelSlot, { width: slotW }]}>
+            <Text style={styles.dayLabelText}>
               {show ? (period === 7 ? SHORT_DAYS[d.getDay()] : String(d.getDate())) : ''}
             </Text>
           </View>
@@ -240,7 +240,7 @@ export default function StatsScreen() {
         />
         <DayLabels dates={dates} canvasWidth={canvasWidth} period={period} />
         <View style={styles.legendRow}>
-          <View style={[styles.legendDot, { backgroundColor: '#17a2b8' }]} />
+          <View style={[styles.legendDot, styles.legendDotWater]} />
           <Text style={styles.legendText}>Water (ml)</Text>
           {userProfile?.dailyWaterGoalMl ? (
             <>
@@ -335,7 +335,7 @@ export default function StatsScreen() {
         <DataExportCard />
       </SectionCard>
 
-      <View style={{ height: 32 }} />
+      <View style={styles.bottomSpacer} />
     </ScrollView>
   );
 }

@@ -12,7 +12,7 @@
  * only handles the search-by-name path.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import {
   View,
   Text,
@@ -24,7 +24,7 @@ import {
   Image,
   Keyboard,
 } from 'react-native';
-import { useFoodSearch } from '@/hooks/useFoodSearch';
+import { useFoodSearchInput } from '@/hooks/useFoodSearchInput';
 import type { FoodSearchResult } from '@/types/ingredient';
 
 interface FoodSearchInputProps {
@@ -40,69 +40,26 @@ export default function FoodSearchInput({
   onSelectResult,
   placeholder = 'Search ingredient or product…',
 }: FoodSearchInputProps) {
-  const { results, loading, error, search, clear } = useFoodSearch();
-  const [showDropdown, setShowDropdown] = useState(false);
-  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { results, loading, error, showDropdown, onType, onBlur, onResultPressIn, close } =
+    useFoodSearchInput();
   const inputRef = useRef<TextInput>(null);
-  // Search only runs for text the user typed, not for prefilled or selected values.
-  const userEdited = useRef(false);
-  const focused = useRef(false);
-
-  useEffect(() => {
-    if (!userEdited.current) return;
-    if (debounceTimer.current) clearTimeout(debounceTimer.current);
-    debounceTimer.current = setTimeout(() => search(value), 350);
-    return () => {
-      if (debounceTimer.current) clearTimeout(debounceTimer.current);
-    };
-  }, [value, search]);
-
-  useEffect(() => {
-    if (results.length === 0) setShowDropdown(false);
-    else if (focused.current) setShowDropdown(true);
-  }, [results]);
-
-  useEffect(() => {
-    return () => {
-      if (blurTimer.current) clearTimeout(blurTimer.current);
-    };
-  }, []);
-
-  const closeDropdown = () => {
-    if (debounceTimer.current) clearTimeout(debounceTimer.current);
-    userEdited.current = false;
-    setShowDropdown(false);
-    clear();
-  };
 
   const handleSelect = (result: FoodSearchResult) => {
-    closeDropdown();
+    close();
     onChangeText(result.productName);
     onSelectResult(result);
     Keyboard.dismiss();
   };
 
   const handleDismiss = () => {
-    closeDropdown();
+    close();
     inputRef.current?.blur();
     Keyboard.dismiss();
   };
 
   const handleChangeText = (text: string) => {
-    userEdited.current = true;
     onChangeText(text);
-  };
-
-  const handleFocus = () => {
-    focused.current = true;
-    if (blurTimer.current) clearTimeout(blurTimer.current);
-  };
-
-  const handleBlur = () => {
-    focused.current = false;
-    // Small delay so a tap on a dropdown result fires before we close it
-    blurTimer.current = setTimeout(closeDropdown, 150);
+    onType(text);
   };
 
   return (
@@ -113,9 +70,8 @@ export default function FoodSearchInput({
           style={styles.input}
           value={value}
           onChangeText={handleChangeText}
-          onFocus={handleFocus}
-          onBlur={handleBlur}
-          onSubmitEditing={closeDropdown}
+          onBlur={onBlur}
+          onSubmitEditing={close}
           returnKeyType="done"
           placeholder={placeholder}
           placeholderTextColor="#999"
@@ -127,7 +83,7 @@ export default function FoodSearchInput({
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-      {showDropdown && results.length > 0 && (
+      {showDropdown && (
         <View style={styles.dropdown}>
           <View style={styles.dropdownHeader}>
             <Text style={styles.dropdownHeaderText}>Suggestions</Text>
@@ -149,6 +105,7 @@ export default function FoodSearchInput({
               <TouchableOpacity
                 key={i}
                 style={[styles.resultRow, i === results.length - 1 && styles.resultRowLast]}
+                onPressIn={onResultPressIn}
                 onPress={() => handleSelect(item)}
                 activeOpacity={0.7}
               >

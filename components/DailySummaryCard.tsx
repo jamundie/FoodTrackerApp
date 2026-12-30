@@ -26,7 +26,7 @@ function MacroBar({ label, consumed, goal, unit, color }: MacroBarProps) {
     <View style={styles.macroRow}>
       <Text style={styles.macroLabel}>{label}</Text>
       <View style={styles.barTrack}>
-        <View style={[styles.barFill, { width: `${pct * 100}%` as any, backgroundColor: color }]} />
+        <View style={[styles.barFill, { width: `${pct * 100}%`, backgroundColor: color }]} />
       </View>
       <Text style={styles.macroValue}>
         {Math.round(consumed)}
@@ -86,10 +86,8 @@ export default function DailySummaryCard() {
             <View
               style={[
                 styles.calProgressFill,
-                {
-                  width: `${calPct * 100}%` as any,
-                  backgroundColor: calPct >= 1 ? '#DC267F' : '#0a7ea4',
-                },
+                calPct >= 1 && styles.calProgressFillOver,
+                { width: `${calPct * 100}%` },
               ]}
             />
           </View>
@@ -182,6 +180,10 @@ const styles = StyleSheet.create({
   calProgressFill: {
     height: '100%',
     borderRadius: 4,
+    backgroundColor: '#0a7ea4',
+  },
+  calProgressFillOver: {
+    backgroundColor: '#DC267F',
   },
   macros: {
     gap: 8,

@@ -179,5 +179,33 @@ describe('AddIngredientModal', () => {
 
       expect(queryByText('Add Ingredient')).toBeNull();
     });
+
+    it('discards an unsaved draft when closed and reopened', () => {
+      const props = { mode: 'food' as const, onSave: jest.fn(), onClose: jest.fn() };
+      const { getByPlaceholderText, rerender } = render(<AddIngredientModal visible {...props} />);
+
+      fireEvent.changeText(getByPlaceholderText('Amount'), '250');
+      expect(getByPlaceholderText('Amount').props.value).toBe('250');
+
+      rerender(<AddIngredientModal visible={false} {...props} />);
+      rerender(<AddIngredientModal visible {...props} />);
+
+      expect(getByPlaceholderText('Amount').props.value).toBe('');
+    });
+
+    it('re-seeds the draft from initialData each time it opens', () => {
+      const props = { mode: 'food' as const, onSave: jest.fn(), onClose: jest.fn() };
+      const first = { name: 'Rice', amount: '100', unit: 'g' as const, caloriesRef: '130' };
+      const second = { name: 'Oats', amount: '40', unit: 'g' as const, caloriesRef: '370' };
+      const { getByPlaceholderText, rerender } = render(
+        <AddIngredientModal visible initialData={first} {...props} />,
+      );
+      expect(getByPlaceholderText('Amount').props.value).toBe('100');
+
+      rerender(<AddIngredientModal visible={false} initialData={first} {...props} />);
+      rerender(<AddIngredientModal visible initialData={second} {...props} />);
+
+      expect(getByPlaceholderText('Amount').props.value).toBe('40');
+    });
   });
 });

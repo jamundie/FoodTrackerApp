@@ -2,6 +2,7 @@ import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import IngredientForm from '@/components/IngredientForm';
+import { findAlertButton, firstAlertButtons } from '@/test-utils/alert';
 import { Unit, IngredientFormData } from '@/types/ingredient';
 
 jest.spyOn(Alert, 'alert');
@@ -122,9 +123,7 @@ describe('IngredientForm', () => {
     fireEvent.press(getByTestId('delete-ingredient-0'));
 
     // Simulate pressing "Delete" in the Alert
-    const alertCall = (Alert.alert as jest.Mock).mock.calls[0];
-    const deleteButton = alertCall[2].find((b: any) => b.text === 'Delete');
-    deleteButton.onPress();
+    findAlertButton(firstAlertButtons(), 'Delete').onPress?.();
 
     expect(mockProps.onRemoveIngredient).toHaveBeenCalledWith(0);
   });

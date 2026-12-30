@@ -1,34 +1,21 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
-import { Slot, useRouter, useSegments } from 'expo-router';
+import { Slot } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import React, { useEffect } from 'react';
+import React from 'react';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { AuthProvider, useAuth } from '@/hooks/AuthContext';
+import { AuthProvider } from '@/hooks/AuthContext';
+import { useAuthRedirect } from '@/hooks/useAuthRedirect';
+import { useHideSplashScreen } from '@/hooks/useHideSplashScreen';
 import { TrackingProvider } from '@/hooks/TrackingContext';
 
 SplashScreen.preventAutoHideAsync();
 
 // Redirects unauthenticated users to sign-in and authenticated users away from auth screens
 function AuthGate() {
-  const { session, loading } = useAuth();
-  const segments = useSegments();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (loading) return;
-
-    const inAuthGroup = segments[0] === '(auth)';
-
-    if (!session && !inAuthGroup) {
-      router.replace('/(auth)/sign-in');
-    } else if (session && inAuthGroup) {
-      router.replace('/(tabs)');
-    }
-  }, [session, loading, segments, router]);
-
+  useAuthRedirect();
   return <Slot />;
 }
 
@@ -38,11 +25,7 @@ export default function RootLayout() {
     SpaceMono: require('@/assets/fonts/SpaceMono-Regular.ttf'),
   });
 
-  useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded]);
+  useHideSplashScreen(loaded);
 
   if (!loaded) {
     return null;

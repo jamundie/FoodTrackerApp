@@ -59,12 +59,18 @@ export default function BowelEntryForm({
       {/* Date & Time */}
       <View style={styles.inputGroup}>
         <ThemedText type="defaultSemiBold">Date & Time</ThemedText>
-        <View style={[styles.row, { marginTop: 8 }]}>
-          <TouchableOpacity style={[styles.dropdownButton, { flex: 1 }]} onPress={onShowDatePicker}>
+        <View style={[styles.row, bowelStyles.dateTimeRow]}>
+          <TouchableOpacity
+            style={[styles.dropdownButton, bowelStyles.dateTimeButton]}
+            onPress={onShowDatePicker}
+          >
             <Text style={styles.dropdownButtonText}>{formatDisplayDate(form.selectedDate)}</Text>
             <Text style={styles.dropdownArrow}>▼</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.dropdownButton, { flex: 1 }]} onPress={onShowTimePicker}>
+          <TouchableOpacity
+            style={[styles.dropdownButton, bowelStyles.dateTimeButton]}
+            onPress={onShowTimePicker}
+          >
             <Text style={styles.dropdownButtonText}>
               {formatDisplayTime(form.selectedTime.hours, form.selectedTime.minutes)}
             </Text>
@@ -261,7 +267,7 @@ export default function BowelEntryForm({
       <View style={styles.inputGroup}>
         <ThemedText type="defaultSemiBold">Notes (optional)</ThemedText>
         <TextInput
-          style={[styles.input, { height: 80, textAlignVertical: 'top' }]}
+          style={[styles.input, bowelStyles.notesInput]}
           placeholder="Any additional observations..."
           value={form.notes}
           onChangeText={onNotes}

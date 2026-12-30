@@ -82,4 +82,19 @@ export const profileStyles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
+  signedInLabel: {
+    color: '#666',
+    fontSize: 13,
+  },
+  signedInEmail: {
+    color: '#333',
+    fontWeight: '500',
+    textTransform: 'none',
+    letterSpacing: 0,
+  },
+  signOutButton: {
+    backgroundColor: '#ff3b30',
+    marginTop: 16,
+    marginBottom: 32,
+  },
 });

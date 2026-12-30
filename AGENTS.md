@@ -15,7 +15,7 @@ types/        # All domain types — import from types/tracking.ts
 utils/        # Pure helpers: dateUtils, foodHelpers, waterHelpers
 styles/       # StyleSheet files, one per screen/component group
 constants/    # Colors.ts — light/dark palette tokens
-supabase/     # migrations/001_initial_schema.sql — run once in Supabase Dashboard
+supabase/     # migrations/ (applied by CI), functions/ (Deno edge functions)
 docs/         # ARCHITECTURE.md, TECHNICAL_DECISIONS.md, TDRs
 ```
 
@@ -23,24 +23,20 @@ docs/         # ARCHITECTURE.md, TECHNICAL_DECISIONS.md, TDRs
 
 - **State**: React Context only (`hooks/AuthContext.tsx` for auth, `hooks/TrackingContext.tsx` for data). No Redux/Zustand.
 - **Service errors**: every Supabase call in `lib/trackingService.ts` goes through `exec` / `execMaybe` / `execCount` (`lib/exec.ts`). Never swallow errors or return `[]` on failure; load failures surface as `TrackingContext.loadError`.
-- **Auth**: `useAuth()` from `hooks/AuthContext.tsx`. Never access `supabase.auth` directly in components.
-- **Persistence**: All Supabase calls go through `lib/trackingService.ts`. Never import `supabase` in components or screens — only in `trackingService.ts`.
-- **UI boundary**: `components/` and `app/` never import `lib/` network or persistence services (`supabase`, `trackingService`, `openFoodFactsService`, `geminiService`); use a hook (`useTracking`, `useFoodSearch`, `useBarcodeLookup`, …). Enforced by ESLint `no-restricted-imports`.
-- **Imports**: Use the `@/` alias for cross-folder imports; `../` is a lint error. Exception: files shared with the Deno edge functions (listed in `eslint.config.js`) keep relative `.ts` specifiers.
+- **Auth**: `useAuth()` from `hooks/AuthContext.tsx`.
+- **Persistence**: All Supabase calls go through `lib/trackingService.ts`; UI reaches it through hooks.
+- **Architecture rules are lint rules**: import boundaries, no `useEffect` / raw timers outside `hooks/`, no inline styles, no `Date.now()`, no `any`, no swallowed errors, Skia-only charts and test locations are all in `eslint.config.js` (tested in `lib/__tests__/lintRules.test.ts`). Each error message names the fix. Do not restate them here; to add a rule, change the config and its test.
 - **Checks**: `npm run lint` (zero warnings), `npm run typecheck`, `npm run format:check` and `npm test` all run in CI; a pre-commit hook runs eslint `--fix` and Prettier on staged files.
 - **Routing**: Expo Router file-based. Never manually configure routes.
 - **Types**: All domain types in `types/tracking.ts`. Form data types are separate from domain types.
-- **Styling**: `StyleSheet.create()` in `styles/`. No inline styles. Use `ThemedText`/`ThemedView` over raw RN primitives.
-- **Charts**: `@shopify/react-native-skia` only — do not add other chart libraries.
+- **Styling**: `StyleSheet.create()` in `styles/`. Use `ThemedText`/`ThemedView` over raw RN primitives.
 - **Photos**: Use `expo-image-picker` for camera/library access. One photo per meal entry, stored as a URI string on `FoodEntry.photoUri`. Photo state must remain independent of ingredient state (AI analysis hook writes to ingredients only).
-- **IDs**: Use `generateId()` from `utils/dateUtils.ts` (timestamp-base36 + random hex). Never use bare `Date.now()`.
-- **Date/time**: Always create timestamps via `utils/dateUtils.ts`. ISO strings for storage; `Date` objects only in UI.
+- **IDs and time**: `generateId()` and timestamps come from `utils/dateUtils.ts`. ISO strings for storage; `Date` objects only in UI.
 
 ## Testing
 
 - Framework: Jest + `@testing-library/react-native`
-- Tests **must** live in the appropriate subfolder of `components/__tests__/`:
-  `forms/`, `lists/`, `modals/`, `screens/` — never in the root of `__tests__/`
+- Component tests live in a subfolder of `components/__tests__/` (`forms/`, `lists/`, `modals/`, `screens/`, `charts/`).
 - Prefer behavioural tests over snapshots.
 - **Global mocks** in `jest.setup.ts`: `lib/supabase`, `lib/trackingService`, `hooks/AuthContext`, `expo-secure-store` — tests run fully offline.
 - **Async context pattern**: tests rendering `TrackingProvider` must wait for the initial `load()` to settle before asserting on state (`await waitFor(() => loading === 'ready')`).
@@ -181,5 +177,5 @@ Once the app is running on the emulator you can ask OpenCode to take a screensho
 
 
 - Sleep and Stress tracking not yet started
-- Data persists to Supabase — SQL migration in `supabase/migrations/001_initial_schema.sql` must be run once in Supabase Dashboard before the app works end-to-end
+- Data persists to Supabase. Migrations in `supabase/migrations/` are pushed to production by CI on merge to `main`; check the run with `gh run list --workflow supabase-migrations.yml` and `supabase migration list --linked`
 - CI uses Node 18 but `.nvmrc` pins Node 20 — align before changing CI

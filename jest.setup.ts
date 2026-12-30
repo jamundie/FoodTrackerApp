@@ -105,7 +105,7 @@ jest.mock('expo-sharing', () => ({
 jest.mock('@expo/vector-icons/Ionicons', () => {
   const { Text } = require('react-native');
   const mockReact = require('react');
-  return (props: any) =>
+  return (props: { name?: string }) =>
     mockReact.createElement(Text, { testID: 'mocked-icon', ...props }, props.name || 'icon');
 });
 
@@ -114,7 +114,9 @@ jest.mock('@shopify/react-native-skia', () => {
   const React = require('react');
   const { View } = require('react-native');
 
-  const MockCanvas = ({ children, style, ...props }: any) => {
+  type MockProps = Record<string, unknown>;
+
+  const MockCanvas = ({ children, style, ...props }: MockProps) => {
     return React.createElement(
       View,
       {
@@ -126,7 +128,7 @@ jest.mock('@shopify/react-native-skia', () => {
     );
   };
 
-  const MockLine = (props: any) => {
+  const MockLine = (props: MockProps) => {
     return React.createElement(View, {
       testID: 'mocked-line',
       style: { width: 1, height: 1 },
@@ -134,7 +136,7 @@ jest.mock('@shopify/react-native-skia', () => {
     });
   };
 
-  const MockCircle = (props: any) => {
+  const MockCircle = (props: MockProps) => {
     return React.createElement(View, {
       testID: 'mocked-circle',
       style: { width: 1, height: 1 },
@@ -142,7 +144,7 @@ jest.mock('@shopify/react-native-skia', () => {
     });
   };
 
-  const MockRect = (props: any) => {
+  const MockRect = (props: MockProps) => {
     return React.createElement(View, {
       testID: 'mocked-rect',
       style: { width: 1, height: 1 },
@@ -160,7 +162,7 @@ jest.mock('@shopify/react-native-skia', () => {
 
 // Silence act() warnings for tests that can't easily be wrapped
 const originalError = console.error;
-console.error = (...args: any[]) => {
+console.error = (...args: unknown[]) => {
   // Suppress the specific act() warning for Icon components
   if (
     typeof args[0] === 'string' &&

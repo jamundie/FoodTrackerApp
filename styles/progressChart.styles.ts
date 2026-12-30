@@ -60,4 +60,10 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
     flex: 1,
   },
+  legendColorCalories: {
+    backgroundColor: '#007bff',
+  },
+  legendColorWater: {
+    backgroundColor: '#17a2b8',
+  },
 });

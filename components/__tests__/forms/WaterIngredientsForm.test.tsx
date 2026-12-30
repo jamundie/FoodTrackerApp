@@ -1,7 +1,9 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { Alert } from 'react-native';
+import type { ReactTestInstance } from 'react-test-renderer';
 import WaterIngredientsForm from '@/components/WaterIngredientsForm';
+import { findAlertButton, firstAlertButtons } from '@/test-utils/alert';
 import { Unit, IngredientFormData } from '@/types/ingredient';
 
 jest.spyOn(Alert, 'alert');
@@ -17,7 +19,7 @@ const mockProps = {
   onRemoveIngredient: jest.fn(),
 };
 
-const openCollapsible = (getByText: any) =>
+const openCollapsible = (getByText: (text: string) => ReactTestInstance) =>
   fireEvent.press(getByText('Add Flavoring / Supplements (Optional)'));
 
 describe('WaterIngredientsForm', () => {
@@ -126,9 +128,7 @@ describe('WaterIngredientsForm', () => {
     openCollapsible(getByText);
     fireEvent.press(getByTestId('delete-water-ingredient-0'));
 
-    const alertCall = (Alert.alert as jest.Mock).mock.calls[0];
-    const deleteButton = alertCall[2].find((b: any) => b.text === 'Delete');
-    deleteButton.onPress();
+    findAlertButton(firstAlertButtons(), 'Delete').onPress?.();
 
     expect(mockProps.onRemoveIngredient).toHaveBeenCalledWith(0);
   });

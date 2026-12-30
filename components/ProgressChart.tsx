@@ -94,15 +94,15 @@ export default function ProgressChart({
       {/* Legend */}
       <View style={styles.legend}>
         <View style={styles.legendItem}>
-          <View style={[styles.legendColor, { backgroundColor: '#007bff' }]} />
+          <View style={[styles.legendColor, styles.legendColorCalories]} />
           <Text style={styles.legendText}>Calories</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendColor, { backgroundColor: '#17a2b8' }]} />
+          <View style={[styles.legendColor, styles.legendColorWater]} />
           <Text style={styles.legendText}>Water (ml)</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendLine, { backgroundColor: '#B8CCE8' }]} />
+          <View style={styles.legendLine} />
           <Text style={styles.legendText}>Target ({RECOMMENDED_DAILY_CALORIES} cal)</Text>
         </View>
       </View>

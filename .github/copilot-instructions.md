@@ -16,7 +16,7 @@ This is a React Native food tracking app built with Expo Router, TypeScript, and
 - Auth state lives in `hooks/AuthContext.tsx` (`AuthProvider` + `useAuth`)
 - `useAuth()` exposes: `user`, `session`, `loading`, `signIn`, `signUp`, `signOut`
 - Sessions stored in device keychain via `expo-secure-store` (not AsyncStorage)
-- Never read auth state from anywhere other than `useAuth()` — don't access `supabase.auth` directly in components
+- Read auth state only through `useAuth()`
 
 ### State Management Strategy
 - **Auth state**: Use `useAuth()` from `hooks/AuthContext.tsx`
@@ -27,9 +27,9 @@ This is a React Native food tracking app built with Expo Router, TypeScript, and
 - Provider order in `app/_layout.tsx`: `AuthProvider` → `TrackingProvider` → `ThemeProvider`
 
 ### Persistence Pattern
-- All Supabase DB, storage, and Edge Function calls go through `lib/trackingService.ts` — never call `supabase.from()`, `supabase.storage`, or `supabase.functions.invoke()` directly from components or hooks
-- Wrap every Supabase call in `exec` / `execMaybe` / `execCount` (`lib/exec.ts`) so failures throw a `ServiceError`; use `{ expectRows: true }` for updates that must match a row. Never `.catch(() => [])` or return an empty result on error — let it throw and surface it (`TrackingContext.loadError`, hook `error` state)
-- Supabase client singleton is in `lib/supabase.ts` — import from there, never instantiate inline
+- All Supabase DB, storage, and Edge Function calls go through `lib/trackingService.ts`
+- Wrap every Supabase call in `exec` / `execMaybe` / `execCount` (`lib/exec.ts`) so failures throw a `ServiceError`; use `{ expectRows: true }` for updates that must match a row. Let errors throw and surface them (`TrackingContext.loadError`, hook `error` state)
+- Supabase client singleton is in `lib/supabase.ts`; only `trackingService.ts` and `AuthContext.tsx` may import it
 - `TrackingContext` uses `user?.id` (not the whole `user` object) as `useEffect` dependency to prevent re-running when the auth provider returns a new object reference on re-render
 
 ### Shared code
@@ -46,9 +46,12 @@ This is a React Native food tracking app built with Expo Router, TypeScript, and
 - Never fetch an unbounded entry history. Initial load is the last `INITIAL_LOAD_DAYS` (30); older entries come from `loadMore(type)` (`PAGE_SIZE` 20, timestamp cursor, dedupe by id). Show totals from `counts`, not `data.*.length`, and render `LoadMoreButton` while `hasMore[type]` is true
 - Anything needing data beyond the window (e.g. export) fetches it on demand via `trackingService` (`fetchAllEntriesSince`) instead of reading `useTracking().data`
 
-### UI import boundary (enforced by ESLint)
-- Files in `components/` and `app/` never import `@/lib/supabase`, `@/lib/trackingService`, `@/lib/openFoodFactsService` or `@/lib/geminiService`. Reach them through a hook in `hooks/`: `useTracking` (persisted data), `useHealthReports`, `useDataExport`, `useFoodSearch` and `useBarcodeLookup` (Open Food Facts), `useFoodEntryForm` (Gemini photo analysis). Shared types such as `FoodSearchResult` live in `types/`
-- A new network or persistence service gets a hook plus an entry in the `no-restricted-imports` block for UI files in `eslint.config.js`; pure helpers (`lib/insightsEngine`, `lib/exportBuilder`) may still be imported directly
+### Lint-enforced architecture rules
+The rules live in `eslint.config.js` and are tested in `lib/__tests__/lintRules.test.ts`; the error messages say what to do instead. Not restated here.
+- UI reaches services through hooks: `useTracking` (persisted data), `useHealthReports`, `useDataExport`, `useFoodSearch` / `useFoodSearchInput` and `useBarcodeLookup` (Open Food Facts), `useFoodEntryForm` (Gemini photo analysis). Shared types such as `FoodSearchResult` live in `types/`
+- A new network or persistence service gets a hook plus an entry in the UI `no-restricted-imports` block; pure helpers (`lib/insightsEngine`, `lib/exportBuilder`) may be imported directly
+- Effects and timers live in hooks. Reuse `useDebouncedCallback` (debounce), `useTransientFlag` (a flag that clears itself, e.g. a "saved" flash), `useAuthRedirect`, `useHideSplashScreen`. A modal that must reset its draft on open is split into a wrapper that returns `null` when hidden plus a body that mounts on open (see `AddIngredientModal`), not a reset effect
+- Typed Alert button helpers for tests are in `test-utils/alert.ts`
 
 ### Standalone Data Hooks (outside TrackingContext)
 - Not every feature belongs in `TrackingContext`'s boot-time `Promise.all` load. Opt-in/infrequently-visited data (e.g. `hooks/useHealthReports.ts`) should be its own hook with its own `useState`/`useEffect`, fetching only when mounted — this keeps `TrackingContext`'s shape stable and avoids growing every app-start load for features most sessions won't touch
@@ -262,12 +265,10 @@ npm run ios            # iOS build
   - `lists/` - for list/display components (e.g., `FoodEntriesList`, `RecentActivities`)
   - `modals/` - for modal components (e.g., `CategoryModal`, `DatePickerModal`, `AddIngredientModal`)
   - `screens/` - for screen-level components
-  - Create new categorized folders as needed for other component types
-  - **Never place component tests directly in `components/__tests__/` root** - always organize into subfolders
+  - Create new categorized folders as needed for other component types (the root-level ban is a lint rule)
 
 ### Performance Considerations
 - Use `@shopify/react-native-skia` for charts and graphics (already configured)
-- StyleSheet objects for styling, not inline styles
 - `useCallback` for event handlers in complex forms
 - Memoization patterns in `useFoodEntryForm` hook
 
@@ -327,7 +328,7 @@ npm run ios            # iOS build
 - `expo-image-picker` for camera and photo library access in `MealPhotoInput`
 - `expo-secure-store` for session persistence in device keychain — install via `npx expo install`, not `npm install`
 - `@supabase/supabase-js` for database, storage, and auth
-- Skia for high-performance graphics (don't add other chart libraries)
+- Skia for charts
 - React Navigation automatically integrated via Expo Router
 - No custom ml entry for water volume — presets only (`VOLUME_PRESETS` in `types/tracking.ts`)
 

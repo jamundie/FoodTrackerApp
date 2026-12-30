@@ -104,4 +104,14 @@ export const authStyles = StyleSheet.create({
     color: '#0a7ea4',
     fontWeight: '600',
   },
+  flex: {
+    flex: 1,
+  },
+  subtitleFlush: {
+    marginBottom: 0,
+  },
+  emailHighlight: {
+    fontWeight: '600',
+    color: '#333',
+  },
 });
