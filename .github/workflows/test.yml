@@ -1,4 +1,4 @@
-name: CI
+name: Run Tests
 
 on:
   push:
@@ -9,8 +9,29 @@ on:
       - main
 
 jobs:
-  check:
-    name: Lint, typecheck and test
+  # The job name is a required status check on main; renaming it blocks every PR.
+  test:
+    name: Run Jest Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Tests
+        run: npm test -- --ci
+
+  static:
+    name: Lint, format and typecheck
     runs-on: ubuntu-latest
 
     steps:
@@ -34,9 +55,6 @@ jobs:
 
       - name: Typecheck
         run: npm run typecheck
-
-      - name: Run Tests
-        run: npm test -- --ci
 
   deno:
     name: Deno lint and check (edge functions)
