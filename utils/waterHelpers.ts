@@ -1,5 +1,5 @@
-import { Ingredient, IngredientFormData } from '../types/ingredient';
-import { WaterEntry, VolumePresetId } from '../types/tracking';
+import { Ingredient, IngredientFormData } from '@/types/ingredient';
+import { WaterEntry, VolumePresetId } from '@/types/tracking';
 import { generateId } from './dateUtils';
 
 /**
@@ -8,7 +8,7 @@ import { generateId } from './dateUtils';
 export const calculateTotalVolume = (processedIngredients: Ingredient[]): number => {
   return processedIngredients.reduce((total, ingredient) => {
     // Only count liquid ingredients (ml) for total volume calculation
-    if (ingredient.unit === "ml") {
+    if (ingredient.unit === 'ml') {
       return total + ingredient.amount;
     }
     return total;
@@ -20,7 +20,7 @@ export const calculateTotalVolume = (processedIngredients: Ingredient[]): number
  */
 export const processWaterIngredients = (ingredients: IngredientFormData[]): Ingredient[] => {
   const validIngredients = ingredients.filter(
-    (ingredient) => ingredient.name.trim() && ingredient.amount.trim()
+    (ingredient) => ingredient.name.trim() && ingredient.amount.trim(),
   );
 
   return validIngredients.map((ingredient, index) => {
@@ -29,11 +29,11 @@ export const processWaterIngredients = (ingredients: IngredientFormData[]): Ingr
 
     let calculatedCalories: number | undefined;
     if (caloriesPer100g && amount > 0) {
-      if (ingredient.unit === "g") {
+      if (ingredient.unit === 'g') {
         calculatedCalories = (amount * caloriesPer100g) / 100;
-      } else if (ingredient.unit === "ml") {
+      } else if (ingredient.unit === 'ml') {
         calculatedCalories = (amount * caloriesPer100g) / 100;
-      } else if (ingredient.unit === "piece") {
+      } else if (ingredient.unit === 'piece') {
         calculatedCalories = amount * caloriesPer100g;
       }
     }
@@ -57,7 +57,7 @@ export const createWaterEntry = (
   timestamp: string,
   processedIngredients: Ingredient[],
   volumePresetId: VolumePresetId,
-  volumeMl: number
+  volumeMl: number,
 ): WaterEntry => {
   const ingredientVolume = calculateTotalVolume(processedIngredients);
   const totalVolume = volumeMl + ingredientVolume;

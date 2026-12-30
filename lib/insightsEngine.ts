@@ -83,7 +83,9 @@ export function filterEntriesInRange(dates: Date[], bowelEntries: BowelEntry[]):
 }
 
 /** Count of bowel entries per Bristol type (1–7) within `bowelEntries`. */
-export function computeBristolDistribution(bowelEntries: BowelEntry[]): Record<BristolType, number> {
+export function computeBristolDistribution(
+  bowelEntries: BowelEntry[],
+): Record<BristolType, number> {
   const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
   bowelEntries.forEach((e) => {
     if (e.bristolType != null) counts[e.bristolType]++;
@@ -156,7 +158,10 @@ export function extractTriggerExposures(
 ): TriggerExposure[] {
   const exposures: TriggerExposure[] = [];
 
-  const collect = (entryType: EntryType, entries: Pick<FoodEntry | WaterEntry, 'timestamp' | 'ingredients'>[]) => {
+  const collect = (
+    entryType: EntryType,
+    entries: Pick<FoodEntry | WaterEntry, 'timestamp' | 'ingredients'>[],
+  ) => {
     entries.forEach((entry) => {
       const tags = new Set<IngredientTag>();
       entry.ingredients.forEach((ing) => tagIngredient(ing.name).forEach((t) => tags.add(t)));
@@ -207,10 +212,10 @@ export type CorrelationResult = {
   outcomeId: string;
   outcomeLabel: string;
   windowHours: number;
-  exposedCount: number;      // bowel events with the tag present in the lookback window
-  unexposedCount: number;    // bowel events without it
-  observedRate: number;      // adverse-outcome rate when exposed
-  baselineRate: number;      // adverse-outcome rate when not exposed
+  exposedCount: number; // bowel events with the tag present in the lookback window
+  unexposedCount: number; // bowel events without it
+  observedRate: number; // adverse-outcome rate when exposed
+  baselineRate: number; // adverse-outcome rate when not exposed
   /**
    * observedRate / baselineRate. When baselineRate is 0 and observedRate > 0
    * the ratio is undefined (division by zero) but the signal is real, so we
@@ -293,7 +298,12 @@ export function computeCorrelations(
 
         const observedRate = exposedTotal > 0 ? exposedAdverse / exposedTotal : 0;
         const baselineRate = unexposedTotal > 0 ? unexposedAdverse / unexposedTotal : 0;
-        const lift = baselineRate > 0 ? observedRate / baselineRate : observedRate > 0 ? Number.POSITIVE_INFINITY : 0;
+        const lift =
+          baselineRate > 0
+            ? observedRate / baselineRate
+            : observedRate > 0
+              ? Number.POSITIVE_INFINITY
+              : 0;
 
         results.push({
           entryType,

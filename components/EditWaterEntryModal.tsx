@@ -1,13 +1,21 @@
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity, ScrollView, SafeAreaView, StyleSheet } from 'react-native';
-import { WaterEntry } from '../types/tracking';
-import { useWaterEntryForm } from '../hooks/useWaterEntryForm';
+import {
+  Modal,
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  SafeAreaView,
+  StyleSheet,
+} from 'react-native';
+import { WaterEntry } from '@/types/tracking';
+import { useWaterEntryForm } from '@/hooks/useWaterEntryForm';
 import WaterInfoForm from './WaterInfoForm';
 import WaterIngredientsForm from './WaterIngredientsForm';
 import DatePickerModal from './DatePickerModal';
 import TimePickerModal from './TimePickerModal';
-import { formatDisplayDate, formatDisplayTime } from '../utils/dateUtils';
-import { styles as foodStyles } from '../styles/food.styles';
+import { formatDisplayDate, formatDisplayTime } from '@/utils/dateUtils';
+import { styles as foodStyles } from '@/styles/food.styles';
 
 type Props = {
   entry: WaterEntry;

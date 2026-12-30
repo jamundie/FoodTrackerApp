@@ -3,8 +3,8 @@ import { TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
-import { HealthReport } from '../types/tracking';
-import { statsStyles as styles } from '../styles/stats.styles';
+import { HealthReport } from '@/types/tracking';
+import { statsStyles as styles } from '@/styles/stats.styles';
 
 export interface HealthReportsListProps {
   reports: HealthReport[];
@@ -13,7 +13,9 @@ export interface HealthReportsListProps {
 const MAX_EVIDENCE_LINES = 3;
 
 /** HealthReport.correlations is loosely typed as it's jsonb, so fields are read defensively. */
-function formatCorrelation(correlation: Record<string, unknown>): { line: string; lift: number } | null {
+function formatCorrelation(
+  correlation: Record<string, unknown>,
+): { line: string; lift: number } | null {
   const { tag, outcomeLabel, windowHours, lift, exposedCount } = correlation;
 
   if (
@@ -37,7 +39,13 @@ function formatPeriod(report: HealthReport): string {
   return `${report.periodStart} – ${report.periodEnd}`;
 }
 
-function ReportCard({ report, defaultExpanded }: { report: HealthReport; defaultExpanded: boolean }) {
+function ReportCard({
+  report,
+  defaultExpanded,
+}: {
+  report: HealthReport;
+  defaultExpanded: boolean;
+}) {
   const [expanded, setExpanded] = useState(defaultExpanded);
 
   const evidenceLines = report.correlations
@@ -86,8 +94,8 @@ function ReportCard({ report, defaultExpanded }: { report: HealthReport; default
               ))
             ) : (
               <ThemedText type="default" style={styles.emptyText}>
-                Not enough data yet to surface a reliable pattern for this period — keep logging and try a
-                longer period next time.
+                Not enough data yet to surface a reliable pattern for this period — keep logging and
+                try a longer period next time.
               </ThemedText>
             )}
           </View>

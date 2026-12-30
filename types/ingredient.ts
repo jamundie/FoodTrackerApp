@@ -5,7 +5,7 @@
  * sets of form helpers.
  */
 
-export type Unit = "g" | "ml" | "piece";
+export type Unit = 'g' | 'ml' | 'piece';
 
 /**
  * Nutritional values per 100g (or per piece when unit is "piece").
@@ -16,25 +16,25 @@ export type Unit = "g" | "ml" | "piece";
 export type NutritionData = {
   caloriesPer100g: number;
   proteinPer100g?: number;
-  carbsPer100g?:   number;
-  fatPer100g?:     number;
-  fiberPer100g?:   number;
-  sugarPer100g?:   number;
-  saltPer100g?:    number;
+  carbsPer100g?: number;
+  fatPer100g?: number;
+  fiberPer100g?: number;
+  sugarPer100g?: number;
+  saltPer100g?: number;
 };
 
 export type Ingredient = {
   id: string;
-  name: string;             // "Minced beef", "Cheese", etc.
-  amount: number;           // e.g. 100
+  name: string; // "Minced beef", "Cheese", etc.
+  amount: number; // e.g. 100
   unit: Unit;
-  nutritionData?: NutritionData;       // full profile from OFF lookup or AI analysis
-  caloriesPer100g?: number;            // convenience alias derived from nutritionData
+  nutritionData?: NutritionData; // full profile from OFF lookup or AI analysis
+  caloriesPer100g?: number; // convenience alias derived from nutritionData
   calculatedCalories?: number;
-  calculatedProtein?:  number;
-  calculatedCarbs?:    number;
-  calculatedFat?:      number;
-  calculatedFiber?:    number;
+  calculatedProtein?: number;
+  calculatedCarbs?: number;
+  calculatedFat?: number;
+  calculatedFiber?: number;
 };
 
 // Shared form data type for ingredient inputs (food and water forms).
@@ -48,9 +48,9 @@ export type IngredientFormData = {
   caloriesRef: string;
   // Macro overrides — populated from a lookup but remain editable
   proteinPer100g?: string;
-  carbsPer100g?:   string;
-  fatPer100g?:     string;
-  fiberPer100g?:   string;
+  carbsPer100g?: string;
+  fatPer100g?: string;
+  fiberPer100g?: string;
   // Tracks whether this row was populated by a nutrition lookup
-  nutritionSource?: "manual" | "open_food_facts" | "gemini_vision";
+  nutritionSource?: 'manual' | 'open_food_facts' | 'gemini_vision';
 };

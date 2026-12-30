@@ -1,11 +1,11 @@
 import { useState, useCallback } from 'react';
 import { useAuth } from './AuthContext';
 import { useTracking } from './TrackingContext';
-import { getExportRange } from '../utils/dateUtils';
-import type { ExportRangeKey } from '../utils/dateUtils';
-import { buildExportSheets, LOOKBACK_BUFFER_MS } from '../lib/exportBuilder';
-import { fetchAllEntriesSince } from '../lib/trackingService';
-import { shareWorkbook } from '../utils/exportWorkbook';
+import { getExportRange } from '@/utils/dateUtils';
+import type { ExportRangeKey } from '@/utils/dateUtils';
+import { buildExportSheets, LOOKBACK_BUFFER_MS } from '@/lib/exportBuilder';
+import { fetchAllEntriesSince } from '@/lib/trackingService';
+import { shareWorkbook } from '@/utils/exportWorkbook';
 
 /**
  * Builds an .xlsx and opens the share sheet. TrackingContext only holds a recent
@@ -32,11 +32,12 @@ export function useDataExport() {
         let range;
         if (key === 'all') {
           data = await fetchAllEntriesSince(userId);
-          range = getExportRange(key, [
-            ...data.foodEntries,
-            ...data.waterEntries,
-            ...data.bowelEntries,
-          ].map((e) => e.timestamp));
+          range = getExportRange(
+            key,
+            [...data.foodEntries, ...data.waterEntries, ...data.bowelEntries].map(
+              (e) => e.timestamp,
+            ),
+          );
         } else {
           range = getExportRange(key, []);
           data = await fetchAllEntriesSince(

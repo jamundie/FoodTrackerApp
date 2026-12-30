@@ -1,14 +1,22 @@
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity, ScrollView, SafeAreaView, StyleSheet } from 'react-native';
-import { FoodEntry } from '../types/tracking';
-import { useFoodEntryForm } from '../hooks/useFoodEntryForm';
+import {
+  Modal,
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  SafeAreaView,
+  StyleSheet,
+} from 'react-native';
+import { FoodEntry } from '@/types/tracking';
+import { useFoodEntryForm } from '@/hooks/useFoodEntryForm';
 import MealInfoForm from './MealInfoForm';
 import IngredientForm from './IngredientForm';
 import CategoryModal from './CategoryModal';
 import DatePickerModal from './DatePickerModal';
 import TimePickerModal from './TimePickerModal';
-import { formatDisplayDate, formatDisplayTime } from '../utils/dateUtils';
-import { styles as foodStyles } from '../styles/food.styles';
+import { formatDisplayDate, formatDisplayTime } from '@/utils/dateUtils';
+import { styles as foodStyles } from '@/styles/food.styles';
 
 type Props = {
   entry: FoodEntry;

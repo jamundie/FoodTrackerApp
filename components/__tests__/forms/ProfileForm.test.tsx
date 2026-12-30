@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, fireEvent, act } from '@testing-library/react-native';
-import ProfileForm from '../../ProfileForm';
-import { UserProfile } from '../../../types/tracking';
+import ProfileForm from '@/components/ProfileForm';
+import { UserProfile } from '@/types/tracking';
 
 const mockOnSave = jest.fn();
 
@@ -30,9 +30,7 @@ describe('ProfileForm', () => {
   });
 
   it('renders all fields', () => {
-    const { getByTestId } = render(
-      <ProfileForm profile={defaultProfile} onSave={mockOnSave} />
-    );
+    const { getByTestId } = render(<ProfileForm profile={defaultProfile} onSave={mockOnSave} />);
 
     expect(getByTestId('profile-name-input')).toBeTruthy();
     expect(getByTestId('profile-age-input')).toBeTruthy();
@@ -44,7 +42,7 @@ describe('ProfileForm', () => {
 
   it('pre-populates fields from the profile prop', () => {
     const { getByDisplayValue } = render(
-      <ProfileForm profile={populatedProfile} onSave={mockOnSave} />
+      <ProfileForm profile={populatedProfile} onSave={mockOnSave} />,
     );
 
     expect(getByDisplayValue('Jane')).toBeTruthy();
@@ -55,17 +53,13 @@ describe('ProfileForm', () => {
   });
 
   it('shows the default volume preset selector', () => {
-    const { getByTestId } = render(
-      <ProfileForm profile={populatedProfile} onSave={mockOnSave} />
-    );
+    const { getByTestId } = render(<ProfileForm profile={populatedProfile} onSave={mockOnSave} />);
     // WaterVolumeSelector renders the volume-selector-button
     expect(getByTestId('volume-selector-button')).toBeTruthy();
   });
 
   it('calls onSave with updated profile when save button is pressed', () => {
-    const { getByTestId } = render(
-      <ProfileForm profile={defaultProfile} onSave={mockOnSave} />
-    );
+    const { getByTestId } = render(<ProfileForm profile={defaultProfile} onSave={mockOnSave} />);
 
     fireEvent.changeText(getByTestId('profile-name-input'), 'Alice');
     fireEvent.changeText(getByTestId('profile-age-input'), '25');
@@ -78,14 +72,12 @@ describe('ProfileForm', () => {
         age: 25,
         dailyWaterGoalMl: 1500,
         defaultVolumePresetId: 'glass',
-      })
+      }),
     );
   });
 
   it('saves undefined for empty numeric fields', () => {
-    const { getByTestId } = render(
-      <ProfileForm profile={defaultProfile} onSave={mockOnSave} />
-    );
+    const { getByTestId } = render(<ProfileForm profile={defaultProfile} onSave={mockOnSave} />);
 
     fireEvent.press(getByTestId('profile-save-button'));
 
@@ -95,13 +87,13 @@ describe('ProfileForm', () => {
         weightKg: undefined,
         heightCm: undefined,
         dailyWaterGoalMl: undefined,
-      })
+      }),
     );
   });
 
   it('shows saved confirmation banner after saving and hides it after 2s', () => {
     const { getByTestId, queryByTestId } = render(
-      <ProfileForm profile={defaultProfile} onSave={mockOnSave} />
+      <ProfileForm profile={defaultProfile} onSave={mockOnSave} />,
     );
 
     fireEvent.press(getByTestId('profile-save-button'));
@@ -116,9 +108,7 @@ describe('ProfileForm', () => {
   });
 
   it('updates defaultVolumePresetId when a different preset is selected', () => {
-    const { getByTestId } = render(
-      <ProfileForm profile={defaultProfile} onSave={mockOnSave} />
-    );
+    const { getByTestId } = render(<ProfileForm profile={defaultProfile} onSave={mockOnSave} />);
 
     // Open the volume selector modal and pick pint
     fireEvent.press(getByTestId('volume-selector-button'));
@@ -127,7 +117,7 @@ describe('ProfileForm', () => {
     fireEvent.press(getByTestId('profile-save-button'));
 
     expect(mockOnSave).toHaveBeenCalledWith(
-      expect.objectContaining({ defaultVolumePresetId: 'pint' })
+      expect.objectContaining({ defaultVolumePresetId: 'pint' }),
     );
   });
 });

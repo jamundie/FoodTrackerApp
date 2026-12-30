@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
-import WaterVolumeSelector from '../../WaterVolumeSelector';
-import { VOLUME_PRESETS, VolumePreset } from '../../../types/tracking';
+import WaterVolumeSelector from '@/components/WaterVolumeSelector';
+import { VOLUME_PRESETS, VolumePreset } from '@/types/tracking';
 
 const mockOnSelect = jest.fn();
 
@@ -28,24 +28,26 @@ describe('WaterVolumeSelector', () => {
 
   it('renders a different short label when selectedPresetId changes', () => {
     const { getByText } = render(
-      <WaterVolumeSelector selectedPresetId="pint" onSelect={mockOnSelect} />
+      <WaterVolumeSelector selectedPresetId="pint" onSelect={mockOnSelect} />,
     );
     expect(getByText('Pint')).toBeTruthy();
   });
 
   it('opens modal when button is pressed', () => {
     const { getByTestId, getByText } = render(<WaterVolumeSelector {...defaultProps} />);
-    
+
     fireEvent.press(getByTestId('volume-selector-button'));
-    
+
     expect(getByText('Select Volume')).toBeTruthy();
   });
 
   it('lists all presets in the modal', () => {
-    const { getByTestId, getAllByText, getByText } = render(<WaterVolumeSelector {...defaultProps} />);
-    
+    const { getByTestId, getAllByText, getByText } = render(
+      <WaterVolumeSelector {...defaultProps} />,
+    );
+
     fireEvent.press(getByTestId('volume-selector-button'));
-    
+
     VOLUME_PRESETS.forEach((preset) => {
       // Use getAllByText since the selected preset label also appears on the trigger button
       expect(getAllByText(preset.label).length).toBeGreaterThanOrEqual(1);
@@ -56,10 +58,10 @@ describe('WaterVolumeSelector', () => {
 
   it('calls onSelect with the chosen preset and closes modal', () => {
     const { getByTestId, queryByText } = render(<WaterVolumeSelector {...defaultProps} />);
-    
+
     fireEvent.press(getByTestId('volume-selector-button'));
     fireEvent.press(getByTestId('volume-option-pint'));
-    
+
     const expectedPreset = VOLUME_PRESETS.find((p) => p.id === 'pint') as VolumePreset;
     expect(mockOnSelect).toHaveBeenCalledWith(expectedPreset);
     expect(queryByText('Select Volume')).toBeNull();
@@ -67,9 +69,9 @@ describe('WaterVolumeSelector', () => {
 
   it('highlights the currently selected option', () => {
     const { getByTestId } = render(<WaterVolumeSelector {...defaultProps} />);
-    
+
     fireEvent.press(getByTestId('volume-selector-button'));
-    
+
     // The currently selected option should have testID volume-option-glass
     expect(getByTestId('volume-option-glass')).toBeTruthy();
   });

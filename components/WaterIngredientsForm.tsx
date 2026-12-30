@@ -1,11 +1,11 @@
-import React, { useState } from "react";
-import { View, TouchableOpacity, Alert } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { ThemedText } from "./ThemedText";
-import { IngredientFormData } from "../types/ingredient";
-import { styles } from "../styles/food.styles";
-import { Collapsible } from "./Collapsible";
-import AddIngredientModal from "./AddIngredientModal";
+import React, { useState } from 'react';
+import { View, TouchableOpacity, Alert } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { ThemedText } from './ThemedText';
+import { IngredientFormData } from '@/types/ingredient';
+import { styles } from '@/styles/food.styles';
+import { Collapsible } from './Collapsible';
+import AddIngredientModal from './AddIngredientModal';
 
 interface WaterIngredientsFormProps {
   ingredients: IngredientFormData[];
@@ -14,7 +14,7 @@ interface WaterIngredientsFormProps {
   onRemoveIngredient: (index: number) => void;
 }
 
-const INGREDIENT_FIELDS: (keyof IngredientFormData)[] = ["name", "amount", "unit", "caloriesRef"];
+const INGREDIENT_FIELDS: (keyof IngredientFormData)[] = ['name', 'amount', 'unit', 'caloriesRef'];
 
 function commitIngredientData(
   data: IngredientFormData,
@@ -57,14 +57,10 @@ export default function WaterIngredientsForm({
   };
 
   const handleDelete = (index: number, name: string) => {
-    Alert.alert(
-      "Delete ingredient?",
-      name ? `Remove "${name}" from this entry?` : undefined,
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: () => onRemoveIngredient(index) },
-      ]
-    );
+    Alert.alert('Delete ingredient?', name ? `Remove "${name}" from this entry?` : undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => onRemoveIngredient(index) },
+    ]);
   };
 
   return (
@@ -73,7 +69,7 @@ export default function WaterIngredientsForm({
         {ingredients.map((ingredient, index) => (
           <View key={index} style={styles.ingredientRow}>
             <View style={styles.ingredientRowInfo}>
-              <ThemedText type="default">{ingredient.name || "Unnamed ingredient"}</ThemedText>
+              <ThemedText type="default">{ingredient.name || 'Unnamed ingredient'}</ThemedText>
               <ThemedText type="default" style={styles.hint}>
                 {ingredient.amount} {ingredient.unit}
               </ThemedText>

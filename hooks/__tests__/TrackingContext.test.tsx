@@ -1,13 +1,18 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import { View, TouchableOpacity, Text } from 'react-native';
-import { TrackingProvider, useTracking, PAGE_SIZE, INITIAL_LOAD_DAYS } from '../TrackingContext';
-import { fetchFoodEntries, fetchEntryCounts } from '../../lib/trackingService';
-import { FoodEntry, WaterEntry, UserProfile } from '../../types/tracking';
+import {
+  TrackingProvider,
+  useTracking,
+  PAGE_SIZE,
+  INITIAL_LOAD_DAYS,
+} from '@/hooks/TrackingContext';
+import { fetchFoodEntries, fetchEntryCounts } from '@/lib/trackingService';
+import { FoodEntry, WaterEntry, UserProfile } from '@/types/tracking';
 
 // ── Mock AuthContext — overrides global jest.setup.ts mock for this test file ──
 // (keeps a user so addFoodEntry / addWaterEntry don't bail out early)
-jest.mock('../AuthContext', () => ({
+jest.mock('@/hooks/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'test-user-id', email: 'test@example.com' } }),
 }));
 
@@ -42,7 +47,10 @@ const TestTrackingComponent = () => {
       <TouchableOpacity onPress={() => addFoodEntry(mockFoodEntry)} testID="add-food-entry-button">
         <Text>Add Food Entry</Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={() => addWaterEntry(mockWaterEntry)} testID="add-water-entry-button">
+      <TouchableOpacity
+        onPress={() => addWaterEntry(mockWaterEntry)}
+        testID="add-water-entry-button"
+      >
         <Text>Add Water Entry</Text>
       </TouchableOpacity>
     </View>
@@ -62,7 +70,10 @@ const TestProfileComponent = () => {
     <View>
       <Text testID="display-name">{userProfile.displayName}</Text>
       <Text testID="default-preset">{userProfile.defaultVolumePresetId}</Text>
-      <TouchableOpacity onPress={() => updateUserProfile(updatedProfile)} testID="update-profile-button">
+      <TouchableOpacity
+        onPress={() => updateUserProfile(updatedProfile)}
+        testID="update-profile-button"
+      >
         <Text>Update Profile</Text>
       </TouchableOpacity>
     </View>
@@ -76,7 +87,7 @@ describe('TrackingContext', () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestTrackingComponent />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
     expect(getByTestId('food-entries-count').props.children).toBe(0);
@@ -87,7 +98,7 @@ describe('TrackingContext', () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestTrackingComponent />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
     // Wait for initial load to settle before interacting
@@ -104,7 +115,7 @@ describe('TrackingContext', () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestTrackingComponent />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
     await waitFor(() => expect(getByTestId('loading').props.children).toBe('ready'));
@@ -130,7 +141,9 @@ describe('TrackingContext', () => {
     };
 
     const { getByTestId } = render(<TestComponentWithoutProvider />);
-    expect(getByTestId('error').props.children).toBe('useTracking must be used within a TrackingProvider');
+    expect(getByTestId('error').props.children).toBe(
+      'useTracking must be used within a TrackingProvider',
+    );
 
     console.error = originalError;
   });
@@ -139,7 +152,7 @@ describe('TrackingContext', () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestTrackingComponent />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
     await waitFor(() => expect(getByTestId('loading').props.children).toBe('ready'));
@@ -159,7 +172,7 @@ describe('TrackingContext — userProfile', () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestProfileComponent />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
     expect(getByTestId('display-name').props.children).toBe('');
@@ -170,7 +183,7 @@ describe('TrackingContext — userProfile', () => {
     const { getByTestId } = render(
       <TrackingProvider>
         <TestProfileComponent />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
 
     fireEvent.press(getByTestId('update-profile-button'));
@@ -184,7 +197,11 @@ describe('TrackingContext — userProfile', () => {
     const mockFetchCounts = fetchEntryCounts as jest.Mock;
 
     const food = (id: string, timestamp: string): FoodEntry => ({
-      id, mealName: id, category: 'Lunch', timestamp, ingredients: [],
+      id,
+      mealName: id,
+      category: 'Lunch',
+      timestamp,
+      ingredients: [],
     });
 
     const LoadMoreComponent = () => {
@@ -206,7 +223,7 @@ describe('TrackingContext — userProfile', () => {
       const utils = render(
         <TrackingProvider>
           <LoadMoreComponent />
-        </TrackingProvider>
+        </TrackingProvider>,
       );
       await waitFor(() => expect(utils.getByTestId('loading').props.children).toBe('ready'));
       return utils;
@@ -285,7 +302,7 @@ describe('TrackingContext — userProfile', () => {
         <TrackingProvider>
           <TestTrackingComponent />
           <LoadMoreComponent />
-        </TrackingProvider>
+        </TrackingProvider>,
       );
       await waitFor(() => expect(getByTestId('count').props.children).toBe(10));
 

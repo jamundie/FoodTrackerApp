@@ -22,16 +22,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     // Keep session in sync with Supabase auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
     });
 
     const init = async () => {
-      const { data: { session: existing } } = await supabase.auth.getSession();
+      const {
+        data: { session: existing },
+      } = await supabase.auth.getSession();
 
       // Auto-sign-in for local development when no session is cached
       if (!existing && __DEV__ && DEV_EMAIL && DEV_PASSWORD) {
-        const { data } = await supabase.auth.signInWithPassword({ email: DEV_EMAIL, password: DEV_PASSWORD });
+        const { data } = await supabase.auth.signInWithPassword({
+          email: DEV_EMAIL,
+          password: DEV_PASSWORD,
+        });
         setSession(data.session);
       } else {
         setSession(existing);
@@ -59,7 +66,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ session, user: session?.user ?? null, loading, signUp, signIn, signOut }}>
+    <AuthContext.Provider
+      value={{ session, user: session?.user ?? null, loading, signUp, signIn, signOut }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Modal,
   View,
@@ -7,9 +7,9 @@ import {
   StyleSheet,
   ActivityIndicator,
   Alert,
-} from "react-native";
-import { CameraView, useCameraPermissions } from "expo-camera";
-import { searchFoodByBarcode, FoodSearchResult } from "@/lib/openFoodFactsService";
+} from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { searchFoodByBarcode, FoodSearchResult } from '@/lib/openFoodFactsService';
 
 interface BarcodeScannerModalProps {
   visible: boolean;
@@ -47,14 +47,14 @@ export default function BarcodeScannerModal({
           onClose();
         } else {
           Alert.alert(
-            "Not Found",
-            "No product found for this barcode. Try searching by name instead.",
-            [{ text: "OK", onPress: () => setScanning(true) }],
+            'Not Found',
+            'No product found for this barcode. Try searching by name instead.',
+            [{ text: 'OK', onPress: () => setScanning(true) }],
           );
         }
       } catch {
-        Alert.alert("Error", "Failed to look up barcode. Please try again.", [
-          { text: "OK", onPress: () => setScanning(true) },
+        Alert.alert('Error', 'Failed to look up barcode. Please try again.', [
+          { text: 'OK', onPress: () => setScanning(true) },
         ]);
       } finally {
         setLoading(false);
@@ -94,7 +94,7 @@ export default function BarcodeScannerModal({
             <CameraView
               style={styles.camera}
               facing="back"
-              barcodeScannerSettings={{ barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e"] }}
+              barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
               onBarcodeScanned={scanning ? handleBarcode : undefined}
             />
 
@@ -116,9 +116,7 @@ export default function BarcodeScannerModal({
               </View>
             ) : (
               <View style={styles.instructions}>
-                <Text style={styles.instructionsText}>
-                  Align the barcode within the frame
-                </Text>
+                <Text style={styles.instructionsText}>Align the barcode within the frame</Text>
               </View>
             )}
 
@@ -137,7 +135,7 @@ const VIEWFINDER_SIZE = 250;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#000",
+    backgroundColor: '#000',
   },
   camera: {
     flex: 1,
@@ -147,99 +145,99 @@ const styles = StyleSheet.create({
   },
   topOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: 'rgba(0,0,0,0.6)',
   },
   middleRow: {
-    flexDirection: "row",
+    flexDirection: 'row',
     height: VIEWFINDER_SIZE,
   },
   sideOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: 'rgba(0,0,0,0.6)',
   },
   viewfinder: {
     width: VIEWFINDER_SIZE,
     borderWidth: 2,
-    borderColor: "#fff",
+    borderColor: '#fff',
     borderRadius: 4,
   },
   bottomOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: 'rgba(0,0,0,0.6)',
   },
   instructions: {
-    position: "absolute",
+    position: 'absolute',
     bottom: 120,
     left: 0,
     right: 0,
-    alignItems: "center",
+    alignItems: 'center',
   },
   instructionsText: {
-    color: "#fff",
+    color: '#fff',
     fontSize: 14,
-    textAlign: "center",
-    backgroundColor: "rgba(0,0,0,0.5)",
+    textAlign: 'center',
+    backgroundColor: 'rgba(0,0,0,0.5)',
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 8,
   },
   loadingContainer: {
-    position: "absolute",
+    position: 'absolute',
     bottom: 120,
     left: 0,
     right: 0,
-    alignItems: "center",
+    alignItems: 'center',
     gap: 8,
   },
   loadingText: {
-    color: "#fff",
+    color: '#fff',
     fontSize: 14,
   },
   closeButton: {
-    position: "absolute",
+    position: 'absolute',
     bottom: 50,
-    alignSelf: "center",
-    backgroundColor: "rgba(255,255,255,0.2)",
+    alignSelf: 'center',
+    backgroundColor: 'rgba(255,255,255,0.2)',
     paddingHorizontal: 32,
     paddingVertical: 14,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.4)",
+    borderColor: 'rgba(255,255,255,0.4)',
   },
   closeButtonText: {
-    color: "#fff",
+    color: '#fff',
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: '600',
   },
   permissionContainer: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
+    justifyContent: 'center',
+    alignItems: 'center',
     padding: 24,
     gap: 16,
   },
   permissionText: {
-    color: "#fff",
+    color: '#fff',
     fontSize: 16,
-    textAlign: "center",
+    textAlign: 'center',
   },
   permissionButton: {
-    backgroundColor: "#007bff",
+    backgroundColor: '#007bff',
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
   },
   permissionButtonText: {
-    color: "#fff",
+    color: '#fff',
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: '600',
   },
   cancelButton: {
     paddingHorizontal: 24,
     paddingVertical: 12,
   },
   cancelButtonText: {
-    color: "#aaa",
+    color: '#aaa',
     fontSize: 16,
   },
 });

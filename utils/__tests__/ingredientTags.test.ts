@@ -1,4 +1,4 @@
-import { tagIngredient, TAG_RULES } from '../../lib/ingredientTags';
+import { tagIngredient, TAG_RULES } from '@/lib/ingredientTags';
 
 describe('ingredientTags', () => {
   describe('tagIngredient', () => {

@@ -6,7 +6,7 @@ jest.unmock('../useRefreshOnFocus');
 const mockUseFocusEffect = jest.fn();
 jest.mock('expo-router', () => ({ useFocusEffect: (cb: () => void) => mockUseFocusEffect(cb) }));
 
-import { useRefreshOnFocus } from '../useRefreshOnFocus';
+import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 
 describe('useRefreshOnFocus', () => {
   beforeEach(() => jest.clearAllMocks());

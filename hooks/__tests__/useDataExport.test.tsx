@@ -1,12 +1,12 @@
 import React from 'react';
 import { renderHook, act } from '@testing-library/react-native';
-import { useDataExport } from '../useDataExport';
-import { useTracking } from '../TrackingContext';
-import { shareWorkbook } from '../../utils/exportWorkbook';
-import { fetchAllEntriesSince } from '../../lib/trackingService';
+import { useDataExport } from '@/hooks/useDataExport';
+import { useTracking } from '@/hooks/TrackingContext';
+import { shareWorkbook } from '@/utils/exportWorkbook';
+import { fetchAllEntriesSince } from '@/lib/trackingService';
 
-jest.mock('../TrackingContext');
-jest.mock('../../utils/exportWorkbook');
+jest.mock('@/hooks/TrackingContext');
+jest.mock('@/utils/exportWorkbook');
 
 const mockUseTracking = useTracking as jest.Mock;
 const mockFetchAll = fetchAllEntriesSince as jest.Mock;
@@ -24,10 +24,16 @@ describe('useDataExport', () => {
     mockShare.mockResolvedValue(undefined);
     mockUseTracking.mockReturnValue({ userProfile: null });
     mockFetchAll.mockResolvedValue({
-      foodEntries: [{
-        id: 'f1', mealName: 'Toast', category: 'Breakfast', timestamp: ts(1),
-        ingredients: [], totalCalories: 200,
-      }],
+      foodEntries: [
+        {
+          id: 'f1',
+          mealName: 'Toast',
+          category: 'Breakfast',
+          timestamp: ts(1),
+          ingredients: [],
+          totalCalories: 200,
+        },
+      ],
       waterEntries: [],
       bowelEntries: [],
     });

@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
-import SignUpScreen from '../../../app/(auth)/sign-up';
+import SignUpScreen from '@/app/(auth)/sign-up';
 
 const mockSignUp = jest.fn();
 
@@ -11,7 +11,9 @@ describe('SignUpScreen', () => {
   beforeEach(() => mockSignUp.mockReset());
 
   it('shows the invite-only message when sign-ups are disabled', async () => {
-    mockSignUp.mockResolvedValue({ error: { message: 'Signups not allowed for this instance', code: 'signup_disabled' } });
+    mockSignUp.mockResolvedValue({
+      error: { message: 'Signups not allowed for this instance', code: 'signup_disabled' },
+    });
     const { getByPlaceholderText, getByText, findByText } = render(<SignUpScreen />);
 
     fireEvent.changeText(getByPlaceholderText('you@example.com'), 'a@b.com');

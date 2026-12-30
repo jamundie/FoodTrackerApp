@@ -1,9 +1,9 @@
-import React, { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity } from "react-native";
-import { ThemedText } from "./ThemedText";
-import WaterVolumeSelector from "./WaterVolumeSelector";
-import { profileStyles } from "../styles/profile.styles";
-import { UserProfile, VolumePreset } from "../types/tracking";
+import React, { useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity } from 'react-native';
+import { ThemedText } from './ThemedText';
+import WaterVolumeSelector from './WaterVolumeSelector';
+import { profileStyles } from '@/styles/profile.styles';
+import { UserProfile, VolumePreset } from '@/types/tracking';
 
 interface ProfileFormProps {
   profile: UserProfile;
@@ -12,25 +12,29 @@ interface ProfileFormProps {
 
 export default function ProfileForm({ profile, onSave }: ProfileFormProps) {
   const [displayName, setDisplayName] = useState(profile.displayName);
-  const [age, setAge] = useState(profile.age !== undefined ? String(profile.age) : "");
-  const [weightKg, setWeightKg] = useState(profile.weightKg !== undefined ? String(profile.weightKg) : "");
-  const [heightCm, setHeightCm] = useState(profile.heightCm !== undefined ? String(profile.heightCm) : "");
+  const [age, setAge] = useState(profile.age !== undefined ? String(profile.age) : '');
+  const [weightKg, setWeightKg] = useState(
+    profile.weightKg !== undefined ? String(profile.weightKg) : '',
+  );
+  const [heightCm, setHeightCm] = useState(
+    profile.heightCm !== undefined ? String(profile.heightCm) : '',
+  );
   const [dailyWaterGoalMl, setDailyWaterGoalMl] = useState(
-    profile.dailyWaterGoalMl !== undefined ? String(profile.dailyWaterGoalMl) : ""
+    profile.dailyWaterGoalMl !== undefined ? String(profile.dailyWaterGoalMl) : '',
   );
   const [defaultVolumePresetId, setDefaultVolumePresetId] = useState(profile.defaultVolumePresetId);
   // Nutrition goals
   const [dailyCalorieGoal, setDailyCalorieGoal] = useState(
-    profile.dailyCalorieGoal !== undefined ? String(profile.dailyCalorieGoal) : ""
+    profile.dailyCalorieGoal !== undefined ? String(profile.dailyCalorieGoal) : '',
   );
   const [dailyProteinGoal, setDailyProteinGoal] = useState(
-    profile.dailyProteinGoal !== undefined ? String(profile.dailyProteinGoal) : ""
+    profile.dailyProteinGoal !== undefined ? String(profile.dailyProteinGoal) : '',
   );
   const [dailyCarbGoal, setDailyCarbGoal] = useState(
-    profile.dailyCarbGoal !== undefined ? String(profile.dailyCarbGoal) : ""
+    profile.dailyCarbGoal !== undefined ? String(profile.dailyCarbGoal) : '',
   );
   const [dailyFatGoal, setDailyFatGoal] = useState(
-    profile.dailyFatGoal !== undefined ? String(profile.dailyFatGoal) : ""
+    profile.dailyFatGoal !== undefined ? String(profile.dailyFatGoal) : '',
   );
   const [saved, setSaved] = useState(false);
 
@@ -42,14 +46,14 @@ export default function ProfileForm({ profile, onSave }: ProfileFormProps) {
     const updated: UserProfile = {
       displayName,
       defaultVolumePresetId,
-      age: age !== "" ? Number(age) : undefined,
-      weightKg: weightKg !== "" ? Number(weightKg) : undefined,
-      heightCm: heightCm !== "" ? Number(heightCm) : undefined,
-      dailyWaterGoalMl: dailyWaterGoalMl !== "" ? Number(dailyWaterGoalMl) : undefined,
-      dailyCalorieGoal: dailyCalorieGoal !== "" ? Number(dailyCalorieGoal) : undefined,
-      dailyProteinGoal: dailyProteinGoal !== "" ? Number(dailyProteinGoal) : undefined,
-      dailyCarbGoal:    dailyCarbGoal    !== "" ? Number(dailyCarbGoal)    : undefined,
-      dailyFatGoal:     dailyFatGoal     !== "" ? Number(dailyFatGoal)     : undefined,
+      age: age !== '' ? Number(age) : undefined,
+      weightKg: weightKg !== '' ? Number(weightKg) : undefined,
+      heightCm: heightCm !== '' ? Number(heightCm) : undefined,
+      dailyWaterGoalMl: dailyWaterGoalMl !== '' ? Number(dailyWaterGoalMl) : undefined,
+      dailyCalorieGoal: dailyCalorieGoal !== '' ? Number(dailyCalorieGoal) : undefined,
+      dailyProteinGoal: dailyProteinGoal !== '' ? Number(dailyProteinGoal) : undefined,
+      dailyCarbGoal: dailyCarbGoal !== '' ? Number(dailyCarbGoal) : undefined,
+      dailyFatGoal: dailyFatGoal !== '' ? Number(dailyFatGoal) : undefined,
     };
     onSave(updated);
     setSaved(true);
@@ -128,7 +132,9 @@ export default function ProfileForm({ profile, onSave }: ProfileFormProps) {
               testID="profile-water-goal-input"
             />
           </View>
-          <View style={[profileStyles.fieldRow, profileStyles.fieldRowLast, profileStyles.volumeRow]}>
+          <View
+            style={[profileStyles.fieldRow, profileStyles.fieldRowLast, profileStyles.volumeRow]}
+          >
             <ThemedText style={profileStyles.volumeLabel}>Default Glass Size</ThemedText>
             <WaterVolumeSelector
               selectedPresetId={defaultVolumePresetId}

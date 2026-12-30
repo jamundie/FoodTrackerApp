@@ -1,8 +1,8 @@
 import React from 'react';
 import { render, fireEvent, within } from '@testing-library/react-native';
 import { Alert } from 'react-native';
-import WaterEntriesList from '../../WaterEntriesList';
-import { WaterEntry } from '../../../types/tracking';
+import WaterEntriesList from '@/components/WaterEntriesList';
+import { WaterEntry } from '@/types/tracking';
 
 const mockWaterEntries: WaterEntry[] = [
   {
@@ -10,7 +10,14 @@ const mockWaterEntries: WaterEntry[] = [
     entryName: 'Morning hydration',
     timestamp: '2025-08-04T08:00:00.000Z',
     ingredients: [
-      { id: '1-1', name: 'Lemon juice', amount: 30, unit: 'ml', caloriesPer100g: 22, calculatedCalories: 6.6 },
+      {
+        id: '1-1',
+        name: 'Lemon juice',
+        amount: 30,
+        unit: 'ml',
+        caloriesPer100g: 22,
+        calculatedCalories: 6.6,
+      },
     ],
     volumePresetId: 'glass',
     volumeMl: 250,
@@ -21,7 +28,14 @@ const mockWaterEntries: WaterEntry[] = [
     entryName: 'Post-workout drink',
     timestamp: '2025-08-04T15:30:00.000Z',
     ingredients: [
-      { id: '2-1', name: 'Protein powder', amount: 25, unit: 'g', caloriesPer100g: 380, calculatedCalories: 95 },
+      {
+        id: '2-1',
+        name: 'Protein powder',
+        amount: 25,
+        unit: 'g',
+        caloriesPer100g: 380,
+        calculatedCalories: 95,
+      },
       { id: '2-2', name: 'Water', amount: 500, unit: 'ml' },
     ],
     volumePresetId: 'pint',
@@ -42,7 +56,14 @@ const mockWaterEntries: WaterEntry[] = [
     entryName: 'Evening tea',
     timestamp: '2025-08-02T20:00:00.000Z',
     ingredients: [
-      { id: '4-1', name: 'Honey', amount: 1, unit: 'piece', caloriesPer100g: 304, calculatedCalories: 304 },
+      {
+        id: '4-1',
+        name: 'Honey',
+        amount: 1,
+        unit: 'piece',
+        caloriesPer100g: 304,
+        calculatedCalories: 304,
+      },
     ],
     volumePresetId: 'cup_regular',
     volumeMl: 240,
@@ -70,7 +91,9 @@ describe('WaterEntriesList', () => {
   });
 
   it('displays ingredients count and volume when available', () => {
-    const { getByText, getAllByText } = render(<WaterEntriesList waterEntries={mockWaterEntries} />);
+    const { getByText, getAllByText } = render(
+      <WaterEntriesList waterEntries={mockWaterEntries} />,
+    );
     expect(getByText('1 Glass • 280 ml')).toBeTruthy();
     // '1 ingredient' appears for entries 1 and 4 — use getAllByText
     expect(getAllByText('1 ingredient').length).toBeGreaterThanOrEqual(1);
@@ -97,7 +120,7 @@ describe('WaterEntriesList', () => {
   it('renders edit button and calls onEditEntry when pressed', () => {
     const onEdit = jest.fn();
     const { getByTestId } = render(
-      <WaterEntriesList waterEntries={[mockWaterEntries[0]]} onEditEntry={onEdit} />
+      <WaterEntriesList waterEntries={[mockWaterEntries[0]]} onEditEntry={onEdit} />,
     );
     fireEvent.press(getByTestId('edit-water-entry-1'));
     expect(onEdit).toHaveBeenCalledWith(mockWaterEntries[0]);
@@ -105,7 +128,11 @@ describe('WaterEntriesList', () => {
 
   it('places edit and delete buttons in the same header row as the entry name', () => {
     const { getByTestId } = render(
-      <WaterEntriesList waterEntries={[mockWaterEntries[0]]} onEditEntry={jest.fn()} onDeleteEntry={jest.fn()} />
+      <WaterEntriesList
+        waterEntries={[mockWaterEntries[0]]}
+        onEditEntry={jest.fn()}
+        onDeleteEntry={jest.fn()}
+      />,
     );
     const header = within(getByTestId('water-entry-header-1'));
     expect(header.getByText('Morning hydration')).toBeTruthy();
@@ -117,34 +144,37 @@ describe('WaterEntriesList', () => {
     const alertSpy = jest.spyOn(Alert, 'alert');
     const onDelete = jest.fn();
     const { getByTestId } = render(
-      <WaterEntriesList waterEntries={[mockWaterEntries[0]]} onDeleteEntry={onDelete} />
+      <WaterEntriesList waterEntries={[mockWaterEntries[0]]} onDeleteEntry={onDelete} />,
     );
     fireEvent.press(getByTestId('delete-water-entry-1'));
     expect(alertSpy).toHaveBeenCalledWith(
       'Delete Entry',
       'Delete "Morning hydration"?',
-      expect.any(Array)
+      expect.any(Array),
     );
   });
 
   it('uses correct plural form for ingredients', () => {
-    const { getByText } = render(
-      <WaterEntriesList waterEntries={[mockWaterEntries[0]]} />
-    );
+    const { getByText } = render(<WaterEntriesList waterEntries={[mockWaterEntries[0]]} />);
     expect(getByText('1 ingredient')).toBeTruthy();
   });
 });
 
 describe('WaterEntriesList pagination', () => {
   const entry: WaterEntry = {
-    id: 'w1', entryName: 'Glass', timestamp: '2025-08-04T12:00:00.000Z',
-    ingredients: [], volumePresetId: 'glass', volumeMl: 250, totalVolume: 250,
+    id: 'w1',
+    entryName: 'Glass',
+    timestamp: '2025-08-04T12:00:00.000Z',
+    ingredients: [],
+    volumePresetId: 'glass',
+    volumeMl: 250,
+    totalVolume: 250,
   };
 
   test('shows Load more only when more entries exist and calls onLoadMore', () => {
     const onLoadMore = jest.fn();
     const { getByTestId, queryByTestId, rerender } = render(
-      <WaterEntriesList waterEntries={[entry]} hasMore onLoadMore={onLoadMore} />
+      <WaterEntriesList waterEntries={[entry]} hasMore onLoadMore={onLoadMore} />,
     );
     fireEvent.press(getByTestId('load-more-water'));
     expect(onLoadMore).toHaveBeenCalledTimes(1);

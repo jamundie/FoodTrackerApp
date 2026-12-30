@@ -2,9 +2,9 @@ import React from 'react';
 import { View, TouchableOpacity, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemedText } from './ThemedText';
-import { WaterEntry, VOLUME_PRESETS } from '../types/tracking';
+import { WaterEntry, VOLUME_PRESETS } from '@/types/tracking';
 import LoadMoreButton from './LoadMoreButton';
-import { styles } from '../styles/food.styles';
+import { styles } from '@/styles/food.styles';
 
 export interface WaterEntriesListProps {
   waterEntries: WaterEntry[];
@@ -16,20 +16,24 @@ export interface WaterEntriesListProps {
   onLoadMore?: () => void;
 }
 
-export default function WaterEntriesList({ waterEntries, onEditEntry, onDeleteEntry, totalCount, hasMore, loadingMore, onLoadMore }: WaterEntriesListProps) {
+export default function WaterEntriesList({
+  waterEntries,
+  onEditEntry,
+  onDeleteEntry,
+  totalCount,
+  hasMore,
+  loadingMore,
+  onLoadMore,
+}: WaterEntriesListProps) {
   if (waterEntries.length === 0) {
     return null;
   }
 
   const handleDelete = (entry: WaterEntry) => {
-    Alert.alert(
-      'Delete Entry',
-      `Delete "${entry.entryName}"?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => onDeleteEntry?.(entry.id) },
-      ]
-    );
+    Alert.alert('Delete Entry', `Delete "${entry.entryName}"?`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => onDeleteEntry?.(entry.id) },
+    ]);
   };
 
   return (
@@ -46,7 +50,9 @@ export default function WaterEntriesList({ waterEntries, onEditEntry, onDeleteEn
           return (
             <View key={entry.id} style={styles.entryCard}>
               <View style={styles.entryCardHeader} testID={`water-entry-header-${entry.id}`}>
-                <ThemedText type="defaultSemiBold" style={styles.entryCardTitle}>{entry.entryName}</ThemedText>
+                <ThemedText type="defaultSemiBold" style={styles.entryCardTitle}>
+                  {entry.entryName}
+                </ThemedText>
                 {(onEditEntry || onDeleteEntry) && (
                   <View style={styles.entryCardActions}>
                     {onEditEntry && (
@@ -85,9 +91,10 @@ export default function WaterEntriesList({ waterEntries, onEditEntry, onDeleteEn
               </ThemedText>
             </View>
           );
-        })
-      }
-      {hasMore && onLoadMore && <LoadMoreButton loading={loadingMore} onPress={onLoadMore} testID="load-more-water" />}
+        })}
+      {hasMore && onLoadMore && (
+        <LoadMoreButton loading={loadingMore} onPress={onLoadMore} testID="load-more-water" />
+      )}
     </View>
   );
 }

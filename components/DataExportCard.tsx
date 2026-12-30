@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { TouchableOpacity, ActivityIndicator } from 'react-native';
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
-import { useDataExport } from '../hooks/useDataExport';
-import type { ExportRangeKey } from '../utils/dateUtils';
-import { statsStyles as styles } from '../styles/stats.styles';
+import { useDataExport } from '@/hooks/useDataExport';
+import type { ExportRangeKey } from '@/utils/dateUtils';
+import { statsStyles as styles } from '@/styles/stats.styles';
 
 const EXPORT_OPTIONS: { key: ExportRangeKey; label: string }[] = [
   { key: '7d', label: 'Last 7 days' },

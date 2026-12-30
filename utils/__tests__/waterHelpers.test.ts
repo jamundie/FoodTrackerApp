@@ -1,5 +1,9 @@
-import { calculateTotalVolume, processWaterIngredients, createWaterEntry } from '../waterHelpers';
-import { IngredientFormData } from '../../types/ingredient';
+import {
+  calculateTotalVolume,
+  processWaterIngredients,
+  createWaterEntry,
+} from '@/utils/waterHelpers';
+import { IngredientFormData } from '@/types/ingredient';
 
 describe('waterHelpers', () => {
   describe('calculateTotalVolume', () => {
@@ -8,7 +12,7 @@ describe('waterHelpers', () => {
         { id: '1', name: 'Water', amount: 500, unit: 'ml' as const },
         { id: '2', name: 'Juice', amount: 250, unit: 'ml' as const },
       ];
-      
+
       expect(calculateTotalVolume(ingredients)).toBe(750);
     });
 
@@ -18,7 +22,7 @@ describe('waterHelpers', () => {
         { id: '2', name: 'Powder', amount: 25, unit: 'g' as const },
         { id: '3', name: 'Honey', amount: 2, unit: 'piece' as const },
       ];
-      
+
       expect(calculateTotalVolume(ingredients)).toBe(500);
     });
 
@@ -31,7 +35,7 @@ describe('waterHelpers', () => {
         { id: '1', name: 'Powder', amount: 25, unit: 'g' as const },
         { id: '2', name: 'Tablets', amount: 2, unit: 'piece' as const },
       ];
-      
+
       expect(calculateTotalVolume(ingredients)).toBe(0);
     });
   });
@@ -135,7 +139,14 @@ describe('waterHelpers', () => {
   describe('createWaterEntry', () => {
     test('creates water entry with all fields', () => {
       const ingredients = [
-        { id: '1', name: 'Lemon juice', amount: 30, unit: 'ml' as const, caloriesPer100g: 22, calculatedCalories: 6.6 },
+        {
+          id: '1',
+          name: 'Lemon juice',
+          amount: 30,
+          unit: 'ml' as const,
+          caloriesPer100g: 22,
+          calculatedCalories: 6.6,
+        },
       ];
       const timestamp = '2025-08-04T14:30:00.000Z';
       const entryName = 'Afternoon hydration';
@@ -155,17 +166,27 @@ describe('waterHelpers', () => {
     });
 
     test('trims entry name', () => {
-      const result = createWaterEntry('  Test Entry  ', '2025-08-04T14:30:00.000Z', [], 'glass', 250);
+      const result = createWaterEntry(
+        '  Test Entry  ',
+        '2025-08-04T14:30:00.000Z',
+        [],
+        'glass',
+        250,
+      );
 
       expect(result.entryName).toBe('Test Entry');
     });
 
     test('totalVolume equals preset ml when no ml ingredients', () => {
-      const ingredients = [
-        { id: '1', name: 'Powder', amount: 25, unit: 'g' as const },
-      ];
+      const ingredients = [{ id: '1', name: 'Powder', amount: 25, unit: 'g' as const }];
 
-      const result = createWaterEntry('Test', '2025-08-04T14:30:00.000Z', ingredients, 'cup_regular', 240);
+      const result = createWaterEntry(
+        'Test',
+        '2025-08-04T14:30:00.000Z',
+        ingredients,
+        'cup_regular',
+        240,
+      );
 
       expect(result.totalVolume).toBe(240);
     });
@@ -182,7 +203,7 @@ describe('waterHelpers', () => {
     test('generates unique ID', async () => {
       const entry1 = createWaterEntry('Entry 1', '2025-08-04T14:30:00.000Z', [], 'glass', 250);
       // Small delay to ensure different timestamp
-      await new Promise(resolve => setTimeout(resolve, 1));
+      await new Promise((resolve) => setTimeout(resolve, 1));
       const entry2 = createWaterEntry('Entry 2', '2025-08-04T14:30:00.000Z', [], 'glass', 250);
 
       expect(entry1.id).not.toBe(entry2.id);

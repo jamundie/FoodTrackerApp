@@ -18,13 +18,13 @@ type RecentActivitiesProps = {
   maxEntries?: number;
 };
 
-export default function RecentActivities({ 
-  foodEntries, 
-  waterEntries, 
-  maxEntries = 10 
+export default function RecentActivities({
+  foodEntries,
+  waterEntries,
+  maxEntries = 10,
 }: RecentActivitiesProps) {
   // Convert food entries to activity entries
-  const foodActivities: ActivityEntry[] = foodEntries.map(entry => ({
+  const foodActivities: ActivityEntry[] = foodEntries.map((entry) => ({
     id: entry.id,
     type: 'food' as const,
     timestamp: entry.timestamp,
@@ -32,11 +32,11 @@ export default function RecentActivities({
     subtitle: `${entry.category} • ${entry.ingredients.length} ingredients${
       entry.totalCalories ? ` • ${Math.round(entry.totalCalories)} cal` : ''
     }`,
-    icon: '🍳'
+    icon: '🍳',
   }));
 
   // Convert water entries to activity entries
-  const waterActivities: ActivityEntry[] = waterEntries.map(entry => ({
+  const waterActivities: ActivityEntry[] = waterEntries.map((entry) => ({
     id: entry.id,
     type: 'water' as const,
     timestamp: entry.timestamp,
@@ -44,7 +44,7 @@ export default function RecentActivities({
     subtitle: `${entry.ingredients.length} ingredients${
       entry.totalVolume ? ` • ${Math.round(entry.totalVolume)}ml` : ''
     }`,
-    icon: '💧'
+    icon: '💧',
   }));
 
   // Combine and sort by timestamp (most recent first)
@@ -56,16 +56,16 @@ export default function RecentActivities({
     const date = new Date(timestamp);
     const now = new Date();
     const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
-    
+
     if (diffInHours < 1) {
       const diffInMinutes = Math.floor(diffInHours * 60);
       return diffInMinutes < 1 ? 'Just now' : `${diffInMinutes}m ago`;
     } else if (diffInHours < 24) {
       return `${Math.floor(diffInHours)}h ago`;
     } else {
-      return date.toLocaleTimeString([], { 
-        hour: '2-digit', 
-        minute: '2-digit' 
+      return date.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
       });
     }
   };
@@ -73,7 +73,7 @@ export default function RecentActivities({
   return (
     <View style={styles.recentActivities}>
       <Text style={styles.header}>Recent Activities</Text>
-      
+
       {allActivities.length === 0 ? (
         <View style={styles.activityRow} testID="activity-row">
           <Text style={styles.activityIcon}>📝</Text>
@@ -91,9 +91,7 @@ export default function RecentActivities({
               <Text style={styles.activityTitle}>{activity.title}</Text>
               <Text style={styles.activitySubtitle}>{activity.subtitle}</Text>
             </View>
-            <Text style={styles.activityTime}>
-              {formatTime(activity.timestamp)}
-            </Text>
+            <Text style={styles.activityTime}>{formatTime(activity.timestamp)}</Text>
           </View>
         ))
       )}

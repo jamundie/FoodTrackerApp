@@ -1,8 +1,8 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
-import EditWaterEntryModal from '../../EditWaterEntryModal';
-import { TrackingProvider } from '../../../hooks/TrackingContext';
-import { WaterEntry } from '../../../types/tracking';
+import EditWaterEntryModal from '@/components/EditWaterEntryModal';
+import { TrackingProvider } from '@/hooks/TrackingContext';
+import { WaterEntry } from '@/types/tracking';
 
 const mockEntry: WaterEntry = {
   id: 'water-1',
@@ -19,7 +19,7 @@ describe('EditWaterEntryModal', () => {
     const { getByDisplayValue } = render(
       <TrackingProvider>
         <EditWaterEntryModal entry={mockEntry} visible={true} onClose={jest.fn()} />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
     expect(getByDisplayValue('Morning Glass')).toBeTruthy();
   });
@@ -28,7 +28,7 @@ describe('EditWaterEntryModal', () => {
     const { queryByText } = render(
       <TrackingProvider>
         <EditWaterEntryModal entry={mockEntry} visible={false} onClose={jest.fn()} />
-      </TrackingProvider>
+      </TrackingProvider>,
     );
     expect(queryByText('Edit Water Entry')).toBeNull();
   });

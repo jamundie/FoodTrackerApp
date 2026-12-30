@@ -1,8 +1,8 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { Alert } from 'react-native';
-import IngredientForm from '../../IngredientForm';
-import { Unit, IngredientFormData } from '../../../types/ingredient';
+import IngredientForm from '@/components/IngredientForm';
+import { Unit, IngredientFormData } from '@/types/ingredient';
 
 jest.spyOn(Alert, 'alert');
 
@@ -67,7 +67,9 @@ describe('IngredientForm', () => {
   });
 
   it('shows Add Another / Done after saving a new ingredient', () => {
-    const { getByTestId, getByPlaceholderText, getByText } = render(<IngredientForm {...mockProps} />);
+    const { getByTestId, getByPlaceholderText, getByText } = render(
+      <IngredientForm {...mockProps} />,
+    );
 
     fireEvent.press(getByTestId('add-ingredient-button'));
     fireEvent.changeText(getByPlaceholderText('Search ingredient or product…'), 'Rice');
@@ -90,7 +92,9 @@ describe('IngredientForm', () => {
   });
 
   it('updates the ingredient in place on Save when editing (no add-another prompt)', () => {
-    const { getByTestId, getByDisplayValue, queryByText } = render(<IngredientForm {...mockProps} />);
+    const { getByTestId, getByDisplayValue, queryByText } = render(
+      <IngredientForm {...mockProps} />,
+    );
 
     fireEvent.press(getByTestId('edit-ingredient-0'));
     fireEvent.changeText(getByDisplayValue('Chicken'), 'Beef');
@@ -108,7 +112,7 @@ describe('IngredientForm', () => {
     expect(Alert.alert).toHaveBeenCalledWith(
       'Delete ingredient?',
       expect.stringContaining('Chicken'),
-      expect.any(Array)
+      expect.any(Array),
     );
   });
 

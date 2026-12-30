@@ -5,10 +5,10 @@
 
 import React, { useState } from 'react';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
-import FoodSearchInput from '../../../components/FoodSearchInput';
-import * as offService from '../../../lib/openFoodFactsService';
+import FoodSearchInput from '@/components/FoodSearchInput';
+import * as offService from '@/lib/openFoodFactsService';
 
-jest.mock('../../../lib/openFoodFactsService');
+jest.mock('@/lib/openFoodFactsService');
 const mockSearch = offService.searchFoodByName as jest.Mock;
 
 const mockResult: offService.FoodSearchResult = {

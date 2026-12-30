@@ -24,7 +24,7 @@ import {
   Image,
   Keyboard,
 } from 'react-native';
-import { searchFoodByName, FoodSearchResult } from '../lib/openFoodFactsService';
+import { searchFoodByName, FoodSearchResult } from '@/lib/openFoodFactsService';
 
 interface FoodSearchInputProps {
   value: string;
@@ -148,18 +148,10 @@ export default function FoodSearchInput({
           autoCorrect={false}
           autoCapitalize="none"
         />
-        {loading && (
-          <ActivityIndicator
-            size="small"
-            color="#0a7ea4"
-            style={styles.spinner}
-          />
-        )}
+        {loading && <ActivityIndicator size="small" color="#0a7ea4" style={styles.spinner} />}
       </View>
 
-      {error ? (
-        <Text style={styles.errorText}>{error}</Text>
-      ) : null}
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {showDropdown && results.length > 0 && (
         <View style={styles.dropdown}>
@@ -178,18 +170,11 @@ export default function FoodSearchInput({
           {/* Plain ScrollView instead of FlatList — max 10 items, no virtualization
               needed, and avoids the nested VirtualizedList warning from the parent
               ScrollView on the food screen. */}
-          <ScrollView
-            style={styles.list}
-            keyboardShouldPersistTaps="handled"
-            nestedScrollEnabled
-          >
+          <ScrollView style={styles.list} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
             {results.map((item, i) => (
               <TouchableOpacity
                 key={i}
-                style={[
-                  styles.resultRow,
-                  i === results.length - 1 && styles.resultRowLast,
-                ]}
+                style={[styles.resultRow, i === results.length - 1 && styles.resultRowLast]}
                 onPress={() => handleSelect(item)}
                 activeOpacity={0.7}
               >
@@ -209,10 +194,7 @@ export default function FoodSearchInput({
                     {item.productName}
                   </Text>
                   <Text style={styles.productMeta} numberOfLines={1}>
-                    {[
-                      item.brand,
-                      `${Math.round(item.nutritionData.caloriesPer100g)} kcal/100g`,
-                    ]
+                    {[item.brand, `${Math.round(item.nutritionData.caloriesPer100g)} kcal/100g`]
                       .filter(Boolean)
                       .join(' · ')}
                   </Text>

@@ -1,10 +1,10 @@
-import React from "react";
-import { View, Text, TextInput, TouchableOpacity } from "react-native";
-import { ThemedText } from "./ThemedText";
-import { styles } from "../styles/food.styles";
-import { waterStyles } from "../styles/water.styles";
-import WaterVolumeSelector from "./WaterVolumeSelector";
-import { VolumePreset, VolumePresetId } from "../types/tracking";
+import React from 'react';
+import { View, Text, TextInput, TouchableOpacity } from 'react-native';
+import { ThemedText } from './ThemedText';
+import { styles } from '@/styles/food.styles';
+import { waterStyles } from '@/styles/water.styles';
+import WaterVolumeSelector from './WaterVolumeSelector';
+import { VolumePreset, VolumePresetId } from '@/types/tracking';
 
 export interface WaterInfoData {
   entryName: string;
@@ -45,27 +45,20 @@ export default function WaterInfoForm({
             placeholder="e.g., Morning hydration, Post-workout drink"
             placeholderTextColor="#999"
           />
-          <WaterVolumeSelector
-            selectedPresetId={volumePresetId}
-            onSelect={onVolumePresetChange}
-          />
+          <WaterVolumeSelector selectedPresetId={volumePresetId} onSelect={onVolumePresetChange} />
         </View>
       </View>
 
       <View style={styles.inputGroup}>
-        <ThemedText type="defaultSemiBold">
-          Date & Time
-        </ThemedText>
-        
+        <ThemedText type="defaultSemiBold">Date & Time</ThemedText>
+
         {/* Date Picker */}
         <TouchableOpacity
           style={styles.dropdownButton}
           onPress={onShowDatePicker}
           testID="date-picker-button"
         >
-          <Text style={styles.dropdownButtonText}>
-            {formatDisplayDate(waterInfo.selectedDate)}
-          </Text>
+          <Text style={styles.dropdownButtonText}>{formatDisplayDate(waterInfo.selectedDate)}</Text>
           <Text style={styles.dropdownArrow}>📅</Text>
         </TouchableOpacity>
 

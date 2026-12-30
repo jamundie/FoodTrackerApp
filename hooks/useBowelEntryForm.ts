@@ -1,8 +1,8 @@
 import { useState, useCallback } from 'react';
 import { Alert } from 'react-native';
 import { useTracking } from './TrackingContext';
-import { BowelEntry, BristolType, BowelUrgency, BowelVolume } from '../types/tracking';
-import { generateId, createTimestamp, getCurrentTimeSlot } from '../utils/dateUtils';
+import { BowelEntry, BristolType, BowelUrgency, BowelVolume } from '@/types/tracking';
+import { generateId, createTimestamp, getCurrentTimeSlot } from '@/utils/dateUtils';
 import { useDefaultDateTime } from './useDefaultDateTime';
 
 export type BowelFormState = {
@@ -51,17 +51,23 @@ export const useBowelEntryForm = () => {
     setPhotoUri(undefined);
   }, []);
 
-  const handleDateSelect = useCallback((date: Date) => {
-    markTouched();
-    setForm((prev) => ({ ...prev, selectedDate: date }));
-    setShowDatePicker(false);
-  }, [markTouched]);
+  const handleDateSelect = useCallback(
+    (date: Date) => {
+      markTouched();
+      setForm((prev) => ({ ...prev, selectedDate: date }));
+      setShowDatePicker(false);
+    },
+    [markTouched],
+  );
 
-  const handleTimeSelect = useCallback((hours: number, minutes: number) => {
-    markTouched();
-    setForm((prev) => ({ ...prev, selectedTime: { hours, minutes } }));
-    setShowTimePicker(false);
-  }, [markTouched]);
+  const handleTimeSelect = useCallback(
+    (hours: number, minutes: number) => {
+      markTouched();
+      setForm((prev) => ({ ...prev, selectedTime: { hours, minutes } }));
+      setShowTimePicker(false);
+    },
+    [markTouched],
+  );
 
   const toggleFalseAlarm = useCallback(() => {
     setForm((prev) => ({

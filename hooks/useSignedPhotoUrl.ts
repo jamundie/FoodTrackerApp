@@ -25,7 +25,9 @@ export function useSignedPhotoUrl(storagePath: string | undefined): string | nul
     getDecryptedPhotoUri(storagePath).then((uri: string | null) => {
       if (!cancelled) setResolvedUri(uri);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [storagePath]);
 
   return resolvedUri;

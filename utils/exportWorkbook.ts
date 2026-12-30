@@ -5,8 +5,8 @@
 import * as XLSX from 'xlsx';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { buildExportFilename } from '../lib/exportBuilder';
-import type { ExportSheets, SheetRows } from '../lib/exportBuilder';
+import { buildExportFilename } from '@/lib/exportBuilder';
+import type { ExportSheets, SheetRows } from '@/lib/exportBuilder';
 import type { ExportRange } from './dateUtils';
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

@@ -1,15 +1,15 @@
 import React from 'react';
 import { Text, ScrollView, TouchableOpacity } from 'react-native';
-import { ThemedView } from '../../components/ThemedView';
-import { ThemedText } from '../../components/ThemedText';
-import BowelEntryForm from '../../components/BowelEntryForm';
-import BowelEntriesList from '../../components/BowelEntriesList';
-import DatePickerModal from '../../components/DatePickerModal';
-import TimePickerModal from '../../components/TimePickerModal';
-import { useTracking } from '../../hooks/TrackingContext';
-import { useBowelEntryForm } from '../../hooks/useBowelEntryForm';
-import { styles } from '../../styles/food.styles';
-import { bowelStyles } from '../../styles/bowel.styles';
+import { ThemedView } from '@/components/ThemedView';
+import { ThemedText } from '@/components/ThemedText';
+import BowelEntryForm from '@/components/BowelEntryForm';
+import BowelEntriesList from '@/components/BowelEntriesList';
+import DatePickerModal from '@/components/DatePickerModal';
+import TimePickerModal from '@/components/TimePickerModal';
+import { useTracking } from '@/hooks/TrackingContext';
+import { useBowelEntryForm } from '@/hooks/useBowelEntryForm';
+import { styles } from '@/styles/food.styles';
+import { bowelStyles } from '@/styles/bowel.styles';
 
 export default function BowelScreen() {
   const { data, counts, hasMore, loadingMore, loadMore } = useTracking();

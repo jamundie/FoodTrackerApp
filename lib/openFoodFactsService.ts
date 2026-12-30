@@ -8,7 +8,7 @@
  * integrated.
  */
 
-import type { NutritionData } from '../types/ingredient';
+import type { NutritionData } from '@/types/ingredient';
 
 const BASE_URL = 'https://world.openfoodfacts.org';
 const SEARCH_FIELDS = 'product_name,brands,image_small_url,nutriments';
@@ -26,24 +26,24 @@ export type FoodSearchResult = {
 
 type OFFNutriments = {
   'energy-kcal_100g'?: number;
-  'proteins_100g'?:    number;
-  'carbohydrates_100g'?: number;
-  'fat_100g'?:         number;
-  'fiber_100g'?:       number;
-  'sugars_100g'?:      number;
-  'salt_100g'?:        number;
+  proteins_100g?: number;
+  carbohydrates_100g?: number;
+  fat_100g?: number;
+  fiber_100g?: number;
+  sugars_100g?: number;
+  salt_100g?: number;
 };
 
 type OFFProduct = {
   product_name?: string;
-  brands?:       string;
+  brands?: string;
   image_small_url?: string;
-  nutriments?:   OFFNutriments;
+  nutriments?: OFFNutriments;
 };
 
 type OFFSearchResponse = {
   products: OFFProduct[];
-  count:    number;
+  count: number;
 };
 
 // ── Mapping ───────────────────────────────────────────────────────────────────
@@ -53,12 +53,12 @@ function mapNutriments(n: OFFNutriments): NutritionData | null {
   if (kcal === undefined || kcal === null) return null;
   return {
     caloriesPer100g: kcal,
-    proteinPer100g:  n['proteins_100g'],
-    carbsPer100g:    n['carbohydrates_100g'],
-    fatPer100g:      n['fat_100g'],
-    fiberPer100g:    n['fiber_100g'],
-    sugarPer100g:    n['sugars_100g'],
-    saltPer100g:     n['salt_100g'],
+    proteinPer100g: n['proteins_100g'],
+    carbsPer100g: n['carbohydrates_100g'],
+    fatPer100g: n['fat_100g'],
+    fiberPer100g: n['fiber_100g'],
+    sugarPer100g: n['sugars_100g'],
+    saltPer100g: n['salt_100g'],
   };
 }
 
@@ -68,8 +68,8 @@ function mapProduct(p: OFFProduct): FoodSearchResult | null {
   const nutritionData = p.nutriments ? mapNutriments(p.nutriments) : null;
   if (!nutritionData) return null;
   return {
-    productName:  name,
-    brand:        p.brands?.split(',')[0]?.trim() || undefined,
+    productName: name,
+    brand: p.brands?.split(',')[0]?.trim() || undefined,
     thumbnailUrl: p.image_small_url || undefined,
     nutritionData,
   };
@@ -118,8 +118,7 @@ export async function searchFoodByName(query: string): Promise<FoodSearchResult[
  */
 export async function searchFoodByBarcode(barcode: string): Promise<FoodSearchResult | null> {
   const url =
-    `${BASE_URL}/api/v2/product/${encodeURIComponent(barcode)}.json` +
-    `?fields=${SEARCH_FIELDS}`;
+    `${BASE_URL}/api/v2/product/${encodeURIComponent(barcode)}.json` + `?fields=${SEARCH_FIELDS}`;
 
   const response = await fetch(url, {
     headers: { 'User-Agent': 'FoodTrackerApp/1.0 (health tracker; contact via GitHub)' },

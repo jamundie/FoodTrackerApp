@@ -1,18 +1,14 @@
-import {
-  DarkTheme,
-  DefaultTheme,
-  ThemeProvider,
-} from "@react-navigation/native";
-import { useFonts } from "expo-font";
-import { Slot, useRouter, useSegments } from "expo-router";
-import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
-import "react-native-reanimated";
-import React from "react";
+import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { useFonts } from 'expo-font';
+import { Slot, useRouter, useSegments } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
+import 'react-native-reanimated';
+import React from 'react';
 
-import { useColorScheme } from "@/hooks/useColorScheme";
-import { AuthProvider, useAuth } from "@/hooks/AuthContext";
-import { TrackingProvider } from "@/hooks/TrackingContext";
+import { useColorScheme } from '@/hooks/useColorScheme';
+import { AuthProvider, useAuth } from '@/hooks/AuthContext';
+import { TrackingProvider } from '@/hooks/TrackingContext';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -25,12 +21,12 @@ function AuthGate() {
   useEffect(() => {
     if (loading) return;
 
-    const inAuthGroup = segments[0] === "(auth)";
+    const inAuthGroup = segments[0] === '(auth)';
 
     if (!session && !inAuthGroup) {
-      router.replace("/(auth)/sign-in" as any);
+      router.replace('/(auth)/sign-in' as any);
     } else if (session && inAuthGroup) {
-      router.replace("/(tabs)" as any);
+      router.replace('/(tabs)' as any);
     }
   }, [session, loading, segments]);
 
@@ -40,7 +36,7 @@ function AuthGate() {
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const [loaded] = useFonts({
-    SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
+    SpaceMono: require('@/assets/fonts/SpaceMono-Regular.ttf'),
   });
 
   useEffect(() => {
@@ -56,7 +52,7 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <TrackingProvider>
-        <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
           <AuthGate />
         </ThemeProvider>
       </TrackingProvider>

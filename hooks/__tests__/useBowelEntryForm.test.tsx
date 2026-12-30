@@ -1,10 +1,10 @@
 import React from 'react';
 import { renderHook, act } from '@testing-library/react-native';
 import { Alert } from 'react-native';
-import { useBowelEntryForm } from '../useBowelEntryForm';
-import { useTracking } from '../TrackingContext';
+import { useBowelEntryForm } from '@/hooks/useBowelEntryForm';
+import { useTracking } from '@/hooks/TrackingContext';
 
-jest.mock('../TrackingContext', () => ({ useTracking: jest.fn() }));
+jest.mock('@/hooks/TrackingContext', () => ({ useTracking: jest.fn() }));
 jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
 const addBowelEntry = jest.fn().mockResolvedValue(undefined);
@@ -48,7 +48,9 @@ describe('useBowelEntryForm volume', () => {
     await act(async () => {
       await result.current.handleSubmit();
     });
-    expect(addBowelEntry).toHaveBeenCalledWith(expect.objectContaining({ falseAlarm: true, volume: undefined }));
+    expect(addBowelEntry).toHaveBeenCalledWith(
+      expect.objectContaining({ falseAlarm: true, volume: undefined }),
+    );
   });
 
   it('defaults the time to the previous 15-minute slot', () => {

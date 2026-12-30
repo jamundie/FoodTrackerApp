@@ -47,11 +47,7 @@ export async function encryptPhoto(plainBytes: ArrayBuffer): Promise<Buffer> {
   const iv = QuickCrypto.randomBytes(IV_LENGTH);
 
   // Use the synchronous createCipheriv API — avoids subtle CryptoKey type conflicts
-  const cipher = QuickCrypto.createCipheriv(
-    'aes-256-gcm',
-    Buffer.from(keyBytes),
-    iv,
-  );
+  const cipher = QuickCrypto.createCipheriv('aes-256-gcm', Buffer.from(keyBytes), iv);
 
   const part1 = cipher.update(Buffer.from(new Uint8Array(plainBytes))) as unknown as Buffer;
   cipher.final();
@@ -79,11 +75,7 @@ export async function decryptPhoto(encryptedBytes: ArrayBuffer): Promise<Buffer>
   const tag = buf.subarray(buf.length - TAG_LENGTH);
   const ciphertext = buf.subarray(IV_LENGTH, buf.length - TAG_LENGTH);
 
-  const decipher = QuickCrypto.createDecipheriv(
-    'aes-256-gcm',
-    Buffer.from(keyBytes),
-    iv,
-  );
+  const decipher = QuickCrypto.createDecipheriv('aes-256-gcm', Buffer.from(keyBytes), iv);
   (decipher as any).setAuthTag(tag);
 
   const part1 = decipher.update(ciphertext) as unknown as Buffer;

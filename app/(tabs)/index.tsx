@@ -1,20 +1,20 @@
-import { View, Text, Pressable, ScrollView } from "react-native";
-import { useTracking } from "../../hooks/TrackingContext";
-import { useRouter } from "expo-router";
-import React from "react";
-import { styles } from "../../styles/index.styles";
-import PlaceholderCircle from "@/components/PlaceholderCircle";
-import RecentActivities from "@/components/RecentActivities";
-import ProgressChart from "@/components/ProgressChart";
-import DailySummaryCard from "@/components/DailySummaryCard";
+import { View, Text, Pressable, ScrollView } from 'react-native';
+import { useTracking } from '@/hooks/TrackingContext';
+import { useRouter } from 'expo-router';
+import React from 'react';
+import { styles } from '@/styles/index.styles';
+import PlaceholderCircle from '@/components/PlaceholderCircle';
+import RecentActivities from '@/components/RecentActivities';
+import ProgressChart from '@/components/ProgressChart';
+import DailySummaryCard from '@/components/DailySummaryCard';
 
 export default function HomeScreen() {
   const router = useRouter();
   const { data, counts, userProfile } = useTracking();
 
   return (
-    <ScrollView 
-      style={styles.container} 
+    <ScrollView
+      style={styles.container}
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={true}
       bounces={true}
@@ -29,18 +29,18 @@ export default function HomeScreen() {
       <View style={styles.overview}>
         <Text style={styles.header}>Overview</Text>
         <View style={styles.overviewGrid}>
-          <Pressable 
-            style={styles.card} 
-            onPress={() => router.push("/food")}
+          <Pressable
+            style={styles.card}
+            onPress={() => router.push('/food')}
             testID="food-intake-button"
           >
             <PlaceholderCircle backgroundColor="#F9A8D4FF"></PlaceholderCircle>
             <Text>Food Intake</Text>
             <Text style={styles.cardCount}>{counts.food} entries</Text>
           </Pressable>
-          <Pressable 
-            style={styles.card} 
-            onPress={() => router.push("/water")}
+          <Pressable
+            style={styles.card}
+            onPress={() => router.push('/water')}
             testID="water-intake-button"
           >
             <PlaceholderCircle backgroundColor="#93C5FDFF"></PlaceholderCircle>
@@ -49,7 +49,7 @@ export default function HomeScreen() {
           </Pressable>
           <Pressable
             style={styles.card}
-            onPress={() => console.log("Sleep pressed")}
+            onPress={() => console.log('Sleep pressed')}
             testID="sleep-button"
           >
             <PlaceholderCircle backgroundColor="#D8B4FEFF"></PlaceholderCircle>
@@ -58,7 +58,7 @@ export default function HomeScreen() {
           </Pressable>
           <Pressable
             style={styles.card}
-            onPress={() => router.push("/bowel")}
+            onPress={() => router.push('/bowel')}
             testID="bowel-button"
           >
             <PlaceholderCircle backgroundColor="#C4B5FDFF"></PlaceholderCircle>
@@ -69,12 +69,16 @@ export default function HomeScreen() {
       </View>
       <View style={styles.progressSnapshot}>
         <Text style={styles.header}>Progress Snapshot</Text>
-        <ProgressChart foodEntries={data.foodEntries} waterEntries={data.waterEntries} dailyCalorieGoal={userProfile.dailyCalorieGoal} />
+        <ProgressChart
+          foodEntries={data.foodEntries}
+          waterEntries={data.waterEntries}
+          dailyCalorieGoal={userProfile.dailyCalorieGoal}
+        />
       </View>
-      <RecentActivities 
-        foodEntries={data.foodEntries} 
-        waterEntries={data.waterEntries} 
-        maxEntries={20} 
+      <RecentActivities
+        foodEntries={data.foodEntries}
+        waterEntries={data.waterEntries}
+        maxEntries={20}
       />
       {/* Add some extra space at the bottom for testing */}
       <View style={{ height: 200 }} />

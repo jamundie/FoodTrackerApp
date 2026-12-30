@@ -1,14 +1,14 @@
 import { useState, useCallback } from 'react';
 import { Alert } from 'react-native';
 import { useTracking } from './TrackingContext';
-import { Ingredient, IngredientFormData } from '../types/ingredient';
-import { FoodEntry, FoodCategory } from '../types/tracking';
-import { MealInfoData } from '../components/MealInfoForm';
-import { processIngredients, createFoodEntry } from '../utils/foodHelpers';
-import { createTimestamp, getCurrentTimeSlot } from '../utils/dateUtils';
+import { Ingredient, IngredientFormData } from '@/types/ingredient';
+import { FoodEntry, FoodCategory } from '@/types/tracking';
+import { MealInfoData } from '@/components/MealInfoForm';
+import { processIngredients, createFoodEntry } from '@/utils/foodHelpers';
+import { createTimestamp, getCurrentTimeSlot } from '@/utils/dateUtils';
 import { useDefaultDateTime } from './useDefaultDateTime';
-import { FoodSearchResult } from '../lib/openFoodFactsService';
-import { analyseMealPhoto } from '../lib/geminiService';
+import { FoodSearchResult } from '@/lib/openFoodFactsService';
+import { analyseMealPhoto } from '@/lib/geminiService';
 
 // Convert a domain Ingredient back to editable form data
 function ingredientToFormData(ing: Ingredient): IngredientFormData {
@@ -17,12 +17,18 @@ function ingredientToFormData(ing: Ingredient): IngredientFormData {
     amount: String(ing.amount),
     unit: ing.unit,
     caloriesRef: ing.caloriesPer100g !== undefined ? String(Math.round(ing.caloriesPer100g)) : '',
-    proteinPer100g: ing.nutritionData?.proteinPer100g !== undefined
-      ? String(ing.nutritionData.proteinPer100g.toFixed(1)) : undefined,
-    carbsPer100g: ing.nutritionData?.carbsPer100g !== undefined
-      ? String(ing.nutritionData.carbsPer100g.toFixed(1)) : undefined,
-    fatPer100g: ing.nutritionData?.fatPer100g !== undefined
-      ? String(ing.nutritionData.fatPer100g.toFixed(1)) : undefined,
+    proteinPer100g:
+      ing.nutritionData?.proteinPer100g !== undefined
+        ? String(ing.nutritionData.proteinPer100g.toFixed(1))
+        : undefined,
+    carbsPer100g:
+      ing.nutritionData?.carbsPer100g !== undefined
+        ? String(ing.nutritionData.carbsPer100g.toFixed(1))
+        : undefined,
+    fatPer100g:
+      ing.nutritionData?.fatPer100g !== undefined
+        ? String(ing.nutritionData.fatPer100g.toFixed(1))
+        : undefined,
   };
 }
 
@@ -48,24 +54,24 @@ function entryToMealInfo(entry: FoodEntry): MealInfoData {
 export const useFoodEntryForm = (initialEntry?: FoodEntry, onSuccess?: () => void) => {
   const { addFoodEntry, updateFoodEntry } = useTracking();
   const isEditing = !!initialEntry;
-  
+
   const [mealInfo, setMealInfo] = useState<MealInfoData>(
-    initialEntry ? entryToMealInfo(initialEntry) : defaultMealInfo()
+    initialEntry ? entryToMealInfo(initialEntry) : defaultMealInfo(),
   );
-  
+
   const { markTouched, reset: resetDefaultDateTime } = useDefaultDateTime(
     !isEditing,
     useCallback((selectedDate, selectedTime) => {
-      setMealInfo(prev => ({ ...prev, selectedDate, selectedTime }));
+      setMealInfo((prev) => ({ ...prev, selectedDate, selectedTime }));
     }, []),
   );
 
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
-  
+
   const [ingredients, setIngredients] = useState<IngredientFormData[]>(
-    initialEntry ? initialEntry.ingredients.map(ingredientToFormData) : []
+    initialEntry ? initialEntry.ingredients.map(ingredientToFormData) : [],
   );
 
   const [photoUri, setPhotoUri] = useState<string | undefined>(
@@ -94,22 +100,28 @@ export const useFoodEntryForm = (initialEntry?: FoodEntry, onSuccess?: () => voi
     try {
       const results = await analyseMealPhoto(photoUri);
       if (results.length === 0) {
-        Alert.alert('No ingredients detected', 'Gemini could not identify any food items in this photo. Try a clearer shot.');
+        Alert.alert(
+          'No ingredients detected',
+          'Gemini could not identify any food items in this photo. Try a clearer shot.',
+        );
         return;
       }
-      setIngredients(prev => {
+      setIngredients((prev) => {
         const next = [...prev];
         results.forEach((result, i) => {
           const nd = result.nutritionData;
           const row = {
-            name:            result.productName,
-            amount:          result.estimatedWeightG ? String(result.estimatedWeightG) : '',
-            unit:            'g' as const,
-            caloriesRef:     String(Math.round(nd.caloriesPer100g)),
-            proteinPer100g:  nd.proteinPer100g !== undefined ? String(nd.proteinPer100g.toFixed(1)) : undefined,
-            carbsPer100g:    nd.carbsPer100g   !== undefined ? String(nd.carbsPer100g.toFixed(1))   : undefined,
-            fatPer100g:      nd.fatPer100g     !== undefined ? String(nd.fatPer100g.toFixed(1))     : undefined,
-            fiberPer100g:    nd.fiberPer100g   !== undefined ? String(nd.fiberPer100g.toFixed(1))   : undefined,
+            name: result.productName,
+            amount: result.estimatedWeightG ? String(result.estimatedWeightG) : '',
+            unit: 'g' as const,
+            caloriesRef: String(Math.round(nd.caloriesPer100g)),
+            proteinPer100g:
+              nd.proteinPer100g !== undefined ? String(nd.proteinPer100g.toFixed(1)) : undefined,
+            carbsPer100g:
+              nd.carbsPer100g !== undefined ? String(nd.carbsPer100g.toFixed(1)) : undefined,
+            fatPer100g: nd.fatPer100g !== undefined ? String(nd.fatPer100g.toFixed(1)) : undefined,
+            fiberPer100g:
+              nd.fiberPer100g !== undefined ? String(nd.fiberPer100g.toFixed(1)) : undefined,
             nutritionSource: 'gemini_vision' as const,
           };
           if (i < next.length) {
@@ -130,33 +142,36 @@ export const useFoodEntryForm = (initialEntry?: FoodEntry, onSuccess?: () => voi
   }, [photoUri, analysingPhoto]);
 
   const addIngredient = useCallback(() => {
-    setIngredients(prev => [
-      ...prev,
-      { name: "", amount: "", unit: "g", caloriesRef: "" },
-    ]);
+    setIngredients((prev) => [...prev, { name: '', amount: '', unit: 'g', caloriesRef: '' }]);
   }, []);
 
-  const updateIngredient = useCallback((index: number, field: keyof IngredientFormData, value: string) => {
-    setIngredients(prev => {
-      const updated = [...prev];
-      updated[index] = { ...updated[index], [field]: value };
-      return updated;
-    });
-  }, []);
+  const updateIngredient = useCallback(
+    (index: number, field: keyof IngredientFormData, value: string) => {
+      setIngredients((prev) => {
+        const updated = [...prev];
+        updated[index] = { ...updated[index], [field]: value };
+        return updated;
+      });
+    },
+    [],
+  );
 
   /** Populate an ingredient row from an Open Food Facts (or future Gemini) result. */
   const applyNutritionToIngredient = useCallback((index: number, result: FoodSearchResult) => {
-    setIngredients(prev => {
+    setIngredients((prev) => {
       const updated = [...prev];
       const nd = result.nutritionData;
       updated[index] = {
         ...updated[index],
-        name:            result.productName,
-        caloriesRef:     String(Math.round(nd.caloriesPer100g)),
-        proteinPer100g:  nd.proteinPer100g !== undefined ? String(nd.proteinPer100g.toFixed(1)) : undefined,
-        carbsPer100g:    nd.carbsPer100g   !== undefined ? String(nd.carbsPer100g.toFixed(1))   : undefined,
-        fatPer100g:      nd.fatPer100g     !== undefined ? String(nd.fatPer100g.toFixed(1))     : undefined,
-        fiberPer100g:    nd.fiberPer100g   !== undefined ? String(nd.fiberPer100g.toFixed(1))   : undefined,
+        name: result.productName,
+        caloriesRef: String(Math.round(nd.caloriesPer100g)),
+        proteinPer100g:
+          nd.proteinPer100g !== undefined ? String(nd.proteinPer100g.toFixed(1)) : undefined,
+        carbsPer100g:
+          nd.carbsPer100g !== undefined ? String(nd.carbsPer100g.toFixed(1)) : undefined,
+        fatPer100g: nd.fatPer100g !== undefined ? String(nd.fatPer100g.toFixed(1)) : undefined,
+        fiberPer100g:
+          nd.fiberPer100g !== undefined ? String(nd.fiberPer100g.toFixed(1)) : undefined,
         nutritionSource: 'open_food_facts',
       };
       return updated;
@@ -164,37 +179,43 @@ export const useFoodEntryForm = (initialEntry?: FoodEntry, onSuccess?: () => voi
   }, []);
 
   const removeIngredient = useCallback((index: number) => {
-    setIngredients(prev => prev.filter((_, i) => i !== index));
+    setIngredients((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
   const handleCategorySelect = useCallback((selectedCategory: FoodCategory) => {
-    setMealInfo(prev => ({
+    setMealInfo((prev) => ({
       ...prev,
       category: selectedCategory,
     }));
     setShowCategoryDropdown(false);
   }, []);
 
-  const handleDateSelect = useCallback((date: Date) => {
-    markTouched();
-    setMealInfo(prev => ({
-      ...prev,
-      selectedDate: date,
-    }));
-    setShowDatePicker(false);
-  }, [markTouched]);
+  const handleDateSelect = useCallback(
+    (date: Date) => {
+      markTouched();
+      setMealInfo((prev) => ({
+        ...prev,
+        selectedDate: date,
+      }));
+      setShowDatePicker(false);
+    },
+    [markTouched],
+  );
 
-  const handleTimeSelect = useCallback((hours: number, minutes: number) => {
-    markTouched();
-    setMealInfo(prev => ({
-      ...prev,
-      selectedTime: { hours, minutes },
-    }));
-    setShowTimePicker(false);
-  }, [markTouched]);
+  const handleTimeSelect = useCallback(
+    (hours: number, minutes: number) => {
+      markTouched();
+      setMealInfo((prev) => ({
+        ...prev,
+        selectedTime: { hours, minutes },
+      }));
+      setShowTimePicker(false);
+    },
+    [markTouched],
+  );
 
   const handleMealNameUpdate = useCallback((name: string) => {
-    setMealInfo(prev => ({
+    setMealInfo((prev) => ({
       ...prev,
       mealName: name,
     }));
@@ -202,21 +223,21 @@ export const useFoodEntryForm = (initialEntry?: FoodEntry, onSuccess?: () => voi
 
   const validateForm = useCallback((): boolean => {
     if (!mealInfo.mealName.trim()) {
-      Alert.alert("Error", "Please enter a meal name");
+      Alert.alert('Error', 'Please enter a meal name');
       return false;
     }
 
     if (!mealInfo.category) {
-      Alert.alert("Error", "Please select a category");
+      Alert.alert('Error', 'Please select a category');
       return false;
     }
 
     const validIngredients = ingredients.filter(
-      (ingredient) => ingredient.name.trim() && ingredient.amount.trim()
+      (ingredient) => ingredient.name.trim() && ingredient.amount.trim(),
     );
 
     if (validIngredients.length === 0) {
-      Alert.alert("Error", "Please add at least one ingredient");
+      Alert.alert('Error', 'Please add at least one ingredient');
       return false;
     }
 
@@ -225,8 +246,8 @@ export const useFoodEntryForm = (initialEntry?: FoodEntry, onSuccess?: () => voi
 
   const resetForm = useCallback(() => {
     setMealInfo({
-      mealName: "",
-      category: "",
+      mealName: '',
+      category: '',
       selectedDate: new Date(),
       selectedTime: getCurrentTimeSlot(),
     });
@@ -278,7 +299,19 @@ export const useFoodEntryForm = (initialEntry?: FoodEntry, onSuccess?: () => voi
     } finally {
       setSubmitting(false);
     }
-  }, [submitting, mealInfo, ingredients, photoUri, isEditing, initialEntry, addFoodEntry, updateFoodEntry, validateForm, resetForm, onSuccess]);
+  }, [
+    submitting,
+    mealInfo,
+    ingredients,
+    photoUri,
+    isEditing,
+    initialEntry,
+    addFoodEntry,
+    updateFoodEntry,
+    validateForm,
+    resetForm,
+    onSuccess,
+  ]);
 
   return {
     // State
@@ -290,7 +323,7 @@ export const useFoodEntryForm = (initialEntry?: FoodEntry, onSuccess?: () => voi
     showCategoryDropdown,
     showDatePicker,
     showTimePicker,
-    
+
     // Handlers
     handleSubmit,
     handleMealNameUpdate,
@@ -304,7 +337,7 @@ export const useFoodEntryForm = (initialEntry?: FoodEntry, onSuccess?: () => voi
     updateIngredient,
     removeIngredient,
     applyNutritionToIngredient,
-    
+
     // Modal controls
     setShowCategoryDropdown,
     setShowDatePicker,

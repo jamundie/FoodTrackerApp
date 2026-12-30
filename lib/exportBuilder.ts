@@ -11,8 +11,8 @@ import {
   MIN_EXPOSED_SAMPLE_SIZE,
 } from './insightsEngine';
 import { tagIngredient } from './ingredientTags';
-import { toDateOnly } from '../utils/dateUtils';
-import type { ExportRange } from '../utils/dateUtils';
+import { toDateOnly } from '@/utils/dateUtils';
+import type { ExportRange } from '@/utils/dateUtils';
 import type {
   TrackingData,
   UserProfile,
@@ -20,8 +20,8 @@ import type {
   WaterEntry,
   BowelEntry,
   Ingredient,
-} from '../types/tracking';
-import { BOWEL_URGENCY_LABELS, BOWEL_VOLUME_LABELS, VOLUME_PRESETS } from '../types/tracking';
+} from '@/types/tracking';
+import { BOWEL_URGENCY_LABELS, BOWEL_VOLUME_LABELS, VOLUME_PRESETS } from '@/types/tracking';
 
 export type Cell = string | number | boolean | null;
 export type SheetRows = Cell[][];
@@ -64,16 +64,32 @@ const yesNo = (v: boolean) => (v ? 'Yes' : 'No');
 
 function buildFoodSheet(entries: FoodEntry[]): SheetRows {
   const header: Cell[] = [
-    'Date', 'Time', 'Meal', 'Category', 'Calories (kcal)', 'Protein (g)',
-    'Carbs (g)', 'Fat (g)', 'Fibre (g)', 'Ingredients', 'Trigger tags',
+    'Date',
+    'Time',
+    'Meal',
+    'Category',
+    'Calories (kcal)',
+    'Protein (g)',
+    'Carbs (g)',
+    'Fat (g)',
+    'Fibre (g)',
+    'Ingredients',
+    'Trigger tags',
   ];
   const rows = entries.map((e): Cell[] => {
     const d = new Date(e.timestamp);
     return [
-      toDateOnly(d), timeOnly(d), e.mealName, e.category,
-      e.totalCalories ?? null, e.totalProtein ?? null, e.totalCarbs ?? null,
-      e.totalFat ?? null, e.totalFiber ?? null,
-      formatIngredients(e.ingredients), ingredientTags(e.ingredients),
+      toDateOnly(d),
+      timeOnly(d),
+      e.mealName,
+      e.category,
+      e.totalCalories ?? null,
+      e.totalProtein ?? null,
+      e.totalCarbs ?? null,
+      e.totalFat ?? null,
+      e.totalFiber ?? null,
+      formatIngredients(e.ingredients),
+      ingredientTags(e.ingredients),
     ];
   });
   return [header, ...rows];
@@ -81,14 +97,24 @@ function buildFoodSheet(entries: FoodEntry[]): SheetRows {
 
 function buildWaterSheet(entries: WaterEntry[]): SheetRows {
   const header: Cell[] = [
-    'Date', 'Time', 'Entry', 'Container', 'Preset volume (ml)', 'Total volume (ml)', 'Extra ingredients',
+    'Date',
+    'Time',
+    'Entry',
+    'Container',
+    'Preset volume (ml)',
+    'Total volume (ml)',
+    'Extra ingredients',
   ];
   const rows = entries.map((e): Cell[] => {
     const d = new Date(e.timestamp);
     const preset = VOLUME_PRESETS.find((p) => p.id === e.volumePresetId);
     return [
-      toDateOnly(d), timeOnly(d), e.entryName, preset?.label ?? e.volumePresetId,
-      e.volumeMl ?? null, e.totalVolume ?? e.volumeMl ?? null,
+      toDateOnly(d),
+      timeOnly(d),
+      e.entryName,
+      preset?.label ?? e.volumePresetId,
+      e.volumeMl ?? null,
+      e.totalVolume ?? e.volumeMl ?? null,
       formatIngredients(e.ingredients),
     ];
   });
@@ -97,15 +123,28 @@ function buildWaterSheet(entries: WaterEntry[]): SheetRows {
 
 function buildBowelSheet(entries: BowelEntry[]): SheetRows {
   const header: Cell[] = [
-    'Date', 'Time', 'False alarm', 'Bristol type', 'Volume', 'Urgency', 'Blood present', 'Pain (0-10)', 'Notes',
+    'Date',
+    'Time',
+    'False alarm',
+    'Bristol type',
+    'Volume',
+    'Urgency',
+    'Blood present',
+    'Pain (0-10)',
+    'Notes',
   ];
   const rows = entries.map((e): Cell[] => {
     const d = new Date(e.timestamp);
     return [
-      toDateOnly(d), timeOnly(d), yesNo(e.falseAlarm), e.bristolType ?? null,
+      toDateOnly(d),
+      timeOnly(d),
+      yesNo(e.falseAlarm),
+      e.bristolType ?? null,
       e.volume ? BOWEL_VOLUME_LABELS[e.volume] : null,
-      BOWEL_URGENCY_LABELS[e.urgency] ?? e.urgency, yesNo(e.hasBlood),
-      e.painLevel, e.notes ?? null,
+      BOWEL_URGENCY_LABELS[e.urgency] ?? e.urgency,
+      yesNo(e.hasBlood),
+      e.painLevel,
+      e.notes ?? null,
     ];
   });
   return [header, ...rows];
@@ -119,8 +158,18 @@ function buildDailySummarySheet(
   profile: UserProfile | null | undefined,
 ): SheetRows {
   const header: Cell[] = [
-    'Date', 'Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)', 'Water (ml)',
-    'Calorie goal met', 'Water goal met', 'Bowel entries', 'Avg Bristol', 'Max pain', 'Blood present',
+    'Date',
+    'Calories (kcal)',
+    'Protein (g)',
+    'Carbs (g)',
+    'Fat (g)',
+    'Water (ml)',
+    'Calorie goal met',
+    'Water goal met',
+    'Bowel entries',
+    'Avg Bristol',
+    'Max pain',
+    'Blood present',
   ];
 
   const rows = dates.map((day): Cell[] => {
@@ -143,11 +192,16 @@ function buildDailySummarySheet(
     const waterGoal = profile?.dailyWaterGoalMl;
 
     return [
-      key, calories, round1(sum((e) => e.totalProtein)), round1(sum((e) => e.totalCarbs)),
-      round1(sum((e) => e.totalFat)), waterMl,
+      key,
+      calories,
+      round1(sum((e) => e.totalProtein)),
+      round1(sum((e) => e.totalCarbs)),
+      round1(sum((e) => e.totalFat)),
+      waterMl,
       calorieGoal ? yesNo(calories >= calorieGoal) : null,
       waterGoal ? yesNo(waterMl >= waterGoal) : null,
-      dayBowel.length, avgBristol,
+      dayBowel.length,
+      avgBristol,
       dayBowel.length ? Math.max(...dayBowel.map((e) => e.painLevel)) : null,
       dayBowel.length ? yesNo(dayBowel.some((e) => e.hasBlood)) : null,
     ];
@@ -157,7 +211,8 @@ function buildDailySummarySheet(
 }
 
 /** Infinite lift (no baseline events) can't be stored in a cell, so label it. */
-const formatLift = (lift: number): Cell => (Number.isFinite(lift) ? round1(lift) : 'n/a (no baseline)');
+const formatLift = (lift: number): Cell =>
+  Number.isFinite(lift) ? round1(lift) : 'n/a (no baseline)';
 const pct = (rate: number): number => Math.round(rate * 1000) / 10;
 
 function buildPatternsSheet(
@@ -193,7 +248,9 @@ function buildPatternsSheet(
 
   rows.push(['BRISTOL DISTRIBUTION', null, null]);
   rows.push(['Type', 'Count', null]);
-  ([1, 2, 3, 4, 5, 6, 7] as const).forEach((t) => rows.push([`Type ${t}`, stats.bristolDist[t], null]));
+  ([1, 2, 3, 4, 5, 6, 7] as const).forEach((t) =>
+    rows.push([`Type ${t}`, stats.bristolDist[t], null]),
+  );
   rows.push([]);
 
   const exposures = extractTriggerExposures(bufferedFood, bufferedWater);
@@ -208,14 +265,26 @@ function buildPatternsSheet(
 
   rows.push(['TRIGGER CORRELATIONS', null, null, null, null, null, null, null]);
   rows.push([
-    'Trigger', 'Outcome', 'Lookback (h)', 'Exposed events', 'Rate when exposed (%)',
-    'Baseline rate (%)', 'Lift', 'Source',
+    'Trigger',
+    'Outcome',
+    'Lookback (h)',
+    'Exposed events',
+    'Rate when exposed (%)',
+    'Baseline rate (%)',
+    'Lift',
+    'Source',
   ]);
   if (correlations.length) {
     correlations.forEach((c) =>
       rows.push([
-        c.tag, c.outcomeLabel, c.windowHours, c.exposedCount, pct(c.observedRate),
-        pct(c.baselineRate), formatLift(c.lift), c.entryType,
+        c.tag,
+        c.outcomeLabel,
+        c.windowHours,
+        c.exposedCount,
+        pct(c.observedRate),
+        pct(c.baselineRate),
+        formatLift(c.lift),
+        c.entryType,
       ]),
     );
   } else {

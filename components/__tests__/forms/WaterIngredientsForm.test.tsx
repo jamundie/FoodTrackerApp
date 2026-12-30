@@ -1,8 +1,8 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { Alert } from 'react-native';
-import WaterIngredientsForm from '../../WaterIngredientsForm';
-import { Unit, IngredientFormData } from '../../../types/ingredient';
+import WaterIngredientsForm from '@/components/WaterIngredientsForm';
+import { Unit, IngredientFormData } from '@/types/ingredient';
 
 jest.spyOn(Alert, 'alert');
 
@@ -55,7 +55,7 @@ describe('WaterIngredientsForm', () => {
 
   it('uses the water-specific placeholder text in the modal', () => {
     const { getByText, getByTestId, getByPlaceholderText } = render(
-      <WaterIngredientsForm {...mockProps} />
+      <WaterIngredientsForm {...mockProps} />,
     );
 
     openCollapsible(getByText);
@@ -66,7 +66,7 @@ describe('WaterIngredientsForm', () => {
 
   it('calls onAddIngredient and writes fields when saving a new ingredient', () => {
     const { getByText, getByTestId, getByPlaceholderText } = render(
-      <WaterIngredientsForm {...mockProps} />
+      <WaterIngredientsForm {...mockProps} />,
     );
 
     openCollapsible(getByText);
@@ -83,7 +83,7 @@ describe('WaterIngredientsForm', () => {
 
   it('opens the modal pre-filled when editing an existing ingredient', () => {
     const { getByText, getByTestId, getByDisplayValue } = render(
-      <WaterIngredientsForm {...mockProps} />
+      <WaterIngredientsForm {...mockProps} />,
     );
 
     openCollapsible(getByText);
@@ -96,7 +96,7 @@ describe('WaterIngredientsForm', () => {
 
   it('updates the ingredient in place on Save when editing', () => {
     const { getByText, getByTestId, getByDisplayValue } = render(
-      <WaterIngredientsForm {...mockProps} />
+      <WaterIngredientsForm {...mockProps} />,
     );
 
     openCollapsible(getByText);
@@ -116,7 +116,7 @@ describe('WaterIngredientsForm', () => {
     expect(Alert.alert).toHaveBeenCalledWith(
       'Delete ingredient?',
       expect.stringContaining('Lemon juice'),
-      expect.any(Array)
+      expect.any(Array),
     );
   });
 
@@ -135,7 +135,7 @@ describe('WaterIngredientsForm', () => {
 
   it('does not render any ingredient rows when the list is empty', () => {
     const { getByText, queryByTestId } = render(
-      <WaterIngredientsForm {...mockProps} ingredients={[]} />
+      <WaterIngredientsForm {...mockProps} ingredients={[]} />,
     );
 
     openCollapsible(getByText);

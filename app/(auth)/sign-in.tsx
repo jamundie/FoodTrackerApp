@@ -91,10 +91,11 @@ export default function SignInScreen() {
             onPress={handleSignIn}
             disabled={loading}
           >
-            {loading
-              ? <ActivityIndicator color="#fff" />
-              : <Text style={s.primaryButtonText}>Sign In</Text>
-            }
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={s.primaryButtonText}>Sign In</Text>
+            )}
           </TouchableOpacity>
         </View>
 

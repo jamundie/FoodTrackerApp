@@ -8,8 +8,8 @@
 
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { useTracking } from '../hooks/TrackingContext';
-import { isSameDay } from '../utils/dateUtils';
+import { useTracking } from '@/hooks/TrackingContext';
+import { isSameDay } from '@/utils/dateUtils';
 
 type MacroBarProps = {
   label: string;
@@ -29,7 +29,8 @@ function MacroBar({ label, consumed, goal, unit, color }: MacroBarProps) {
         <View style={[styles.barFill, { width: `${pct * 100}%` as any, backgroundColor: color }]} />
       </View>
       <Text style={styles.macroValue}>
-        {Math.round(consumed)}{unit}
+        {Math.round(consumed)}
+        {unit}
         {hasGoal ? ` / ${Math.round(goal!)}${unit}` : ''}
       </Text>
     </View>
@@ -41,36 +42,30 @@ export default function DailySummaryCard() {
   const today = new Date();
 
   const todayTotals = useMemo(() => {
-    const todayEntries = data.foodEntries.filter((e) =>
-      isSameDay(new Date(e.timestamp), today)
-    );
+    const todayEntries = data.foodEntries.filter((e) => isSameDay(new Date(e.timestamp), today));
     return todayEntries.reduce(
       (acc, e) => ({
         calories: acc.calories + (e.totalCalories ?? 0),
-        protein:  acc.protein  + (e.totalProtein  ?? 0),
-        carbs:    acc.carbs    + (e.totalCarbs    ?? 0),
-        fat:      acc.fat      + (e.totalFat      ?? 0),
+        protein: acc.protein + (e.totalProtein ?? 0),
+        carbs: acc.carbs + (e.totalCarbs ?? 0),
+        fat: acc.fat + (e.totalFat ?? 0),
         entryCount: acc.entryCount + 1,
       }),
       { calories: 0, protein: 0, carbs: 0, fat: 0, entryCount: 0 },
     );
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.foodEntries]);
 
   const hasGoal = !!userProfile.dailyCalorieGoal;
   const hasMacroGoals =
-    !!userProfile.dailyProteinGoal ||
-    !!userProfile.dailyCarbGoal ||
-    !!userProfile.dailyFatGoal;
+    !!userProfile.dailyProteinGoal || !!userProfile.dailyCarbGoal || !!userProfile.dailyFatGoal;
   const hasData = todayTotals.entryCount > 0;
 
   // Nothing to show when the user has no entries and no goals configured
   if (!hasData && !hasGoal) return null;
 
   const calGoal = userProfile.dailyCalorieGoal;
-  const calPct = calGoal && calGoal > 0
-    ? Math.min(todayTotals.calories / calGoal, 1)
-    : 0;
+  const calPct = calGoal && calGoal > 0 ? Math.min(todayTotals.calories / calGoal, 1) : 0;
   const remaining = calGoal ? Math.max(calGoal - todayTotals.calories, 0) : null;
 
   return (
@@ -80,14 +75,10 @@ export default function DailySummaryCard() {
       {/* Calorie ring summary */}
       <View style={styles.calorieRow}>
         <View style={styles.calorieNumbers}>
-          <Text style={styles.calorieConsumed}>
-            {Math.round(todayTotals.calories)}
-          </Text>
+          <Text style={styles.calorieConsumed}>{Math.round(todayTotals.calories)}</Text>
           <Text style={styles.calorieUnit}> kcal</Text>
           {hasGoal && remaining !== null && (
-            <Text style={styles.calorieRemaining}>
-              {' '}· {Math.round(remaining)} remaining
-            </Text>
+            <Text style={styles.calorieRemaining}> · {Math.round(remaining)} remaining</Text>
           )}
         </View>
         {hasGoal && calGoal && calGoal > 0 && (

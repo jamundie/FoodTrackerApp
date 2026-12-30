@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Alert } from 'react-native';
 import { useAuth } from './AuthContext';
-import { HealthReport } from '../types/tracking';
-import { generateHealthReport, fetchHealthReports } from '../lib/trackingService';
+import { HealthReport } from '@/types/tracking';
+import { generateHealthReport, fetchHealthReports } from '@/lib/trackingService';
 
 /**
  * Lazily loaded — not part of TrackingContext's boot sequence, since reports
@@ -34,19 +34,22 @@ export function useHealthReports() {
     refresh();
   }, [refresh]);
 
-  const generateReport = useCallback(async (periodStart: string, periodEnd: string) => {
-    if (!userId || generating) return;
-    setGenerating(true);
-    try {
-      const report = await generateHealthReport(periodStart, periodEnd);
-      setReports((prev) => [report, ...prev]);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
-      Alert.alert('Report generation failed', message);
-    } finally {
-      setGenerating(false);
-    }
-  }, [userId, generating]);
+  const generateReport = useCallback(
+    async (periodStart: string, periodEnd: string) => {
+      if (!userId || generating) return;
+      setGenerating(true);
+      try {
+        const report = await generateHealthReport(periodStart, periodEnd);
+        setReports((prev) => [report, ...prev]);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Unknown error';
+        Alert.alert('Report generation failed', message);
+      } finally {
+        setGenerating(false);
+      }
+    },
+    [userId, generating],
+  );
 
   return { reports, loading, generating, generateReport, refresh };
 }

@@ -1,9 +1,9 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import { View, TouchableOpacity, Text, Alert } from 'react-native';
-import { useHealthReports } from '../useHealthReports';
-import { HealthReport } from '../../types/tracking';
-import * as trackingService from '../../lib/trackingService';
+import { useHealthReports } from '@/hooks/useHealthReports';
+import { HealthReport } from '@/types/tracking';
+import * as trackingService from '@/lib/trackingService';
 
 jest.spyOn(Alert, 'alert');
 
@@ -26,7 +26,10 @@ const TestHealthReportsComponent = () => {
       <Text testID="loading">{loading ? 'loading' : 'ready'}</Text>
       <Text testID="generating">{generating ? 'generating' : 'idle'}</Text>
       <Text testID="reports-count">{reports.length}</Text>
-      <TouchableOpacity onPress={() => generateReport('2025-08-01', '2025-08-07')} testID="generate-button">
+      <TouchableOpacity
+        onPress={() => generateReport('2025-08-01', '2025-08-07')}
+        testID="generate-button"
+      >
         <Text>Generate</Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={refresh} testID="refresh-button">
@@ -74,7 +77,9 @@ describe('useHealthReports', () => {
   it('sets generating state true while the report is being generated', async () => {
     let resolveGenerate: (value: HealthReport) => void = () => {};
     (trackingService.generateHealthReport as jest.Mock).mockReturnValue(
-      new Promise((resolve) => { resolveGenerate = resolve; })
+      new Promise((resolve) => {
+        resolveGenerate = resolve;
+      }),
     );
 
     const { getByTestId } = render(<TestHealthReportsComponent />);
@@ -90,7 +95,9 @@ describe('useHealthReports', () => {
   });
 
   it('shows an alert and does not add a report when generation fails', async () => {
-    (trackingService.generateHealthReport as jest.Mock).mockRejectedValue(new Error('Rate limit exceeded'));
+    (trackingService.generateHealthReport as jest.Mock).mockRejectedValue(
+      new Error('Rate limit exceeded'),
+    );
 
     const { getByTestId } = render(<TestHealthReportsComponent />);
     await waitFor(() => expect(getByTestId('loading').props.children).toBe('ready'));

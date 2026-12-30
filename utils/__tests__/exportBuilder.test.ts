@@ -1,7 +1,13 @@
-import { buildExportSheets, buildExportFilename } from '../../lib/exportBuilder';
-import { getExportRange } from '../dateUtils';
-import type { FoodEntry, WaterEntry, BowelEntry, TrackingData, UserProfile } from '../../types/tracking';
-import type { Ingredient } from '../../types/ingredient';
+import { buildExportSheets, buildExportFilename } from '@/lib/exportBuilder';
+import { getExportRange } from '@/utils/dateUtils';
+import type {
+  FoodEntry,
+  WaterEntry,
+  BowelEntry,
+  TrackingData,
+  UserProfile,
+} from '@/types/tracking';
+import type { Ingredient } from '@/types/ingredient';
 
 // ── helpers ────────────────────────────────────────────────────────────────
 
@@ -15,7 +21,12 @@ const at = (daysAgo: number, hour = 9, minute = 0): string => {
   return d.toISOString();
 };
 
-const ing = (name: string, amount = 100): Ingredient => ({ id: `i-${name}`, name, amount, unit: 'g' });
+const ing = (name: string, amount = 100): Ingredient => ({
+  id: `i-${name}`,
+  name,
+  amount,
+  unit: 'g',
+});
 
 const food = (timestamp: string, ingredients: string[] = ['rice'], calories = 500): FoodEntry => ({
   id: `f-${timestamp}`,
@@ -64,7 +75,7 @@ const range7 = () => getExportRange('7d', [], NOW);
 describe('getExportRange', () => {
   it('7d spans 7 local days ending today', () => {
     const r = getExportRange('7d', [], NOW);
-    expect(r.start).toEqual(new Date(2026, 9, (5 - 6), 0, 0, 0, 0));
+    expect(r.start).toEqual(new Date(2026, 9, 5 - 6, 0, 0, 0, 0));
     expect(r.end.getDate()).toBe(5);
     expect(r.end.getHours()).toBe(23);
   });
@@ -213,7 +224,8 @@ describe('buildExportSheets', () => {
   });
 
   describe('Patterns', () => {
-    const flatten = (rows: unknown[][]) => rows.flat().filter((c) => typeof c === 'string') as string[];
+    const flatten = (rows: unknown[][]) =>
+      rows.flat().filter((c) => typeof c === 'string') as string[];
 
     it('reports overview counts', () => {
       const s = buildExportSheets(
@@ -263,7 +275,11 @@ describe('buildExportSheets', () => {
         foods.push(food(at(d, 8), ['milk']));
         bowels.push(bowel(at(d, 10), { bristolType: 4, painLevel: 0 })); // exposed but never adverse
       }
-      const s = buildExportSheets(data({ foodEntries: foods, bowelEntries: bowels }), null, range7());
+      const s = buildExportSheets(
+        data({ foodEntries: foods, bowelEntries: bowels }),
+        null,
+        range7(),
+      );
       const header = s.patterns.findIndex((r) => r[0] === 'Trigger');
       expect(s.patterns[header + 1][0]).toMatch(/^No correlations surfaced/);
     });
@@ -276,9 +292,16 @@ describe('buildExportSheets', () => {
         bowels.push(bowel(at(d, 10), { bristolType: 7 })); // exposed + adverse
         bowels.push(bowel(at(d, 22), { bristolType: 4 })); // unexposed in the 6h window
       }
-      const s = buildExportSheets(data({ foodEntries: foods, bowelEntries: bowels }), null, range7());
+      const s = buildExportSheets(
+        data({ foodEntries: foods, bowelEntries: bowels }),
+        null,
+        range7(),
+      );
       const header = s.patterns.findIndex((r) => r[0] === 'Trigger');
-      const lifts = s.patterns.slice(header + 1).filter((r) => r.length === 8).map((r) => r[6]);
+      const lifts = s.patterns
+        .slice(header + 1)
+        .filter((r) => r.length === 8)
+        .map((r) => r[6]);
       expect(lifts[0]).toBe('n/a (no baseline)');
     });
 
@@ -307,7 +330,9 @@ describe('buildExportSheets', () => {
       // 5 loose stools in the first hours of the range: enough to pass the min sample size,
       // and only exposed to dairy via the pre-range meal.
       const bowels = [1, 2, 3, 4, 5].map((h) =>
-        bowel(new Date(range.start.getTime() + h * hour - 60_000).toISOString(), { bristolType: 7 }),
+        bowel(new Date(range.start.getTime() + h * hour - 60_000).toISOString(), {
+          bristolType: 7,
+        }),
       );
       const s = buildExportSheets(
         data({ foodEntries: [food(preRangeMilk, ['milk'])], bowelEntries: bowels }),
@@ -331,7 +356,9 @@ describe('buildExportSheets', () => {
         null,
         range,
       );
-      expect(s.patterns.flat().some((c) => typeof c === 'string' && c.startsWith('No correlations'))).toBe(true);
+      expect(
+        s.patterns.flat().some((c) => typeof c === 'string' && c.startsWith('No correlations')),
+      ).toBe(true);
     });
   });
 });

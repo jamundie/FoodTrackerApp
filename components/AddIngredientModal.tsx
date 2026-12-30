@@ -14,7 +14,7 @@
  * Edit flow (initialData present): a single Save commits and closes.
  */
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   Modal,
   View,
@@ -25,16 +25,16 @@ import {
   SafeAreaView,
   StyleSheet,
   Alert,
-} from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { ThemedText } from "./ThemedText";
-import { Unit, IngredientFormData } from "../types/ingredient";
-import { FoodSearchResult } from "../lib/openFoodFactsService";
-import FoodSearchInput from "./FoodSearchInput";
-import BarcodeScannerModal from "./BarcodeScannerModal";
-import { styles as foodStyles } from "../styles/food.styles";
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { ThemedText } from './ThemedText';
+import { Unit, IngredientFormData } from '@/types/ingredient';
+import { FoodSearchResult } from '@/lib/openFoodFactsService';
+import FoodSearchInput from './FoodSearchInput';
+import BarcodeScannerModal from './BarcodeScannerModal';
+import { styles as foodStyles } from '@/styles/food.styles';
 
-export type IngredientModalMode = "food" | "water";
+export type IngredientModalMode = 'food' | 'water';
 
 interface AddIngredientModalProps {
   visible: boolean;
@@ -46,7 +46,7 @@ interface AddIngredientModalProps {
 }
 
 function blankDraft(mode: IngredientModalMode): IngredientFormData {
-  return { name: "", amount: "", unit: mode === "water" ? "ml" : "g", caloriesRef: "" };
+  return { name: '', amount: '', unit: mode === 'water' ? 'ml' : 'g', caloriesRef: '' };
 }
 
 export default function AddIngredientModal({
@@ -71,31 +71,35 @@ export default function AddIngredientModal({
   }, [visible, initialData, mode]);
 
   const updateField = useCallback((field: keyof IngredientFormData, value: string) => {
-    setDraft(prev => ({ ...prev, [field]: value }));
+    setDraft((prev) => ({ ...prev, [field]: value }));
   }, []);
 
   const applyNutritionResult = useCallback((result: FoodSearchResult) => {
     const nd = result.nutritionData;
-    setDraft(prev => ({
+    setDraft((prev) => ({
       ...prev,
       name: result.productName,
       caloriesRef: String(Math.round(nd.caloriesPer100g)),
-      proteinPer100g: nd.proteinPer100g !== undefined ? String(nd.proteinPer100g.toFixed(1)) : undefined,
+      proteinPer100g:
+        nd.proteinPer100g !== undefined ? String(nd.proteinPer100g.toFixed(1)) : undefined,
       carbsPer100g: nd.carbsPer100g !== undefined ? String(nd.carbsPer100g.toFixed(1)) : undefined,
       fatPer100g: nd.fatPer100g !== undefined ? String(nd.fatPer100g.toFixed(1)) : undefined,
       fiberPer100g: nd.fiberPer100g !== undefined ? String(nd.fiberPer100g.toFixed(1)) : undefined,
-      nutritionSource: "open_food_facts",
+      nutritionSource: 'open_food_facts',
     }));
   }, []);
 
-  const handleScanResult = useCallback((result: FoodSearchResult) => {
-    applyNutritionResult(result);
-    setScannerVisible(false);
-  }, [applyNutritionResult]);
+  const handleScanResult = useCallback(
+    (result: FoodSearchResult) => {
+      applyNutritionResult(result);
+      setScannerVisible(false);
+    },
+    [applyNutritionResult],
+  );
 
   const handleSave = useCallback(() => {
     if (!draft.name.trim() || !draft.amount.trim()) {
-      Alert.alert("Error", "Please enter an ingredient name and amount");
+      Alert.alert('Error', 'Please enter an ingredient name and amount');
       return;
     }
     onSave(draft);
@@ -125,7 +129,7 @@ export default function AddIngredientModal({
             <View style={localStyles.headerSpacer} />
           )}
           <Text style={localStyles.headerTitle}>
-            {isEditing ? "Edit Ingredient" : "Add Ingredient"}
+            {isEditing ? 'Edit Ingredient' : 'Add Ingredient'}
           </Text>
           <View style={localStyles.headerSpacer} />
         </View>
@@ -155,13 +159,13 @@ export default function AddIngredientModal({
               </View>
             ) : (
               <>
-                {mode === "food" ? (
+                {mode === 'food' ? (
                   <View>
                     <View style={localStyles.nameRow}>
                       <View style={localStyles.nameField}>
                         <FoodSearchInput
                           value={draft.name}
-                          onChangeText={(text) => updateField("name", text)}
+                          onChangeText={(text) => updateField('name', text)}
                           onSelectResult={applyNutritionResult}
                         />
                       </View>
@@ -178,7 +182,7 @@ export default function AddIngredientModal({
                   <TextInput
                     style={foodStyles.input}
                     value={draft.name}
-                    onChangeText={(value) => updateField("name", value)}
+                    onChangeText={(value) => updateField('name', value)}
                     placeholder="e.g., Lemon juice, Protein powder"
                     placeholderTextColor="#999"
                   />
@@ -188,21 +192,21 @@ export default function AddIngredientModal({
                   <TextInput
                     style={[foodStyles.input, foodStyles.amountInput]}
                     value={draft.amount}
-                    onChangeText={(value) => updateField("amount", value)}
+                    onChangeText={(value) => updateField('amount', value)}
                     placeholder="Amount"
                     placeholderTextColor="#999"
                     keyboardType="numeric"
                   />
 
                   <View style={foodStyles.unitPicker}>
-                    {(["g", "ml", "piece"] as Unit[]).map((unit) => (
+                    {(['g', 'ml', 'piece'] as Unit[]).map((unit) => (
                       <TouchableOpacity
                         key={unit}
                         style={[
                           foodStyles.unitButton,
                           draft.unit === unit && foodStyles.unitButtonSelected,
                         ]}
-                        onPress={() => updateField("unit", unit)}
+                        onPress={() => updateField('unit', unit)}
                       >
                         <Text
                           style={[
@@ -220,17 +224,17 @@ export default function AddIngredientModal({
                 <TextInput
                   style={foodStyles.input}
                   value={draft.caloriesRef}
-                  onChangeText={(value) => updateField("caloriesRef", value)}
+                  onChangeText={(value) => updateField('caloriesRef', value)}
                   placeholder={
-                    draft.unit === "piece"
-                      ? "Calories per piece (optional)"
-                      : "Calories per 100g (optional)"
+                    draft.unit === 'piece'
+                      ? 'Calories per piece (optional)'
+                      : 'Calories per 100g (optional)'
                   }
                   placeholderTextColor="#999"
                   keyboardType="numeric"
                 />
 
-                {(draft.proteinPer100g || draft.carbsPer100g || draft.fatPer100g) ? (
+                {draft.proteinPer100g || draft.carbsPer100g || draft.fatPer100g ? (
                   <View style={foodStyles.macroPills}>
                     {draft.proteinPer100g ? (
                       <View style={[foodStyles.pill, foodStyles.pillProtein]}>
@@ -247,9 +251,9 @@ export default function AddIngredientModal({
                         <Text style={foodStyles.pillText}>F {draft.fatPer100g}g</Text>
                       </View>
                     ) : null}
-                    {draft.nutritionSource === "open_food_facts" ? (
+                    {draft.nutritionSource === 'open_food_facts' ? (
                       <Text style={foodStyles.sourceLabel}>via Open Food Facts</Text>
-                    ) : draft.nutritionSource === "gemini_vision" ? (
+                    ) : draft.nutritionSource === 'gemini_vision' ? (
                       <Text style={foodStyles.sourceLabel}>via AI analysis</Text>
                     ) : null}
                   </View>
@@ -267,7 +271,7 @@ export default function AddIngredientModal({
           </View>
         </ScrollView>
 
-        {mode === "food" && (
+        {mode === 'food' && (
           <BarcodeScannerModal
             visible={scannerVisible}
             onResult={handleScanResult}
@@ -282,35 +286,35 @@ export default function AddIngredientModal({
 const localStyles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#f5f5f5",
+    backgroundColor: '#f5f5f5',
   },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#ddd",
-    backgroundColor: "#fff",
+    borderBottomColor: '#ddd',
+    backgroundColor: '#fff',
   },
   headerTitle: {
     fontSize: 17,
-    fontWeight: "600",
+    fontWeight: '600',
   },
   headerSpacer: {
     width: 60,
   },
   cancelText: {
     fontSize: 16,
-    color: "#007AFF",
+    color: '#007AFF',
   },
   scroll: {
     flex: 1,
   },
   nameRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: 8,
   },
   nameField: {
@@ -321,7 +325,7 @@ const localStyles = StyleSheet.create({
     marginTop: 4,
   },
   confirmation: {
-    alignItems: "center",
+    alignItems: 'center',
     paddingVertical: 32,
     gap: 12,
   },
@@ -330,6 +334,6 @@ const localStyles = StyleSheet.create({
     marginBottom: 8,
   },
   doneButton: {
-    width: "100%",
+    width: '100%',
   },
 });

@@ -3,7 +3,7 @@
  * Fetch is mocked so tests run fully offline.
  */
 
-import { searchFoodByName, searchFoodByBarcode } from '../../../lib/openFoodFactsService';
+import { searchFoodByName, searchFoodByBarcode } from '@/lib/openFoodFactsService';
 
 const mockFetch = jest.fn();
 global.fetch = mockFetch;
@@ -14,12 +14,12 @@ const validProduct = {
   image_small_url: 'https://example.com/milk.jpg',
   nutriments: {
     'energy-kcal_100g': 61,
-    'proteins_100g': 3.2,
-    'carbohydrates_100g': 4.8,
-    'fat_100g': 3.3,
-    'fiber_100g': 0,
-    'sugars_100g': 4.7,
-    'salt_100g': 0.1,
+    proteins_100g: 3.2,
+    carbohydrates_100g: 4.8,
+    fat_100g: 3.3,
+    fiber_100g: 0,
+    sugars_100g: 4.7,
+    salt_100g: 0.1,
   },
 };
 

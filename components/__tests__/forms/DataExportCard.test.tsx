@@ -1,9 +1,9 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
-import DataExportCard from '../../DataExportCard';
-import { useDataExport } from '../../../hooks/useDataExport';
+import DataExportCard from '@/components/DataExportCard';
+import { useDataExport } from '@/hooks/useDataExport';
 
-jest.mock('../../../hooks/useDataExport');
+jest.mock('@/hooks/useDataExport');
 
 const mockUseDataExport = useDataExport as jest.Mock;
 const exportData = jest.fn();
@@ -56,7 +56,9 @@ describe('DataExportCard', () => {
   it('shows an error message when export fails', () => {
     setHook({ error: 'Sharing is not available on this device.' });
     const { getByTestId } = render(<DataExportCard />);
-    expect(getByTestId('export-error').props.children).toBe('Sharing is not available on this device.');
+    expect(getByTestId('export-error').props.children).toBe(
+      'Sharing is not available on this device.',
+    );
   });
 
   it('shows no error element when there is no error', () => {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
-import HealthReportsList from '../../HealthReportsList';
-import { HealthReport } from '../../../types/tracking';
+import HealthReportsList from '@/components/HealthReportsList';
+import { HealthReport } from '@/types/tracking';
 
 const baseReport: HealthReport = {
   id: 'report-1',
@@ -45,15 +45,25 @@ describe('HealthReportsList', () => {
   });
 
   it('expands only the newest report by default', () => {
-    const older: HealthReport = { ...baseReport, id: 'report-old', aiReportText: 'Older narrative.' };
+    const older: HealthReport = {
+      ...baseReport,
+      id: 'report-old',
+      aiReportText: 'Older narrative.',
+    };
     const { getByText, queryByText } = render(<HealthReportsList reports={[baseReport, older]} />);
     expect(getByText(baseReport.aiReportText)).toBeTruthy();
     expect(queryByText('Older narrative.')).toBeNull();
   });
 
   it('toggles a report open and closed when its header is pressed', () => {
-    const older: HealthReport = { ...baseReport, id: 'report-old', aiReportText: 'Older narrative.' };
-    const { getByTestId, getByText, queryByText } = render(<HealthReportsList reports={[baseReport, older]} />);
+    const older: HealthReport = {
+      ...baseReport,
+      id: 'report-old',
+      aiReportText: 'Older narrative.',
+    };
+    const { getByTestId, getByText, queryByText } = render(
+      <HealthReportsList reports={[baseReport, older]} />,
+    );
 
     fireEvent.press(getByTestId('report-toggle-report-old'));
     expect(getByText('Older narrative.')).toBeTruthy();
@@ -65,7 +75,7 @@ describe('HealthReportsList', () => {
   it('renders a human-readable evidence line without lift multipliers', () => {
     const { getByText, queryByText } = render(<HealthReportsList reports={[baseReport]} />);
     expect(
-      getByText(/Loose stools showed up more often within 24h of dairy \(logged 22 times\)\./)
+      getByText(/Loose stools showed up more often within 24h of dairy \(logged 22 times\)\./),
     ).toBeTruthy();
     expect(queryByText(/2\.6x/)).toBeNull();
   });
@@ -85,7 +95,11 @@ describe('HealthReportsList', () => {
   });
 
   it('renders the insufficient-data message when correlations is empty', () => {
-    const reportWithNoCorrelations: HealthReport = { ...baseReport, id: 'report-2', correlations: [] };
+    const reportWithNoCorrelations: HealthReport = {
+      ...baseReport,
+      id: 'report-2',
+      correlations: [],
+    };
     const { getByText } = render(<HealthReportsList reports={[reportWithNoCorrelations]} />);
     expect(getByText(/Not enough data yet/i)).toBeTruthy();
   });

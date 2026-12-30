@@ -10,11 +10,11 @@ import {
   BRISTOL_DESCRIPTIONS,
   BOWEL_URGENCY_LABELS,
   BOWEL_VOLUME_LABELS,
-} from '../types/tracking';
-import { BowelFormState } from '../hooks/useBowelEntryForm';
-import { styles } from '../styles/food.styles';
-import { bowelStyles } from '../styles/bowel.styles';
-import { formatDisplayDate, formatDisplayTime } from '../utils/dateUtils';
+} from '@/types/tracking';
+import { BowelFormState } from '@/hooks/useBowelEntryForm';
+import { styles } from '@/styles/food.styles';
+import { bowelStyles } from '@/styles/bowel.styles';
+import { formatDisplayDate, formatDisplayTime } from '@/utils/dateUtils';
 
 const BRISTOL_TYPES: BristolType[] = [1, 2, 3, 4, 5, 6, 7];
 const VOLUME_OPTIONS: BowelVolume[] = ['trace', 'little', 'average', 'above_average', 'large'];
@@ -60,19 +60,11 @@ export default function BowelEntryForm({
       <View style={styles.inputGroup}>
         <ThemedText type="defaultSemiBold">Date & Time</ThemedText>
         <View style={[styles.row, { marginTop: 8 }]}>
-          <TouchableOpacity
-            style={[styles.dropdownButton, { flex: 1 }]}
-            onPress={onShowDatePicker}
-          >
-            <Text style={styles.dropdownButtonText}>
-              {formatDisplayDate(form.selectedDate)}
-            </Text>
+          <TouchableOpacity style={[styles.dropdownButton, { flex: 1 }]} onPress={onShowDatePicker}>
+            <Text style={styles.dropdownButtonText}>{formatDisplayDate(form.selectedDate)}</Text>
             <Text style={styles.dropdownArrow}>▼</Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.dropdownButton, { flex: 1 }]}
-            onPress={onShowTimePicker}
-          >
+          <TouchableOpacity style={[styles.dropdownButton, { flex: 1 }]} onPress={onShowTimePicker}>
             <Text style={styles.dropdownButtonText}>
               {formatDisplayTime(form.selectedTime.hours, form.selectedTime.minutes)}
             </Text>
@@ -92,8 +84,18 @@ export default function BowelEntryForm({
             <Text style={bowelStyles.toggleLabel}>Sensation only — no movement</Text>
             <Text style={bowelStyles.toggleSubLabel}>Urge to go but nothing happened</Text>
           </View>
-          <View style={[bowelStyles.toggleButton, form.falseAlarm && bowelStyles.toggleButtonFalseAlarm]}>
-            <Text style={[bowelStyles.toggleButtonText, form.falseAlarm && bowelStyles.toggleButtonTextFalseAlarm]}>
+          <View
+            style={[
+              bowelStyles.toggleButton,
+              form.falseAlarm && bowelStyles.toggleButtonFalseAlarm,
+            ]}
+          >
+            <Text
+              style={[
+                bowelStyles.toggleButtonText,
+                form.falseAlarm && bowelStyles.toggleButtonTextFalseAlarm,
+              ]}
+            >
               {form.falseAlarm ? 'Yes' : 'No'}
             </Text>
           </View>
@@ -230,10 +232,21 @@ export default function BowelEntryForm({
       {/* Blood present — hidden for false alarms */}
       {!form.falseAlarm && (
         <View style={styles.inputGroup}>
-          <TouchableOpacity style={bowelStyles.toggleRow} onPress={onToggleBlood} testID="blood-toggle">
+          <TouchableOpacity
+            style={bowelStyles.toggleRow}
+            onPress={onToggleBlood}
+            testID="blood-toggle"
+          >
             <Text style={bowelStyles.toggleLabel}>Blood present?</Text>
-            <View style={[bowelStyles.toggleButton, form.hasBlood && bowelStyles.toggleButtonActive]}>
-              <Text style={[bowelStyles.toggleButtonText, form.hasBlood && bowelStyles.toggleButtonTextActive]}>
+            <View
+              style={[bowelStyles.toggleButton, form.hasBlood && bowelStyles.toggleButtonActive]}
+            >
+              <Text
+                style={[
+                  bowelStyles.toggleButtonText,
+                  form.hasBlood && bowelStyles.toggleButtonTextActive,
+                ]}
+              >
                 {form.hasBlood ? 'Yes' : 'No'}
               </Text>
             </View>
@@ -242,11 +255,7 @@ export default function BowelEntryForm({
       )}
 
       {/* Photo — encrypted upload, same pipeline as food entries */}
-      <PhotoInput
-        photoUri={photoUri}
-        onPhotoSelect={onPhotoSelect}
-        onPhotoRemove={onPhotoRemove}
-      />
+      <PhotoInput photoUri={photoUri} onPhotoSelect={onPhotoSelect} onPhotoRemove={onPhotoRemove} />
 
       {/* Notes */}
       <View style={styles.inputGroup}>
@@ -280,7 +289,7 @@ export default function BowelEntryForm({
             </TouchableOpacity>
           </View>
           <Image
-            source={require('../assets/images/bristol-stool-chart.png')}
+            source={require('@/assets/images/bristol-stool-chart.png')}
             style={bowelStyles.chartModalImage}
           />
         </SafeAreaView>

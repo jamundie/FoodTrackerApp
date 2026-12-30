@@ -48,7 +48,7 @@ jest.mock('expo-secure-store', () => ({
 
 // ── import after mocks are in place ──────────────────────────────────────────
 
-import { encryptPhoto, decryptPhoto } from '../photoEncryption';
+import { encryptPhoto, decryptPhoto } from '@/utils/photoEncryption';
 import * as SecureStore from 'expo-secure-store';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
