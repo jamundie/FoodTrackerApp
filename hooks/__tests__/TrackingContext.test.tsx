@@ -26,6 +26,7 @@ import {
   updateFoodEntry as svcUpdateFoodEntry,
 } from '@/lib/trackingService';
 import { FoodEntry, WaterEntry, BowelEntry, UserProfile } from '@/types/tracking';
+import { renderWithTracking } from '@/test-utils/renderWithTracking';
 
 // ── Mock AuthContext — overrides global jest.setup.ts mock for this test file ──
 // (keeps a user so addFoodEntry / addWaterEntry don't bail out early)
@@ -716,6 +717,74 @@ describe('TrackingContext — mutations persist first, then update state', () =>
   });
 });
 
+describe('TrackingContext — auth identity and load races', () => {
+  const food: FoodEntry = {
+    id: 'raced',
+    mealName: 'Raced',
+    category: 'Lunch',
+    timestamp: new Date().toISOString(),
+    ingredients: [],
+  };
+
+  type Api = ReturnType<typeof useTracking>;
+  let api: Api;
+  const Probe = () => {
+    api = useTracking();
+    return <Text testID="status">{api.loading ? 'loading' : 'ready'}</Text>;
+  };
+
+  afterEach(() => {
+    (fetchFoodEntries as jest.Mock).mockReset().mockResolvedValue([]);
+    (fetchEntryCounts as jest.Mock).mockReset().mockResolvedValue({ food: 0, water: 0, bowel: 0 });
+  });
+
+  it('loads once when the auth provider returns a new user object for the same user', async () => {
+    (fetchFoodEntries as jest.Mock).mockClear();
+    const utils = render(
+      <TrackingProvider>
+        <Probe />
+      </TrackingProvider>,
+    );
+    await waitFor(() => expect(utils.getByTestId('status').props.children).toBe('ready'));
+
+    utils.rerender(
+      <TrackingProvider>
+        <Probe />
+      </TrackingProvider>,
+    );
+    utils.rerender(
+      <TrackingProvider>
+        <Probe />
+      </TrackingProvider>,
+    );
+    await act(async () => {});
+
+    expect(fetchFoodEntries).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an entry added while the initial load is still in flight', async () => {
+    let finishLoad: (entries: FoodEntry[]) => void = () => {};
+    (fetchFoodEntries as jest.Mock)
+      .mockReturnValueOnce(new Promise<FoodEntry[]>((resolve) => (finishLoad = resolve)))
+      .mockResolvedValue([food]);
+    render(
+      <TrackingProvider>
+        <Probe />
+      </TrackingProvider>,
+    );
+
+    await act(async () => {
+      await api.addFoodEntry(food);
+    });
+    await act(async () => {
+      finishLoad([]);
+    });
+
+    await waitFor(() => expect(api.data.foodEntries.map((e) => e.id)).toEqual(['raced']));
+    expect(fetchFoodEntries).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('TrackingContext — bowel entry photos', () => {
   const stored: BowelEntry = {
     id: 'b1',
@@ -743,12 +812,7 @@ describe('TrackingContext — bowel entry photos', () => {
     mockDelete.mockReset().mockResolvedValue(undefined);
     mockUpdate.mockReset().mockResolvedValue(undefined);
     (fetchBowelEntries as jest.Mock).mockResolvedValueOnce([stored]);
-    const utils = render(
-      <TrackingProvider>
-        <Probe />
-      </TrackingProvider>,
-    );
-    await waitFor(() => expect(utils.getByTestId('status').props.children).toBe('ready'));
+    await renderWithTracking(<Probe />);
   });
 
   it('uploads a newly picked photo and persists the storage path', async () => {

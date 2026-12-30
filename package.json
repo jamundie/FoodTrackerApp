@@ -17,7 +17,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:integration": "jest --config jest.integration.config.js",
-    "test:coverage": "jest --coverage --coverageReporters=text-summary --coverageReporters=lcov"
+    "test:coverage": "jest --coverage --coverageReporters=text-summary --coverageReporters=lcov",
+    "graphify:refresh": "npx graphifyy@latest update . --scope all --no-description",
+    "graphify:check": "node scripts/graphify-check.js"
   },
   "jest": {
     "preset": "jest-expo",
@@ -92,6 +94,7 @@
     "eslint": "^9",
     "eslint-config-expo": "~9.2.0",
     "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-jest": "^29.18.15",
     "eslint-plugin-react-native": "^5.0.0",
     "fast-check": "^4.11.1",
     "husky": "^9.1.7",

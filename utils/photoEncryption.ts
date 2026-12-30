@@ -40,9 +40,9 @@ async function getOrCreateEncryptionKey(): Promise<Uint8Array> {
 
 /**
  * Encrypt raw image bytes using AES-256-GCM.
- * Returns a Buffer containing: [ 12-byte IV | ciphertext+tag ]
+ * Returns a plain ArrayBuffer containing: [ 12-byte IV | ciphertext+tag ]
  */
-export async function encryptPhoto(plainBytes: ArrayBuffer): Promise<Buffer> {
+export async function encryptPhoto(plainBytes: ArrayBuffer): Promise<ArrayBuffer> {
   const keyBytes = await getOrCreateEncryptionKey();
   const iv = QuickCrypto.randomBytes(IV_LENGTH);
 
@@ -55,7 +55,9 @@ export async function encryptPhoto(plainBytes: ArrayBuffer): Promise<Buffer> {
 
   // Layout: [ IV (12) | ciphertext | auth tag (16) ]
   const result = Buffer.concat([iv, part1, tag]);
-  return result;
+  const out = new ArrayBuffer(result.length);
+  new Uint8Array(out).set(result);
+  return out;
 }
 
 // ── decrypt ───────────────────────────────────────────────────

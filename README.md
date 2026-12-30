@@ -94,7 +94,7 @@ Both values are available in your Supabase project under **Settings → API**.
 
 ### 3. Run the Database Migration
 
-For local development, run all SQL files under `supabase/migrations/` in order (001 → 012) in your Supabase project's **SQL Editor**, starting with:
+For local development, `supabase start` applies every file under `supabase/migrations/` plus `supabase/seed.sql`. To use a hosted project instead, run the files in numeric order in its **SQL Editor**, starting with:
 
 ```
 supabase/migrations/001_initial_schema.sql
@@ -245,4 +245,4 @@ npx expo-doctor
 - Native `android/` folder is included for local Android builds
 - Charts use `react-native-skia`, requiring native builds — not supported in Expo Go
 - For iOS development, Xcode setup is required
-- `.nvmrc` pins Node 20; CI currently uses Node 18 — align before changing CI
+- `.nvmrc` pins Node 20; CI reads it, so local and CI Node versions match

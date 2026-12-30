@@ -83,7 +83,8 @@ describe('DatePickerModal', () => {
   });
 
   it('navigates calendar months correctly', () => {
-    const { getByTestId } = render(<DatePickerModal {...mockProps} />);
+    const utils = render(<DatePickerModal {...mockProps} />);
+    const { getByTestId } = utils;
 
     // Show calendar first
     fireEvent.press(getByTestId('calendar-toggle-button'));
@@ -92,18 +93,28 @@ describe('DatePickerModal', () => {
     expect(getByTestId('calendar-prev-month')).toBeTruthy();
     expect(getByTestId('calendar-next-month')).toBeTruthy();
 
-    // Press previous month button
+    const header = (container: ReturnType<typeof render>) =>
+      container.getByText(/^[A-Z][a-z]+ \d{4}$/).props.children;
+    const before = header(utils);
     fireEvent.press(getByTestId('calendar-prev-month'));
-    // This would require more complex testing to verify the month changed
+    const afterPrev = header(utils);
+    expect(afterPrev).not.toBe(before);
+
+    fireEvent.press(getByTestId('calendar-next-month'));
+    expect(header(utils)).toBe(before);
   });
 
   it('handles calendar day selection', () => {
     const { getByTestId } = render(<DatePickerModal {...mockProps} />);
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const sameMonthPastDay = new Date(yesterday.getFullYear(), yesterday.getMonth(), 1);
 
-    // Show calendar first
     fireEvent.press(getByTestId('calendar-toggle-button'));
+    fireEvent.press(getByTestId(`calendar-day-${sameMonthPastDay.toISOString().split('T')[0]}`));
 
-    // The specific day testIDs are dynamically generated, so we'll test the general functionality
-    // In a real test, you might want to mock the date to have predictable calendar days
+    expect(mockProps.onDateSelect).toHaveBeenCalledTimes(1);
+    const selected = mockProps.onDateSelect.mock.calls[0][0] as Date;
+    expect(selected.toDateString()).toBe(sameMonthPastDay.toDateString());
   });
 });

@@ -19,7 +19,7 @@ jest.mock('expo-file-system', () => ({
 
 // Identity "encryption": storage round-trips are asserted byte for byte.
 jest.mock('@/utils/photoEncryption', () => ({
-  encryptPhoto: async (buffer: ArrayBuffer) => Buffer.from(buffer),
+  encryptPhoto: async (buffer: ArrayBuffer) => buffer,
   decryptPhoto: async (buffer: ArrayBuffer) => Buffer.from(buffer),
 }));
 

@@ -72,8 +72,7 @@ describe('createTimestamp', () => {
         const parsed = new Date(createTimestamp(date, selected));
         const skipped = parsed.getHours() !== selected.hours;
 
-        if (!skipped) expect(parsed.getMinutes()).toBe(selected.minutes);
-        else expect(selected.hours).toBe(1);
+        expect(skipped ? selected.hours : parsed.getMinutes()).toBe(skipped ? 1 : selected.minutes);
       }),
     );
   });

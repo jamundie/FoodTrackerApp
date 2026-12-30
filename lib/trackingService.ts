@@ -340,7 +340,6 @@ export async function uploadPhoto(
   // Storage path has no extension — the encrypted blob is not a valid image file
   const path = `${userId}/${entryId}.enc`;
 
-  // Read the raw image bytes as base64, then convert to ArrayBuffer
   const base64 = await FileSystem.readAsStringAsync(localUri, {
     encoding: FileSystem.EncodingType.Base64,
   });
@@ -351,18 +350,7 @@ export async function uploadPhoto(
     view[i] = binary.charCodeAt(i);
   }
 
-  // Encrypt on-device — Supabase receives only opaque ciphertext
-  const encryptedBuffer = await encryptPhoto(plainBuffer);
-
-  // encryptPhoto returns quick-crypto's Buffer (typed as ArrayBufferLike internally).
-  // Convert to a standard ArrayBuffer via base64 round-trip so Supabase accepts it.
-  const encryptedBase64 = encryptedBuffer.toString('base64');
-  const encBinary = atob(encryptedBase64);
-  const uploadBuffer = new ArrayBuffer(encBinary.length);
-  const uploadView = new Uint8Array(uploadBuffer);
-  for (let i = 0; i < encBinary.length; i++) {
-    uploadView[i] = encBinary.charCodeAt(i);
-  }
+  const uploadBuffer = await encryptPhoto(plainBuffer);
 
   try {
     await exec(
@@ -411,7 +399,6 @@ export async function getDecryptedPhotoUri(storagePath: string): Promise<string 
   if (!response.ok) return null;
   const encryptedBuffer = await response.arrayBuffer();
 
-  // Decrypt on-device — decryptPhoto returns quick-crypto's Buffer type
   let plainBuffer: Buffer;
   try {
     plainBuffer = await decryptPhoto(encryptedBuffer);

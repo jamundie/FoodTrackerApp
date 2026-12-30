@@ -1,8 +1,6 @@
 # Technical Decision Records (TDRs)
 
-This directory tracks major technical decisions made during the development of the Food Tracker App. Each TDR is its own file — read only the ones relevant to your task rather than the whole set (use `graphify explain "TDR-XXX"` or `minimal-context` first to find the relevant entries; see `AGENTS.md`'s Graphify section).
-
-**Next number: TDR-028**
+This directory tracks major technical decisions made during the development of the Food Tracker App. Each TDR is its own file — read only the ones relevant to your task rather than the whole set (the index below is enough to find them; `AGENTS.md` has the criteria for when a TDR is needed).
 
 ## Template for new TDRs
 
@@ -71,3 +69,4 @@ This directory tracks major technical decisions made during the development of t
 | [TDR-037](./decisions/037-property-based-tests-for-pure-modules.md) | Property-Based Tests for Pure Modules | 2026-12-30 | Accepted |
 | [TDR-038](./decisions/038-edge-function-tests-and-blood-safety-check.md) | Edge Function Tests and a Deterministic Blood Safety Check | 2026-12-30 | Accepted |
 | [TDR-039](./decisions/039-coverage-threshold-and-test-hygiene.md) | Coverage Threshold and Test Hygiene | 2026-12-30 | Accepted |
+| [TDR-040](./decisions/040-agent-instructions-consolidation-and-local-graphify.md) | Single Agent Instruction File, Fewer Comments, Local Graphify | 2026-12-30 | Accepted |

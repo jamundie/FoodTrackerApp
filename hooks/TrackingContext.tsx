@@ -126,19 +126,16 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
   const [loadingMore, setLoadingMore] = useState(NOT_LOADING);
   const dataRef = useRef(data);
   dataRef.current = data;
-  // Oldest timestamp fetched from the server per type; the next page starts here.
   const cursors = useRef<Record<EntryType, string | null>>({
     food: null,
     water: null,
     bowel: null,
   });
   const loadingMoreRef = useRef(NOT_LOADING);
+  const completedMutations = useRef(0);
 
   const userId = user?.id ?? null;
 
-  // Load all data when user signs in; clear when they sign out.
-  // Depend on userId (string | null) rather than the user object to avoid
-  // re-running when the auth provider returns a new object reference.
   useEffect(() => {
     if (!userId) {
       setData(EMPTY_DATA);
@@ -153,6 +150,7 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
     const load = async () => {
       setLoading(true);
       setLoadError(null);
+      const mutationsAtStart = completedMutations.current;
       const since = getLookbackStart(INITIAL_LOAD_DAYS).toISOString();
       try {
         const [foodEntries, waterEntries, bowelEntries, profile, entryCounts] = await Promise.all([
@@ -163,6 +161,10 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
           fetchEntryCounts(userId),
         ]);
         if (cancelled) return;
+        if (completedMutations.current !== mutationsAtStart) {
+          setReloadKey((key) => key + 1);
+          return;
+        }
         cursors.current = { food: since, water: since, bowel: since };
         setData({ foodEntries, waterEntries, bowelEntries });
         setTotals(entryCounts);
@@ -226,13 +228,12 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
     bowel: totals.bowel > data.bowelEntries.length,
   };
 
-  // Every mutation persists first and only then touches local state, so a concurrent load()
-  // cannot overwrite it and a failure leaves state untouched. Failures are rethrown for the caller to surface.
   const runMutation = useCallback(
     async (name: string, mutate: (userId: string) => Promise<void>) => {
       if (!userId) return;
       try {
         await mutate(userId);
+        completedMutations.current += 1;
       } catch (err) {
         console.error(`[TrackingContext] ${name}:`, err);
         throw err;
