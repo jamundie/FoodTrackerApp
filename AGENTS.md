@@ -40,6 +40,8 @@ docs/         # ARCHITECTURE.md, TECHNICAL_DECISIONS.md, TDRs
 - Prefer behavioural tests over snapshots.
 - **Global mocks** in `jest.setup.ts`: `lib/supabase`, `lib/trackingService`, `hooks/AuthContext`, `expo-secure-store` — tests run fully offline.
 - **Async context pattern**: tests rendering `TrackingProvider` must wait for the initial `load()` to settle before asserting on state (`await waitFor(() => loading === 'ready')`).
+- **Property-based tests** (`*.property.test.ts`, `fast-check`) cover pure modules; shared generators live in `test-utils/arbitraries.ts`. Add one for any new pure helper that parses input, aggregates or merges. Jest pins `TZ=Europe/London` in `jest.globalSetup.js` so local-time date logic spans DST.
+- Parse user-typed numbers with `parseNonNegative` (`utils/parseNumber.ts`), never bare `parseFloat`.
 - Run tests: `npm test`
 - **Integration tests** (`npm run test:integration`) hit a local Supabase with the real client and service, no global mocks: `supabase start`, then `supabase db reset` to apply migrations and `supabase/seed.sql`. They live in `lib/__tests__/integration/` and are excluded from `npm test`. A new table, policy or `trackingService` function needs a matching integration test; `policyCoverage` fails when a service operation has no RLS policy.
 

@@ -288,7 +288,9 @@ export function computeCorrelations(
   // water — recorded on the exposure, not the outcome).
   const tagsByEntryType = new Map<IngredientTag, EntryType>();
   exposures.forEach((ex) => {
-    if (!tagsByEntryType.has(ex.tag)) tagsByEntryType.set(ex.tag, ex.entryType);
+    if (ex.entryType === 'food' || !tagsByEntryType.has(ex.tag)) {
+      tagsByEntryType.set(ex.tag, ex.entryType);
+    }
   });
 
   const results: CorrelationResult[] = [];

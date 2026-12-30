@@ -1,6 +1,7 @@
 import { Ingredient, IngredientFormData, NutritionData } from '@/types/ingredient';
 import { FoodEntry, FoodCategory } from '@/types/tracking';
 import { generateId } from './dateUtils';
+import { parseNonNegative } from './parseNumber';
 
 export type MacroTotals = {
   calories: number;
@@ -37,16 +38,16 @@ export const processIngredients = (ingredients: IngredientFormData[]): Ingredien
   const valid = ingredients.filter((i) => i.name.trim() && i.amount.trim());
 
   return valid.map((i) => {
-    const amount = parseFloat(i.amount) || 0;
+    const amount = parseNonNegative(i.amount) ?? 0;
     const factor = scalingFactor(amount, i.unit);
 
     // Build NutritionData — prefer manually entered values over the source
     // value when the user has overridden a field after a lookup.
-    const manualCalories = parseFloat(i.caloriesRef) || undefined;
-    const manualProtein = i.proteinPer100g ? parseFloat(i.proteinPer100g) || undefined : undefined;
-    const manualCarbs = i.carbsPer100g ? parseFloat(i.carbsPer100g) || undefined : undefined;
-    const manualFat = i.fatPer100g ? parseFloat(i.fatPer100g) || undefined : undefined;
-    const manualFiber = i.fiberPer100g ? parseFloat(i.fiberPer100g) || undefined : undefined;
+    const manualCalories = parseNonNegative(i.caloriesRef) || undefined;
+    const manualProtein = parseNonNegative(i.proteinPer100g) || undefined;
+    const manualCarbs = parseNonNegative(i.carbsPer100g) || undefined;
+    const manualFat = parseNonNegative(i.fatPer100g) || undefined;
+    const manualFiber = parseNonNegative(i.fiberPer100g) || undefined;
 
     // caloriesPer100g must be present for any calculation
     const kcalRef = manualCalories;

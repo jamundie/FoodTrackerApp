@@ -1,6 +1,7 @@
 import { Ingredient, IngredientFormData } from '@/types/ingredient';
 import { WaterEntry, VolumePresetId } from '@/types/tracking';
 import { generateId } from './dateUtils';
+import { parseNonNegative } from './parseNumber';
 
 /**
  * Calculates total volume from processed ingredients (for water-based drinks)
@@ -24,8 +25,8 @@ export const processWaterIngredients = (ingredients: IngredientFormData[]): Ingr
   );
 
   return validIngredients.map((ingredient, index) => {
-    const amount = parseFloat(ingredient.amount) || 0;
-    const caloriesPer100g = parseFloat(ingredient.caloriesRef) || undefined;
+    const amount = parseNonNegative(ingredient.amount) ?? 0;
+    const caloriesPer100g = parseNonNegative(ingredient.caloriesRef) || undefined;
 
     let calculatedCalories: number | undefined;
     if (caloriesPer100g && amount > 0) {
