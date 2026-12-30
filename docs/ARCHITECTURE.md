@@ -181,7 +181,9 @@ components/
 
 **Shared row mappers:** `lib/entryMappers.ts` maps food/water/bowel DB rows (and nested ingredient rows) to domain types. It is imported by `trackingService.ts` and by the `generate-health-report` edge function (`db.ts`), so the two cannot drift; it is listed with the other Deno-shared files in `eslint.config.js` and uses explicit `.ts` specifiers. Food and water insert/update/delete share one generic implementation in `trackingService.ts` (`insertEntry` / `updateEntry` / `deleteEntry`, parameterised by an `EntryKind` that names the tables and builds the per-table ingredient columns).
 
-**UI import boundary:** components and screens never import `lib/` services. `components/FoodSearchInput.tsx` uses `hooks/useFoodSearch.ts` and `components/BarcodeScannerModal.tsx` uses `hooks/useBarcodeLookup.ts` (both wrap `lib/openFoodFactsService.ts`); `FoodSearchResult` lives in `types/ingredient.ts`. ESLint `no-restricted-imports` for `components/**` and `app/**` enforces this. See TDR-034.
+**UI import boundary:** components and screens never import `lib/` services. `components/FoodSearchInput.tsx` uses `hooks/useFoodSearchInput.ts` (which wraps `hooks/useFoodSearch.ts`) and `components/BarcodeScannerModal.tsx` uses `hooks/useBarcodeLookup.ts` (both wrap `lib/openFoodFactsService.ts`); `FoodSearchResult` lives in `types/ingredient.ts`. ESLint `no-restricted-imports` for `components/**` and `app/**` enforces this. See TDR-034.
+
+**Static analysis:** the architecture rules are lint rules, not prose (TDR-035). `eslint.config.js` restricts the Supabase client to `trackingService.ts` and `AuthContext.tsx`, bans `useEffect` and raw timers outside `hooks/`, inline styles, `Date.now()` outside `utils/dateUtils.ts`, `any`, swallowed errors (`.catch(() => [])`, empty catch) and non-Skia chart libraries, and requires component tests to live in a `components/__tests__/` subfolder. `lib/__tests__/lintRules.test.ts` lints snippets against the real config, so a rule that stops firing fails a test. Timing and effect logic lives in `useDebouncedCallback`, `useTransientFlag`, `useAuthRedirect` and `useHideSplashScreen`.
 
 **Entry queries:** `fetchFoodEntries` / `fetchWaterEntries` / `fetchBowelEntries` accept `{ since, until, limit, offset }` and order newest-first with `id` as a tiebreaker. `fetchEntryCounts` uses head-only exact counts. `fetchAllEntriesSince` pages 1000 rows at a time for the XLSX export (`hooks/useDataExport.ts`) and throws on failure so exports are never truncated. `components/LoadMoreButton.tsx` is the shared "Load more" control used by `FoodEntriesList`, `WaterEntriesList` and `BowelEntriesList`.
 
@@ -328,7 +330,7 @@ The Patterns tab reuses `computeCorrelations`/`extractTriggerExposures` from `li
 - **Development**: `expo start` with development build
 - **Android**: `npm run android`
 - **iOS**: `npm run ios`
-- **Supabase migrations**: SQL files in `supabase/migrations/`, numbered sequentially (001 → 009). Local/first-time setup runs them manually in the Supabase Dashboard SQL Editor; pushes to `main` deploy them automatically to production via `.github/workflows/supabase-migrations.yml` (Supabase CLI `db push`)
+- **Supabase migrations**: SQL files in `supabase/migrations/`, numbered sequentially (001 → 012). Local/first-time setup runs them manually in the Supabase Dashboard SQL Editor; pushes to `main` deploy them automatically to production via `.github/workflows/supabase-migrations.yml` (Supabase CLI `db push`)
 
 ## Scalability Considerations
 
