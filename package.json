@@ -16,7 +16,8 @@
     "prepare": "husky",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:integration": "jest --config jest.integration.config.js"
+    "test:integration": "jest --config jest.integration.config.js",
+    "test:coverage": "jest --coverage --coverageReporters=text-summary --coverageReporters=lcov"
   },
   "jest": {
     "preset": "jest-expo",
@@ -28,7 +29,24 @@
       "/lib/__tests__/integration/",
       "/supabase/functions/"
     ],
-    "globalSetup": "<rootDir>/jest.globalSetup.js"
+    "globalSetup": "<rootDir>/jest.globalSetup.js",
+    "collectCoverageFrom": [
+      "app/**/*.{ts,tsx}",
+      "components/**/*.{ts,tsx}",
+      "hooks/**/*.{ts,tsx}",
+      "lib/**/*.{ts,tsx}",
+      "utils/**/*.{ts,tsx}",
+      "!**/__tests__/**",
+      "!**/*.d.ts"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 85,
+        "branches": 78,
+        "functions": 84,
+        "lines": 86
+      }
+    }
   },
   "dependencies": {
     "@expo/vector-icons": "^14.1.0",

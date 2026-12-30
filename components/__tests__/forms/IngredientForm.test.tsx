@@ -6,6 +6,13 @@ import { findAlertButton, firstAlertButtons } from '@/test-utils/alert';
 import { Unit, IngredientFormData } from '@/types/ingredient';
 
 jest.spyOn(Alert, 'alert');
+jest.mock('expo-camera', () => {
+  const { View } = require('react-native');
+  return {
+    useCameraPermissions: () => [{ granted: true }, jest.fn()],
+    CameraView: () => <View testID="camera" />,
+  };
+});
 
 const mockIngredients: IngredientFormData[] = [
   { name: 'Chicken', amount: '200', unit: 'g' as Unit, caloriesRef: '165' },
@@ -128,14 +135,14 @@ describe('IngredientForm', () => {
     expect(mockProps.onRemoveIngredient).toHaveBeenCalledWith(0);
   });
 
-  it('shows the barcode scan icon in the add-ingredient modal', () => {
-    const { getByTestId } = render(<IngredientForm {...mockProps} />);
-
+  it('opens the barcode scanner from the add-ingredient modal', () => {
+    const { getByTestId, queryByTestId } = render(<IngredientForm {...mockProps} />);
     fireEvent.press(getByTestId('add-ingredient-button'));
+    expect(queryByTestId('barcode-scanner-modal')).toBeNull();
 
-    // BarcodeScannerModal itself is exercised in its own test suite; here we
-    // only verify the scan entry point is wired up and pressable.
-    expect(getByTestId('scan-barcode-button')).toBeTruthy();
     fireEvent.press(getByTestId('scan-barcode-button'));
+
+    expect(getByTestId('barcode-scanner-modal')).toBeTruthy();
+    expect(getByTestId('camera')).toBeTruthy();
   });
 });

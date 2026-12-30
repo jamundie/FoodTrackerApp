@@ -94,6 +94,28 @@ describe('buildExportSheets', () => {
     );
   });
 
+  it('orders entries that share a timestamp by id, whatever order they arrive in', () => {
+    const at = '2025-01-01T00:00:00.000Z';
+    const entry = (id: string) => ({
+      id,
+      timestamp: at,
+      falseAlarm: false,
+      urgency: 'none' as const,
+      hasBlood: false,
+      painLevel: 0,
+      notes: id,
+    });
+    const rows = (entries: ReturnType<typeof entry>[]) =>
+      column(
+        buildExportSheets({ foodEntries: [], waterEntries: [], bowelEntries: entries }, null, range)
+          .bowel,
+        'Notes',
+      );
+
+    expect(rows([entry('b1'), entry('b0')])).toEqual(['b0', 'b1']);
+    expect(rows([entry('b0'), entry('b1')])).toEqual(['b0', 'b1']);
+  });
+
   it('is unaffected by the order the entries are supplied in', () => {
     fc.assert(
       fc.property(

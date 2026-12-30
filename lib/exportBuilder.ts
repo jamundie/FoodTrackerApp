@@ -46,8 +46,8 @@ const inRange = (timestamp: string, range: ExportRange) => {
   return !Number.isNaN(t) && t >= range.start.getTime() && t <= range.end.getTime();
 };
 
-const byTimestamp = <T extends { timestamp: string }>(a: T, b: T) =>
-  new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
+const byTimestamp = <T extends { id: string; timestamp: string }>(a: T, b: T) =>
+  new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime() || a.id.localeCompare(b.id);
 
 const formatIngredients = (ingredients: Ingredient[]): string =>
   ingredients.map((i) => `${i.name} (${i.amount} ${i.unit})`).join('; ');

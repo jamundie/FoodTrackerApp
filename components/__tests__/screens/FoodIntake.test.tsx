@@ -1,7 +1,7 @@
-import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
+import { fireEvent, waitFor, act } from '@testing-library/react-native';
 import React from 'react';
 import FoodScreen from '@/app/(tabs)/food';
-import { TrackingProvider } from '@/hooks/TrackingContext';
+import { renderWithTracking } from '@/test-utils/renderWithTracking';
 import { Alert } from 'react-native';
 import { findAlertButton, firstAlertButtons } from '@/test-utils/alert';
 
@@ -13,17 +13,11 @@ describe('FoodScreen', () => {
     jest.clearAllMocks();
   });
 
-  const renderFoodScreen = () => {
-    return render(
-      <TrackingProvider>
-        <FoodScreen />
-      </TrackingProvider>,
-    );
-  };
+  const renderFoodScreen = () => renderWithTracking(<FoodScreen />);
 
   /** Opens the Add Ingredient modal, fills name/amount/calories, saves, and taps Done. */
   const addIngredientViaModal = (
-    screen: ReturnType<typeof renderFoodScreen>,
+    screen: Awaited<ReturnType<typeof renderFoodScreen>>,
     { name, amount, calories }: { name: string; amount: string; calories?: string },
   ) => {
     const { getByTestId, getByPlaceholderText } = screen;
@@ -38,8 +32,8 @@ describe('FoodScreen', () => {
   };
 
   describe('Initial Render', () => {
-    it('renders the main form elements', () => {
-      const { getByText, getByPlaceholderText } = renderFoodScreen();
+    it('renders the main form elements', async () => {
+      const { getByText, getByPlaceholderText } = await renderFoodScreen();
 
       expect(getByText('Meal Name')).toBeTruthy();
       expect(getByText('Category')).toBeTruthy();
@@ -50,15 +44,15 @@ describe('FoodScreen', () => {
       expect(getByText('Select a category')).toBeTruthy();
     });
 
-    it('renders an empty ingredient list with just the add button', () => {
-      const { queryByText, getByTestId } = renderFoodScreen();
+    it('renders an empty ingredient list with just the add button', async () => {
+      const { queryByText, getByTestId } = await renderFoodScreen();
 
       expect(queryByText(/Unnamed ingredient/)).toBeNull();
       expect(getByTestId('add-ingredient-button')).toBeTruthy();
     });
 
-    it('renders action buttons', () => {
-      const { getByTestId } = renderFoodScreen();
+    it('renders action buttons', async () => {
+      const { getByTestId } = await renderFoodScreen();
 
       expect(getByTestId('add-ingredient-button')).toBeTruthy();
       expect(getByTestId('submit-food-entry-button')).toBeTruthy();
@@ -66,16 +60,16 @@ describe('FoodScreen', () => {
   });
 
   describe('Form Input', () => {
-    it('allows typing in meal name field', () => {
-      const { getByPlaceholderText } = renderFoodScreen();
+    it('allows typing in meal name field', async () => {
+      const { getByPlaceholderText } = await renderFoodScreen();
       const mealNameInput = getByPlaceholderText('e.g., Lasagne, Chicken Salad');
 
       fireEvent.changeText(mealNameInput, 'Spaghetti Bolognese');
       expect(mealNameInput.props.value).toBe('Spaghetti Bolognese');
     });
 
-    it('allows selecting date and time through pickers', () => {
-      const { getByTestId } = renderFoodScreen();
+    it('allows selecting date and time through pickers', async () => {
+      const { getByTestId } = await renderFoodScreen();
 
       // Test date picker button exists
       const datePickerButton = getByTestId('date-picker-button');
@@ -90,8 +84,8 @@ describe('FoodScreen', () => {
       fireEvent.press(timePickerButton);
     });
 
-    it('allows toggling calendar view in date picker', () => {
-      const { getByTestId } = renderFoodScreen();
+    it('allows toggling calendar view in date picker', async () => {
+      const { getByTestId } = await renderFoodScreen();
 
       // Open date picker
       const datePickerButton = getByTestId('date-picker-button');
@@ -105,8 +99,8 @@ describe('FoodScreen', () => {
       fireEvent.press(calendarToggle);
     });
 
-    it('allows typing in the add-ingredient modal fields', () => {
-      const screen = renderFoodScreen();
+    it('allows typing in the add-ingredient modal fields', async () => {
+      const screen = await renderFoodScreen();
       const { getByTestId, getByPlaceholderText } = screen;
 
       fireEvent.press(getByTestId('add-ingredient-button'));
@@ -127,7 +121,7 @@ describe('FoodScreen', () => {
 
   describe('Category Dropdown', () => {
     it('opens category dropdown when pressed', async () => {
-      const { getByText } = renderFoodScreen();
+      const { getByText } = await renderFoodScreen();
       const categoryButton = getByText('Select a category');
 
       fireEvent.press(categoryButton);
@@ -142,7 +136,7 @@ describe('FoodScreen', () => {
     });
 
     it('selects a category and closes dropdown', async () => {
-      const { getByText } = renderFoodScreen();
+      const { getByText } = await renderFoodScreen();
       const categoryButton = getByText('Select a category');
 
       fireEvent.press(categoryButton);
@@ -160,7 +154,7 @@ describe('FoodScreen', () => {
     });
 
     it('closes dropdown when close button is pressed', async () => {
-      const { getByText } = renderFoodScreen();
+      const { getByText } = await renderFoodScreen();
       const categoryButton = getByText('Select a category');
 
       fireEvent.press(categoryButton);
@@ -177,8 +171,8 @@ describe('FoodScreen', () => {
   });
 
   describe('Ingredient Management', () => {
-    it('adds an ingredient row via the modal', () => {
-      const screen = renderFoodScreen();
+    it('adds an ingredient row via the modal', async () => {
+      const screen = await renderFoodScreen();
       const { getByText } = screen;
 
       addIngredientViaModal(screen, { name: 'Ground Beef', amount: '200' });
@@ -187,8 +181,8 @@ describe('FoodScreen', () => {
       expect(getByText('200 g')).toBeTruthy();
     });
 
-    it('adds multiple ingredient rows back-to-back via Add Another', () => {
-      const screen = renderFoodScreen();
+    it('adds multiple ingredient rows back-to-back via Add Another', async () => {
+      const screen = await renderFoodScreen();
       const { getByTestId, getByPlaceholderText, getByText } = screen;
 
       fireEvent.press(getByTestId('add-ingredient-button'));
@@ -206,8 +200,8 @@ describe('FoodScreen', () => {
       expect(getByText('Rice')).toBeTruthy();
     });
 
-    it('removes ingredient when Delete is confirmed', () => {
-      const screen = renderFoodScreen();
+    it('removes ingredient when Delete is confirmed', async () => {
+      const screen = await renderFoodScreen();
       const { getByTestId, queryByText } = screen;
 
       addIngredientViaModal(screen, { name: 'Ground Beef', amount: '200' });
@@ -221,13 +215,13 @@ describe('FoodScreen', () => {
       expect(queryByText('Ground Beef')).toBeNull();
     });
 
-    it('does not render any ingredient rows when list is empty', () => {
-      const { queryByTestId } = renderFoodScreen();
+    it('does not render any ingredient rows when list is empty', async () => {
+      const { queryByTestId } = await renderFoodScreen();
       expect(queryByTestId('edit-ingredient-0')).toBeNull();
     });
 
-    it('changes unit selection within the add-ingredient modal', () => {
-      const { getByTestId, getByText } = renderFoodScreen();
+    it('changes unit selection within the add-ingredient modal', async () => {
+      const { getByTestId, getByText } = await renderFoodScreen();
 
       fireEvent.press(getByTestId('add-ingredient-button'));
 
@@ -240,7 +234,7 @@ describe('FoodScreen', () => {
 
   describe('Form Validation', () => {
     it('shows error when submitting without meal name', async () => {
-      const { getByTestId } = renderFoodScreen();
+      const { getByTestId } = await renderFoodScreen();
       const submitButton = getByTestId('submit-food-entry-button');
 
       fireEvent.press(submitButton);
@@ -251,7 +245,7 @@ describe('FoodScreen', () => {
     });
 
     it('shows error when submitting without category', async () => {
-      const { getByTestId, getByPlaceholderText } = renderFoodScreen();
+      const { getByTestId, getByPlaceholderText } = await renderFoodScreen();
       const mealNameInput = getByPlaceholderText('e.g., Lasagne, Chicken Salad');
       const submitButton = getByTestId('submit-food-entry-button');
 
@@ -264,7 +258,7 @@ describe('FoodScreen', () => {
     });
 
     it('shows error when submitting without ingredients', async () => {
-      const { getByText, getByPlaceholderText, getByTestId } = renderFoodScreen();
+      const { getByText, getByPlaceholderText, getByTestId } = await renderFoodScreen();
       const mealNameInput = getByPlaceholderText('e.g., Lasagne, Chicken Salad');
       const categoryButton = getByText('Select a category');
       const submitButton = getByTestId('submit-food-entry-button');
@@ -286,7 +280,7 @@ describe('FoodScreen', () => {
 
   describe('Successful Form Submission', () => {
     it('successfully submits a complete food entry', async () => {
-      const screen = renderFoodScreen();
+      const screen = await renderFoodScreen();
       const { getByText, getByPlaceholderText, getByTestId } = screen;
 
       // Fill out the form
@@ -313,7 +307,7 @@ describe('FoodScreen', () => {
     });
 
     it('resets form after successful submission', async () => {
-      const screen = renderFoodScreen();
+      const screen = await renderFoodScreen();
       const { getByText, getByPlaceholderText, getByTestId, queryByText } = screen;
 
       // Fill out and submit form
@@ -349,7 +343,7 @@ describe('FoodScreen', () => {
 
   describe('Recent Entries Display', () => {
     it('shows recent entries section when entries exist', async () => {
-      const screen = renderFoodScreen();
+      const screen = await renderFoodScreen();
       const { getByText, getByPlaceholderText, getByTestId } = screen;
 
       // Add a food entry first

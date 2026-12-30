@@ -1,8 +1,8 @@
 import React from 'react';
 import { Alert } from 'react-native';
-import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
+import { fireEvent, waitFor, act } from '@testing-library/react-native';
 import BowelScreen from '@/app/(tabs)/bowel';
-import { TrackingProvider } from '@/hooks/TrackingContext';
+import { renderWithTracking } from '@/test-utils/renderWithTracking';
 import { fetchBowelEntries, updateBowelEntry, deleteBowelEntry } from '@/lib/trackingService';
 import { BowelEntry } from '@/types/tracking';
 
@@ -22,16 +22,12 @@ const SLOW = { timeout: 5000 };
 
 const renderScreen = async () => {
   (fetchBowelEntries as jest.Mock).mockResolvedValueOnce([stored]);
-  const utils = render(
-    <TrackingProvider>
-      <BowelScreen />
-    </TrackingProvider>,
-  );
+  const utils = await renderWithTracking(<BowelScreen />);
   await utils.findByTestId('edit-bowel-entry-b1', {}, SLOW);
   return utils;
 };
 
-describe('Bowel screen edit and delete', () => {
+describe('Bowel screen edit and delete (real TrackingProvider)', () => {
   let alertSpy: jest.SpyInstance;
   beforeEach(() => {
     alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});

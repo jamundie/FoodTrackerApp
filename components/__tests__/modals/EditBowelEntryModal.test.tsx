@@ -1,7 +1,7 @@
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { fireEvent, waitFor } from '@testing-library/react-native';
 import EditBowelEntryModal from '@/components/EditBowelEntryModal';
-import { TrackingProvider } from '@/hooks/TrackingContext';
+import { renderWithTracking } from '@/test-utils/renderWithTracking';
 import { updateBowelEntry } from '@/lib/trackingService';
 import { BowelEntry } from '@/types/tracking';
 
@@ -17,29 +17,25 @@ const mockEntry: BowelEntry = {
 };
 
 const renderModal = (onClose = jest.fn(), visible = true) =>
-  render(
-    <TrackingProvider>
-      <EditBowelEntryModal entry={mockEntry} visible={visible} onClose={onClose} />
-    </TrackingProvider>,
-  );
+  renderWithTracking(<EditBowelEntryModal entry={mockEntry} visible={visible} onClose={onClose} />);
 
 describe('EditBowelEntryModal', () => {
   afterEach(() => (updateBowelEntry as jest.Mock).mockClear());
 
-  it('renders pre-filled with the entry notes when visible', () => {
-    const { getByDisplayValue, getByText } = renderModal();
+  it('renders pre-filled with the entry notes when visible', async () => {
+    const { getByDisplayValue, getByText } = await renderModal();
     expect(getByDisplayValue('after coffee')).toBeTruthy();
     expect(getByText('Edit Bowel Entry')).toBeTruthy();
   });
 
-  it('does not render content when not visible', () => {
-    const { queryByText } = renderModal(jest.fn(), false);
+  it('does not render content when not visible', async () => {
+    const { queryByText } = await renderModal(jest.fn(), false);
     expect(queryByText('Edit Bowel Entry')).toBeNull();
   });
 
-  it('closes without saving on Cancel', () => {
+  it('closes without saving on Cancel', async () => {
     const onClose = jest.fn();
-    const { getByTestId } = renderModal(onClose);
+    const { getByTestId } = await renderModal(onClose);
     fireEvent.press(getByTestId('edit-bowel-modal-cancel'));
     expect(onClose).toHaveBeenCalled();
     expect(updateBowelEntry).not.toHaveBeenCalled();
@@ -47,7 +43,7 @@ describe('EditBowelEntryModal', () => {
 
   it('saves the edited entry through the context and closes', async () => {
     const onClose = jest.fn();
-    const { getByTestId, getByDisplayValue } = renderModal(onClose);
+    const { getByTestId, getByDisplayValue } = await renderModal(onClose);
     fireEvent.changeText(getByDisplayValue('after coffee'), 'after tea');
     fireEvent.press(getByTestId('edit-bowel-modal-save'));
 

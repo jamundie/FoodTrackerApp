@@ -1,14 +1,16 @@
 import React from 'react';
 import { Alert } from 'react-native';
-import { render, act } from '@testing-library/react-native';
+import { render, act, fireEvent } from '@testing-library/react-native';
 import BarcodeScannerModal from '@/components/BarcodeScannerModal';
 import { searchFoodByBarcode } from '@/lib/openFoodFactsService';
 
 jest.mock('@/lib/openFoodFactsService');
+const mockPermission: { current: { granted: boolean } | null } = { current: { granted: true } };
+const mockRequestPermission = jest.fn();
 jest.mock('expo-camera', () => {
   const { View } = require('react-native');
   return {
-    useCameraPermissions: () => [{ granted: true }, jest.fn()],
+    useCameraPermissions: () => [mockPermission.current, mockRequestPermission],
     CameraView: (props: { onBarcodeScanned?: (e: { data: string }) => void }) => (
       <View testID="camera" onBarcodeScanned={props.onBarcodeScanned} />
     ),
@@ -27,6 +29,8 @@ const scan = async (api: ReturnType<typeof render>, data = '5012345678900') => {
 describe('BarcodeScannerModal', () => {
   let alertSpy: jest.SpyInstance;
   beforeEach(() => {
+    mockPermission.current = { granted: true };
+    mockRequestPermission.mockReset();
     mockLookup.mockReset();
     alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   });
@@ -101,5 +105,68 @@ describe('BarcodeScannerModal', () => {
     api.rerender(<BarcodeScannerModal visible {...props} />);
 
     expect(api.getByTestId('camera').props.onBarcodeScanned).toBeDefined();
+  });
+
+  it.each([
+    ['not found', null, undefined],
+    ['a failed lookup', undefined, new Error('offline')],
+  ])('scans again after the user dismisses the %s alert', async (_name, found, failure) => {
+    if (failure) mockLookup.mockRejectedValue(failure);
+    else mockLookup.mockResolvedValue(found);
+    const api = render(<BarcodeScannerModal visible onResult={jest.fn()} onClose={jest.fn()} />);
+    await scan(api);
+    expect(api.getByTestId('camera').props.onBarcodeScanned).toBeUndefined();
+
+    const buttons = alertSpy.mock.calls[0][2] as { text: string; onPress: () => void }[];
+    act(() => buttons[0].onPress());
+
+    expect(api.getByTestId('camera').props.onBarcodeScanned).toBeDefined();
+  });
+
+  it('closes from the Cancel button', () => {
+    const onClose = jest.fn();
+    const api = render(<BarcodeScannerModal visible onResult={jest.fn()} onClose={onClose} />);
+
+    fireEvent.press(api.getByTestId('close-scanner'));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders nothing until the permission state is known', () => {
+    mockPermission.current = null;
+    const api = render(<BarcodeScannerModal visible onResult={jest.fn()} onClose={jest.fn()} />);
+
+    expect(api.queryByTestId('barcode-scanner-modal')).toBeNull();
+    expect(api.queryByTestId('camera')).toBeNull();
+  });
+
+  describe('without camera permission', () => {
+    beforeEach(() => {
+      mockPermission.current = { granted: false };
+    });
+
+    it('explains why and offers to grant it instead of showing the camera', () => {
+      const api = render(<BarcodeScannerModal visible onResult={jest.fn()} onClose={jest.fn()} />);
+
+      expect(api.getByText('Camera permission is required to scan barcodes.')).toBeTruthy();
+      expect(api.queryByTestId('camera')).toBeNull();
+    });
+
+    it('requests permission when asked', () => {
+      const api = render(<BarcodeScannerModal visible onResult={jest.fn()} onClose={jest.fn()} />);
+
+      fireEvent.press(api.getByText('Grant Permission'));
+
+      expect(mockRequestPermission).toHaveBeenCalledTimes(1);
+    });
+
+    it('can be cancelled', () => {
+      const onClose = jest.fn();
+      const api = render(<BarcodeScannerModal visible onResult={jest.fn()} onClose={onClose} />);
+
+      fireEvent.press(api.getByText('Cancel'));
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
   });
 });

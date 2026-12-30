@@ -70,3 +70,4 @@ This directory tracks major technical decisions made during the development of t
 | [TDR-036](./decisions/036-integration-tests-against-local-supabase.md) | Integration Tests Against Local Supabase | 2026-12-30 | Accepted |
 | [TDR-037](./decisions/037-property-based-tests-for-pure-modules.md) | Property-Based Tests for Pure Modules | 2026-12-30 | Accepted |
 | [TDR-038](./decisions/038-edge-function-tests-and-blood-safety-check.md) | Edge Function Tests and a Deterministic Blood Safety Check | 2026-12-30 | Accepted |
+| [TDR-039](./decisions/039-coverage-threshold-and-test-hygiene.md) | Coverage Threshold and Test Hygiene | 2026-12-30 | Accepted |

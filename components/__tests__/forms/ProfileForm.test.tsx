@@ -59,13 +59,15 @@ describe('ProfileForm', () => {
     expect(getByTestId('volume-selector-button')).toBeTruthy();
   });
 
-  it('calls onSave with updated profile when save button is pressed', () => {
+  it('calls onSave with updated profile when save button is pressed', async () => {
     const { getByTestId } = render(<ProfileForm profile={defaultProfile} onSave={mockOnSave} />);
 
     fireEvent.changeText(getByTestId('profile-name-input'), 'Alice');
     fireEvent.changeText(getByTestId('profile-age-input'), '25');
     fireEvent.changeText(getByTestId('profile-water-goal-input'), '1500');
-    fireEvent.press(getByTestId('profile-save-button'));
+    await act(async () => {
+      fireEvent.press(getByTestId('profile-save-button'));
+    });
 
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -77,10 +79,12 @@ describe('ProfileForm', () => {
     );
   });
 
-  it('saves undefined for empty numeric fields', () => {
+  it('saves undefined for empty numeric fields', async () => {
     const { getByTestId } = render(<ProfileForm profile={defaultProfile} onSave={mockOnSave} />);
 
-    fireEvent.press(getByTestId('profile-save-button'));
+    await act(async () => {
+      fireEvent.press(getByTestId('profile-save-button'));
+    });
 
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -126,14 +130,16 @@ describe('ProfileForm', () => {
     alertSpy.mockRestore();
   });
 
-  it('updates defaultVolumePresetId when a different preset is selected', () => {
+  it('updates defaultVolumePresetId when a different preset is selected', async () => {
     const { getByTestId } = render(<ProfileForm profile={defaultProfile} onSave={mockOnSave} />);
 
     // Open the volume selector modal and pick pint
     fireEvent.press(getByTestId('volume-selector-button'));
     fireEvent.press(getByTestId('volume-option-pint'));
 
-    fireEvent.press(getByTestId('profile-save-button'));
+    await act(async () => {
+      fireEvent.press(getByTestId('profile-save-button'));
+    });
 
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({ defaultVolumePresetId: 'pint' }),
