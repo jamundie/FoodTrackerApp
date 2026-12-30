@@ -198,22 +198,44 @@ export async function fetchBowelEntries(
   return entries.map(mapBowelEntryRow);
 }
 
+const bowelEntryFields = (entry: BowelEntry) => ({
+  timestamp: toISOString(entry.timestamp),
+  false_alarm: entry.falseAlarm,
+  bristol_type: entry.bristolType ?? null,
+  volume: entry.volume ?? null,
+  urgency: entry.urgency,
+  has_blood: entry.hasBlood,
+  pain_level: entry.painLevel,
+  notes: entry.notes ?? null,
+  photo_storage_path: entry.photoUri ?? null,
+});
+
 export async function insertBowelEntry(userId: string, entry: BowelEntry): Promise<void> {
   await exec(
     'insertBowelEntry',
-    supabase.from('bowel_entries').insert({
-      id: entry.id,
-      user_id: userId,
-      timestamp: toISOString(entry.timestamp),
-      false_alarm: entry.falseAlarm,
-      bristol_type: entry.bristolType ?? null,
-      volume: entry.volume ?? null,
-      urgency: entry.urgency,
-      has_blood: entry.hasBlood,
-      pain_level: entry.painLevel,
-      notes: entry.notes ?? null,
-      photo_storage_path: entry.photoUri ?? null,
-    }),
+    supabase
+      .from('bowel_entries')
+      .insert({ id: entry.id, user_id: userId, ...bowelEntryFields(entry) }),
+  );
+}
+
+export async function updateBowelEntry(userId: string, entry: BowelEntry): Promise<void> {
+  await exec(
+    'updateBowelEntry',
+    supabase
+      .from('bowel_entries')
+      .update(bowelEntryFields(entry))
+      .eq('id', entry.id)
+      .eq('user_id', userId)
+      .select('id'),
+    { expectRows: true },
+  );
+}
+
+export async function deleteBowelEntry(userId: string, entryId: string): Promise<void> {
+  await exec(
+    'deleteBowelEntry',
+    supabase.from('bowel_entries').delete().eq('id', entryId).eq('user_id', userId),
   );
 }
 

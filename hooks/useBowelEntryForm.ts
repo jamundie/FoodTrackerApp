@@ -17,6 +17,21 @@ export type BowelFormState = {
   notes: string;
 };
 
+const entryToFormState = (entry: BowelEntry): BowelFormState => {
+  const ts = new Date(entry.timestamp);
+  return {
+    selectedDate: ts,
+    selectedTime: { hours: ts.getHours(), minutes: ts.getMinutes() },
+    falseAlarm: entry.falseAlarm,
+    bristolType: entry.bristolType ?? 4,
+    volume: entry.volume,
+    urgency: entry.urgency,
+    hasBlood: entry.hasBlood,
+    painLevel: entry.painLevel,
+    notes: entry.notes ?? '',
+  };
+};
+
 const defaultFormState = (): BowelFormState => ({
   selectedDate: new Date(),
   selectedTime: getCurrentTimeSlot(),
@@ -29,18 +44,21 @@ const defaultFormState = (): BowelFormState => ({
   notes: '',
 });
 
-export const useBowelEntryForm = () => {
-  const { addBowelEntry } = useTracking();
-  const [form, setForm] = useState<BowelFormState>(defaultFormState());
+export const useBowelEntryForm = (initialEntry?: BowelEntry, onSuccess?: () => void) => {
+  const { addBowelEntry, updateBowelEntry } = useTracking();
+  const isEditing = !!initialEntry;
+  const [form, setForm] = useState<BowelFormState>(
+    initialEntry ? entryToFormState(initialEntry) : defaultFormState(),
+  );
   const { markTouched, reset: resetDefaultDateTime } = useDefaultDateTime(
-    true,
+    !isEditing,
     useCallback((selectedDate, selectedTime) => {
       setForm((prev) => ({ ...prev, selectedDate, selectedTime }));
     }, []),
   );
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
-  const [photoUri, setPhotoUri] = useState<string | undefined>(undefined);
+  const [photoUri, setPhotoUri] = useState<string | undefined>(initialEntry?.photoUri);
   const [submitting, setSubmitting] = useState(false);
 
   const handlePhotoSelect = useCallback((uri: string) => {
@@ -112,7 +130,7 @@ export const useBowelEntryForm = () => {
     if (submitting) return;
 
     const entry: BowelEntry = {
-      id: generateId(),
+      id: initialEntry?.id ?? generateId(),
       timestamp: createTimestamp(form.selectedDate, form.selectedTime),
       falseAlarm: form.falseAlarm,
       bristolType: form.falseAlarm ? undefined : form.bristolType,
@@ -126,16 +144,32 @@ export const useBowelEntryForm = () => {
 
     setSubmitting(true);
     try {
-      await addBowelEntry(entry);
-      resetForm();
-      Alert.alert('Logged', 'Bowel movement recorded.');
+      if (isEditing) {
+        await updateBowelEntry(entry);
+        Alert.alert('Success', 'Bowel entry updated successfully!');
+      } else {
+        await addBowelEntry(entry);
+        resetForm();
+        Alert.alert('Logged', 'Bowel movement recorded.');
+      }
+      onSuccess?.();
     } catch (err) {
       console.error('[useBowelEntryForm] handleSubmit:', err);
       Alert.alert('Error', 'Failed to save entry. Please try again.');
     } finally {
       setSubmitting(false);
     }
-  }, [submitting, form, photoUri, addBowelEntry, resetForm]);
+  }, [
+    submitting,
+    form,
+    photoUri,
+    isEditing,
+    initialEntry,
+    addBowelEntry,
+    updateBowelEntry,
+    resetForm,
+    onSuccess,
+  ]);
 
   return {
     form,

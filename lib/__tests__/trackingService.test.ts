@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import type { FoodEntry, WaterEntry } from '@/types/tracking';
+import type { BowelEntry, FoodEntry, WaterEntry } from '@/types/tracking';
 
 jest.mock('@/utils/photoEncryption', () => ({ encryptPhoto: jest.fn(), decryptPhoto: jest.fn() }));
 
@@ -8,6 +8,9 @@ const {
   updateWaterEntry,
   deleteFoodEntry,
   deleteWaterEntry,
+  updateBowelEntry,
+  deleteBowelEntry,
+  insertBowelEntry,
   insertFoodEntry,
   insertWaterEntry,
   fetchFoodEntries,
@@ -246,5 +249,66 @@ describe('trackingService food/water write payloads', () => {
     ]);
     expect(calls[0].payload).not.toHaveProperty('id');
     expect(calls[0].payload).not.toHaveProperty('user_id');
+  });
+});
+
+describe('trackingService bowel update/delete', () => {
+  const bowel: BowelEntry = {
+    id: 'b1',
+    timestamp: '2025-08-04T12:00:00.000Z',
+    falseAlarm: false,
+    bristolType: 4,
+    volume: 'average',
+    urgency: 'mild',
+    hasBlood: false,
+    painLevel: 2,
+    notes: 'ok',
+  };
+
+  it('throws when updateBowelEntry matches no rows (RLS blocks the update)', async () => {
+    mockFrom({ bowel_entries: { data: [], error: null } });
+    await expect(updateBowelEntry('u1', bowel)).rejects.toThrow(
+      'updateBowelEntry failed: no rows matched',
+    );
+  });
+
+  it('throws when updateBowelEntry returns an error', async () => {
+    mockFrom({ bowel_entries: { data: null, error: { message: 'denied' } } });
+    await expect(updateBowelEntry('u1', bowel)).rejects.toThrow('updateBowelEntry failed: denied');
+  });
+
+  it('updates the entry columns without touching id or user_id, scoped to the owner', async () => {
+    const update = jest.fn();
+    const eq = jest.fn();
+    const builder: Record<string, jest.Mock> = { update, eq, select: jest.fn() };
+    update.mockReturnValue(builder);
+    eq.mockReturnValue(builder);
+    builder.select.mockResolvedValue({ data: [{ id: 'b1' }], error: null });
+    (supabase.from as jest.Mock).mockReturnValue(builder);
+
+    await updateBowelEntry('u1', bowel);
+
+    expect(supabase.from).toHaveBeenCalledWith('bowel_entries');
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ bristol_type: 4, volume: 'average', urgency: 'mild', notes: 'ok' }),
+    );
+    expect(update.mock.calls[0][0]).not.toHaveProperty('id');
+    expect(update.mock.calls[0][0]).not.toHaveProperty('user_id');
+    expect(eq).toHaveBeenCalledWith('id', 'b1');
+    expect(eq).toHaveBeenCalledWith('user_id', 'u1');
+  });
+
+  it('deleteBowelEntry throws on failure and resolves on success', async () => {
+    mockFrom({ bowel_entries: { error: { message: 'denied' } } });
+    await expect(deleteBowelEntry('u1', 'b1')).rejects.toThrow('deleteBowelEntry failed: denied');
+    mockFrom({ bowel_entries: ok });
+    await expect(deleteBowelEntry('u1', 'b1')).resolves.toBeUndefined();
+  });
+
+  it('insertBowelEntry still sends id and user_id', async () => {
+    const insert = jest.fn().mockResolvedValue({ error: null });
+    (supabase.from as jest.Mock).mockReturnValue({ insert });
+    await insertBowelEntry('u1', bowel);
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ id: 'b1', user_id: 'u1' }));
   });
 });

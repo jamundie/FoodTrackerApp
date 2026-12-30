@@ -19,6 +19,8 @@ import {
   deleteFoodEntry as svcDeleteFoodEntry,
   deleteWaterEntry as svcDeleteWaterEntry,
   updateWaterEntry as svcUpdateWaterEntry,
+  updateBowelEntry as svcUpdateBowelEntry,
+  deleteBowelEntry as svcDeleteBowelEntry,
   uploadPhoto,
   deletePhoto,
   updateFoodEntry as svcUpdateFoodEntry,
@@ -634,6 +636,24 @@ describe('TrackingContext — mutations persist first, then update state', () =>
       after: 0,
     },
     {
+      name: 'updateBowelEntry',
+      initial: { bowel: [bowel] },
+      service: svcUpdateBowelEntry as jest.Mock,
+      run: () => api.updateBowelEntry({ ...bowel, painLevel: 7 }),
+      read: () => api.data.bowelEntries[0].painLevel,
+      before: 0,
+      after: 7,
+    },
+    {
+      name: 'deleteBowelEntry',
+      initial: { bowel: [bowel] },
+      service: svcDeleteBowelEntry as jest.Mock,
+      run: () => api.deleteBowelEntry('b1'),
+      read: () => [api.data.bowelEntries.length, api.counts.bowel],
+      before: [1, 1],
+      after: [0, 0],
+    },
+    {
       name: 'updateUserProfile',
       initial: {},
       service: upsertUserProfile as jest.Mock,
@@ -684,5 +704,74 @@ describe('TrackingContext — mutations persist first, then update state', () =>
       await pending;
     });
     expect(api.data.waterEntries).toHaveLength(1);
+  });
+});
+
+describe('TrackingContext — bowel entry photos', () => {
+  const stored: BowelEntry = {
+    id: 'b1',
+    timestamp: new Date().toISOString(),
+    falseAlarm: false,
+    bristolType: 4,
+    urgency: 'none',
+    hasBlood: false,
+    painLevel: 0,
+    photoUri: 'test-user-id/b1.enc',
+  };
+  const mockUpload = uploadPhoto as jest.Mock;
+  const mockDelete = deletePhoto as jest.Mock;
+  const mockUpdate = svcUpdateBowelEntry as jest.Mock;
+
+  type Api = ReturnType<typeof useTracking>;
+  let api: Api;
+  const Probe = () => {
+    api = useTracking();
+    return <Text testID="status">{api.loading ? 'loading' : 'ready'}</Text>;
+  };
+
+  beforeEach(async () => {
+    mockUpload.mockReset().mockResolvedValue('test-user-id/b1.enc');
+    mockDelete.mockReset().mockResolvedValue(undefined);
+    mockUpdate.mockReset().mockResolvedValue(undefined);
+    (fetchBowelEntries as jest.Mock).mockResolvedValueOnce([stored]);
+    const utils = render(
+      <TrackingProvider>
+        <Probe />
+      </TrackingProvider>,
+    );
+    await waitFor(() => expect(utils.getByTestId('status').props.children).toBe('ready'));
+  });
+
+  it('uploads a newly picked photo and persists the storage path', async () => {
+    await act(() => api.updateBowelEntry({ ...stored, photoUri: 'file:///new.jpg' }));
+
+    expect(mockUpload).toHaveBeenCalledWith('test-user-id', 'b1', 'file:///new.jpg');
+    expect(mockUpdate).toHaveBeenCalledWith(
+      'test-user-id',
+      expect.objectContaining({ photoUri: 'test-user-id/b1.enc' }),
+    );
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it('removes the stored photo when it is cleared', async () => {
+    await act(() => api.updateBowelEntry({ ...stored, photoUri: undefined }));
+
+    expect(mockDelete).toHaveBeenCalledWith('test-user-id/b1.enc');
+    expect(api.data.bowelEntries[0].photoUri).toBeUndefined();
+  });
+
+  it('does not save when the photo upload fails', async () => {
+    mockUpload.mockResolvedValueOnce(null);
+
+    await expect(
+      act(() => api.updateBowelEntry({ ...stored, photoUri: 'file:///new.jpg' })),
+    ).rejects.toThrow('Photo upload failed');
+
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it('removes the stored photo when the entry is deleted', async () => {
+    await act(() => api.deleteBowelEntry('b1'));
+    expect(mockDelete).toHaveBeenCalledWith('test-user-id/b1.enc');
   });
 });

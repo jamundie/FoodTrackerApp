@@ -25,6 +25,8 @@ import {
   deleteWaterEntry as svcDeleteWaterEntry,
   updateFoodEntry as svcUpdateFoodEntry,
   updateWaterEntry as svcUpdateWaterEntry,
+  updateBowelEntry as svcUpdateBowelEntry,
+  deleteBowelEntry as svcDeleteBowelEntry,
 } from '@/lib/trackingService';
 import type { EntryCounts } from '@/lib/trackingService';
 import { getLookbackStart } from '@/utils/dateUtils';
@@ -69,6 +71,21 @@ async function withUploadedPhoto<T extends { id: string; photoUri?: string }>(
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : 'Unknown error');
 
+// An edited entry's photo is uploaded when it is a new local file; a failed upload aborts the save.
+async function withEditedPhoto<T extends { id: string; photoUri?: string }>(
+  userId: string,
+  entry: T,
+): Promise<T> {
+  const persisted = await withUploadedPhoto(userId, entry);
+  if (entry.photoUri && !persisted.photoUri) throw new Error('Photo upload failed');
+  return persisted;
+}
+
+// After an edit or delete is saved, the previously stored photo is removed if it was replaced, cleared or its entry deleted.
+async function removeReplacedPhoto(previous: string | undefined, current: string | undefined) {
+  if (previous && !isLocalPhotoUri(previous) && previous !== current) await deletePhoto(previous);
+}
+
 const EMPTY_DATA: TrackingData = { foodEntries: [], waterEntries: [], bowelEntries: [] };
 
 type TrackingContextValue = {
@@ -89,6 +106,8 @@ type TrackingContextValue = {
   updateUserProfile: (profile: UserProfile) => Promise<void>;
   deleteFoodEntry: (id: string) => Promise<void>;
   deleteWaterEntry: (id: string) => Promise<void>;
+  deleteBowelEntry: (id: string) => Promise<void>;
+  updateBowelEntry: (entry: BowelEntry) => Promise<void>;
   updateFoodEntry: (entry: FoodEntry) => Promise<void>;
   updateWaterEntry: (entry: WaterEntry) => Promise<void>;
 };
@@ -275,7 +294,9 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
   const deleteFoodEntry = useCallback(
     (id: string) =>
       runMutation('deleteFoodEntry', async (uid) => {
+        const previousPhoto = dataRef.current.foodEntries.find((e) => e.id === id)?.photoUri;
         await svcDeleteFoodEntry(uid, id);
+        await removeReplacedPhoto(previousPhoto, undefined);
         setData((prev) => ({ ...prev, foodEntries: prev.foodEntries.filter((e) => e.id !== id) }));
         setTotals((prev) => ({ ...prev, food: Math.max(prev.food - 1, 0) }));
       }),
@@ -299,17 +320,10 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
     (entry: FoodEntry) =>
       runMutation('updateFoodEntry', async (uid) => {
         const previousPhoto = dataRef.current.foodEntries.find((e) => e.id === entry.id)?.photoUri;
-        const persistedEntry = await withUploadedPhoto(uid, entry);
-        if (entry.photoUri && !persistedEntry.photoUri) throw new Error('Photo upload failed');
+        const persistedEntry = await withEditedPhoto(uid, entry);
 
         await svcUpdateFoodEntry(uid, persistedEntry);
-        if (
-          previousPhoto &&
-          !isLocalPhotoUri(previousPhoto) &&
-          previousPhoto !== persistedEntry.photoUri
-        ) {
-          await deletePhoto(previousPhoto);
-        }
+        await removeReplacedPhoto(previousPhoto, persistedEntry.photoUri);
         setData((prev) => ({
           ...prev,
           foodEntries: prev.foodEntries.map((e) => (e.id === entry.id ? persistedEntry : e)),
@@ -326,6 +340,37 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
           ...prev,
           waterEntries: prev.waterEntries.map((e) => (e.id === entry.id ? entry : e)),
         }));
+      }),
+    [runMutation],
+  );
+
+  const updateBowelEntry = useCallback(
+    (entry: BowelEntry) =>
+      runMutation('updateBowelEntry', async (uid) => {
+        const previousPhoto = dataRef.current.bowelEntries.find((e) => e.id === entry.id)?.photoUri;
+        const persistedEntry = await withEditedPhoto(uid, entry);
+
+        await svcUpdateBowelEntry(uid, persistedEntry);
+        await removeReplacedPhoto(previousPhoto, persistedEntry.photoUri);
+        setData((prev) => ({
+          ...prev,
+          bowelEntries: prev.bowelEntries.map((e) => (e.id === entry.id ? persistedEntry : e)),
+        }));
+      }),
+    [runMutation],
+  );
+
+  const deleteBowelEntry = useCallback(
+    (id: string) =>
+      runMutation('deleteBowelEntry', async (uid) => {
+        const previousPhoto = dataRef.current.bowelEntries.find((e) => e.id === id)?.photoUri;
+        await svcDeleteBowelEntry(uid, id);
+        await removeReplacedPhoto(previousPhoto, undefined);
+        setData((prev) => ({
+          ...prev,
+          bowelEntries: prev.bowelEntries.filter((e) => e.id !== id),
+        }));
+        setTotals((prev) => ({ ...prev, bowel: Math.max(prev.bowel - 1, 0) }));
       }),
     [runMutation],
   );
@@ -350,6 +395,8 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
         deleteWaterEntry,
         updateFoodEntry,
         updateWaterEntry,
+        deleteBowelEntry,
+        updateBowelEntry,
       }}
     >
       {children}

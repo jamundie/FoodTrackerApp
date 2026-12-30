@@ -36,6 +36,9 @@ This is a React Native food tracking app built with Expo Router, TypeScript, and
 - Row-to-domain mapping lives once in `lib/entryMappers.ts` (shared with the edge function; keep it free of RN/Deno APIs and use `.ts` import specifiers). Food/water writes go through the generic `insertEntry`/`updateEntry`/`deleteEntry` in `trackingService.ts`; add a new `EntryKind` rather than copying them
 - Edge functions call Gemini through `supabase/functions/_shared/gemini.ts`; don't add another `fetch` to the Gemini API
 
+### Entry CRUD parity
+- Every entry type (food, water, bowel) supports add, edit and delete: service `insert*`/`update*`/`delete*` (update uses `expectRows`), a `TrackingContext` mutation via `runMutation`, an `Edit*EntryModal` reusing the add form hook with an `initialEntry`, and list rows with edit/delete icons in the title row. A table that needs update must have an update RLS policy migration; without one `.update()` silently matches 0 rows
+
 ### Mutations
 - Every `TrackingContext` add/update/delete goes through `runMutation`: persist first, then update state, rethrow on failure. No optimistic updates, no swallowed errors. Callers `await` the mutation and `Alert.alert` on failure; new mutations need a success and a failure test
 
