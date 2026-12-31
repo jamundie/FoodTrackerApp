@@ -72,6 +72,18 @@ jobs:
           EXPO_PUBLIC_DEV_PASSWORD=password123
           ENV
 
+      # Gradle would download the NDK mid-build and give up on one corrupt archive.
+      - name: Install the NDK
+        run: |
+          ndk=$(sed -n 's/^ndkVersion = "\(.*\)"/\1/p' node_modules/react-native/gradle/libs.versions.toml)
+          for attempt in 1 2 3; do
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk" || true
+            [ -f "$ANDROID_HOME/ndk/$ndk/source.properties" ] && exit 0
+            echo "NDK $ndk install failed (attempt $attempt)"
+            rm -rf "$ANDROID_HOME/ndk/$ndk" "$ANDROID_HOME/.temp"
+          done
+          exit 1
+
       - name: Build the debug APK
         run: |
           npx expo prebuild --platform android --no-install
