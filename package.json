@@ -18,6 +18,9 @@
     "format:check": "prettier --check .",
     "test:integration": "jest --config jest.integration.config.js",
     "e2e": "node e2e/run.js",
+    "db:seed": "node scripts/db-seed.js",
+    "db:reset": "supabase db reset --local && node scripts/db-seed.js",
+    "fn:invoke": "node scripts/fn-invoke.js",
     "test:coverage": "jest --coverage --coverageReporters=text-summary --coverageReporters=lcov",
     "graphify:refresh": "npx graphifyy@latest update . --scope all --no-description",
     "graphify:check": "node scripts/graphify-check.js"

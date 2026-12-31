@@ -2,7 +2,8 @@
 const { execFileSync, spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-const { assertLocalBundle, assertLocalSupabase } = require('./guard');
+const { localSupabaseEnv } = require('../scripts/lib/localEnv');
+const { assertLocalBundle } = require('./guard');
 const { PORT: STUB_PORT } = require('./stub-server');
 
 const root = path.resolve(__dirname, '..');
@@ -30,21 +31,6 @@ function requireTool(command, hint) {
   } catch {
     fail(`"${command}" not found. ${hint}`);
   }
-}
-
-function localSupabaseEnv() {
-  let output;
-  try {
-    output = run('supabase', ['status', '-o', 'env'], { stdio: ['ignore', 'pipe', 'ignore'] });
-  } catch {
-    fail('Local Supabase is not running. Run `supabase start` then `supabase db reset`.');
-  }
-  const env = {};
-  for (const line of output.split('\n')) {
-    const match = line.match(/^([A-Z_]+)="?(.*?)"?$/);
-    if (match) env[match[1]] = match[2];
-  }
-  return env;
 }
 
 async function waitFor(description, check, timeoutMs) {
@@ -97,20 +83,22 @@ async function main() {
   }
 
   const supabaseEnv = localSupabaseEnv();
-  assertLocalSupabase(supabaseEnv.API_URL);
   if (!supabaseEnv.SERVICE_ROLE_KEY)
     fail('Could not read SERVICE_ROLE_KEY from `supabase status`.');
 
-  const seeded = await fetch(
-    `${supabaseEnv.API_URL}/rest/v1/food_entries?select=id&id=eq.f-alice-1`,
-    {
+  const foodIds = (filter) =>
+    fetch(`${supabaseEnv.API_URL}/rest/v1/food_entries?select=id&limit=1&${filter}`, {
       headers: {
         apikey: supabaseEnv.SERVICE_ROLE_KEY,
         Authorization: `Bearer ${supabaseEnv.SERVICE_ROLE_KEY}`,
       },
-    },
-  ).then((res) => (res.ok ? res.json() : []));
-  if (seeded.length !== 1)
+    }).then((res) => (res.ok ? res.json() : []));
+
+  if ((await foodIds('id=like.seed-*')).length > 0)
+    fail(
+      'The database holds `npm run db:seed` data, which the flows do not expect. Run `supabase db reset` first.',
+    );
+  if ((await foodIds('id=eq.f-alice-1')).length !== 1)
     fail('Seed data missing. Run `supabase db reset` (applies migrations and seed.sql).');
 
   fs.rmSync(outDir, { recursive: true, force: true });
