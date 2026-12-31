@@ -72,3 +72,4 @@ This directory tracks major technical decisions made during the development of t
 | [TDR-040](./decisions/040-agent-instructions-consolidation-and-local-graphify.md) | Single Agent Instruction File, Fewer Comments, Local Graphify | 2026-12-30 | Accepted |
 | [TDR-041](./decisions/041-maestro-e2e-flows-against-local-supabase.md) | Maestro E2E Flows Against a Local Supabase | 2026-12-30 | Accepted |
 | [TDR-042](./decisions/042-lock-navigation-during-photo-analysis.md) | Lock Navigation During Photo Analysis | 2026-12-31 | Accepted |
+| [TDR-043](./decisions/043-function-deploys-and-e2e-in-ci.md) | Automated Function Deploys and E2E in CI | 2026-12-31 | Accepted |

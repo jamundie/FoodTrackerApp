@@ -1,0 +1,127 @@
+name: E2E (Android emulator)
+
+# Deliberately not a required status check until it has proved reliable (TDR-043).
+on:
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  e2e:
+    name: Maestro flows
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.116.0
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Start local Supabase (applies migrations and seed.sql)
+        run: supabase start -x realtime,studio,imgproxy,logflare,vector,mailpit,supavisor,postgres-meta
+
+      # Local values only: this job must never be given the hosted project's secrets.
+      - name: Point the app at local Supabase
+        run: |
+          eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY)=')"
+          cat > .env.development.local <<ENV
+          EXPO_PUBLIC_SUPABASE_URL=$API_URL
+          EXPO_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY
+          EXPO_PUBLIC_DEV_EMAIL=alice@example.test
+          EXPO_PUBLIC_DEV_PASSWORD=password123
+          ENV
+
+      - name: Build the debug APK
+        run: |
+          npx expo prebuild --platform android --no-install
+          cd android && ./gradlew app:assembleDebug -PreactNativeArchitectures=x86_64
+
+      - name: Install Maestro
+        env:
+          MAESTRO_VERSION: 2.14.0
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run the flows
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_7_pro
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            adb install android/app/build/outputs/apk/debug/app-debug.apk
+            npm run e2e
+
+      - name: Upload screenshots, report and logs
+        id: artifacts
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artifacts
+          path: |
+            e2e-artifacts/maestro
+            e2e-artifacts/report.xml
+            e2e-artifacts/*.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Summarise results
+        if: ${{ !cancelled() }}
+        env:
+          ARTIFACT_URL: ${{ steps.artifacts.outputs.artifact-url }}
+        run: |
+          node scripts/e2e-summary.js e2e-artifacts/report.xml "$ARTIFACT_URL" > summary.md
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      # A fork's token is read-only, so only same-repository PRs get the comment.
+      - name: Comment on the pull request
+        if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR" --body-file summary.md --edit-last --create-if-none

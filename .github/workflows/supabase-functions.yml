@@ -1,0 +1,43 @@
+name: Deploy Supabase Edge Functions
+
+# The paths must cover every file a function imports; lib/__tests__/ciWorkflows.test.ts checks it.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
+      - 'lib/entryMappers.ts'
+      - 'lib/ingredientTags.ts'
+      - 'lib/insightsEngine.ts'
+      - 'utils/dateUtils.ts'
+      - 'types/**'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-edge-functions
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy edge functions
+    runs-on: ubuntu-latest
+    environment: production
+
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.116.0
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Deploy all functions
+        run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_ID"
