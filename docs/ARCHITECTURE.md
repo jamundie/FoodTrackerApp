@@ -84,6 +84,10 @@ Food Tracker App is a React Native application built with Expo, designed for tra
 
 📊 **[View Component Hierarchy Diagram](./diagrams/component-hierarchy.mmd)**
 
+### Meal logging statecharts
+
+📊 **[Meal form, photo analysis and photo states](./diagrams/meal-logging.md)**, with test coverage per transition.
+
 ### 1. File-Based Routing
 ```
 app/
