@@ -91,7 +91,7 @@ Run the check before querying. A stale graph points at old structure, so refresh
 
 ## MCP: mobile device
 
-`mobile-mcp` (configured in `opencode.json`) drives a running Android emulator: screenshots, accessibility tree, tap/swipe/type. Start an emulator, confirm `adb devices`, and install the dev build with `npm run android` first.
+`mobile-mcp` (configured in `opencode.json` and, for Claude Code, `.mcp.json`) drives a running Android emulator: screenshots, accessibility tree, tap/swipe/type. Start an emulator, confirm `adb devices`, and install the dev build with `npm run android` first.
 
 ## Project notes
 
