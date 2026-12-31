@@ -52,7 +52,7 @@ jest.mock('./lib/trackingService', () => ({
   insertWaterEntry: jest.fn().mockResolvedValue(undefined),
   insertBowelEntry: jest.fn().mockResolvedValue(undefined),
   upsertUserProfile: jest.fn().mockResolvedValue(undefined),
-  uploadPhoto: jest.fn().mockResolvedValue(null),
+  uploadPhoto: jest.fn().mockResolvedValue('test-user-id/mock.enc'),
   deletePhoto: jest.fn().mockResolvedValue(undefined),
   getDecryptedPhotoUri: jest.fn().mockResolvedValue('file:///mock/decrypted-photo.jpg'),
   generateHealthReport: jest.fn().mockResolvedValue(null),
@@ -79,6 +79,10 @@ jest.mock('./hooks/AuthContext', () => ({
 // Screens call useFocusEffect, which needs a navigation container that tests don't render
 jest.mock('./hooks/useRefreshOnFocus', () => ({
   useRefreshOnFocus: jest.fn(),
+}));
+
+jest.mock('./hooks/useLockNavigation', () => ({
+  useLockNavigation: jest.fn(),
 }));
 
 // Mock expo-secure-store (native module — not available in Jest)

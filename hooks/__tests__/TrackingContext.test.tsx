@@ -348,10 +348,12 @@ describe('TrackingContext — editing photos', () => {
   };
 
   let update: (entry: FoodEntry) => Promise<void>;
+  let add: (entry: FoodEntry) => Promise<void>;
   let photoOf: () => string | undefined;
 
   const Probe = () => {
-    const { data, loading, updateFoodEntry } = useTracking();
+    const { data, loading, addFoodEntry, updateFoodEntry } = useTracking();
+    add = addFoodEntry;
     update = updateFoodEntry;
     photoOf = () => data.foodEntries[0]?.photoUri;
     return (
@@ -401,6 +403,22 @@ describe('TrackingContext — editing photos', () => {
     expect(photoOf()).toBeUndefined();
   });
 
+  it('does not add a meal when its photo upload fails', async () => {
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
+    await renderLoaded();
+    mockUpload.mockRejectedValueOnce(new Error('Photo upload failed'));
+    (insertFoodEntry as jest.Mock).mockClear();
+
+    await expect(
+      act(() => add({ ...stored, id: 'e2', photoUri: 'file:///new.jpg' })),
+    ).rejects.toThrow('Photo upload failed');
+
+    expect(insertFoodEntry).not.toHaveBeenCalled();
+    expect(photoOf()).toBe('test-user-id/e1.enc');
+    await act(async () => {});
+    logged.mockRestore();
+  });
+
   it('leaves the photo alone when it is unchanged', async () => {
     await renderLoaded();
 
@@ -413,7 +431,7 @@ describe('TrackingContext — editing photos', () => {
   it('does not save when the photo upload fails', async () => {
     const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
     await renderLoaded();
-    mockUpload.mockResolvedValueOnce(null);
+    mockUpload.mockRejectedValueOnce(new Error('Photo upload failed'));
 
     await expect(act(() => update({ ...stored, photoUri: 'file:///new.jpg' }))).rejects.toThrow(
       'Photo upload failed',
@@ -835,7 +853,7 @@ describe('TrackingContext — bowel entry photos', () => {
 
   it('does not save when the photo upload fails', async () => {
     const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
-    mockUpload.mockResolvedValueOnce(null);
+    mockUpload.mockRejectedValueOnce(new Error('Photo upload failed'));
 
     await expect(
       act(() => api.updateBowelEntry({ ...stored, photoUri: 'file:///new.jpg' })),
@@ -847,6 +865,21 @@ describe('TrackingContext — bowel entry photos', () => {
       expect.stringContaining('updateBowelEntry'),
       expect.any(Error),
     );
+    logged.mockRestore();
+  });
+
+  it('does not add a bowel entry when its photo upload fails', async () => {
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockUpload.mockRejectedValueOnce(new Error('Photo upload failed'));
+    (insertBowelEntry as jest.Mock).mockClear();
+
+    await expect(
+      act(() => api.addBowelEntry({ ...stored, id: 'b2', photoUri: 'file:///new.jpg' })),
+    ).rejects.toThrow('Photo upload failed');
+
+    expect(insertBowelEntry).not.toHaveBeenCalled();
+    expect(api.data.bowelEntries).toHaveLength(1);
+    await act(async () => {});
     logged.mockRestore();
   });
 

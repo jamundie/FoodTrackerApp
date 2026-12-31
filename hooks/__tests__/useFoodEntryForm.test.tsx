@@ -422,6 +422,31 @@ describe('useFoodEntryForm photo analysis', () => {
     });
   });
 
+  it('refuses to save or change the photo while analysing', async () => {
+    let finish: (results: unknown[]) => void = () => {};
+    analyse.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const { result } = renderForm();
+    fillValidMeal(result);
+    act(() => result.current.handlePhotoSelect('file:///plate.jpg'));
+    let pending: Promise<void> = Promise.resolve();
+    act(() => {
+      pending = result.current.analysePhoto();
+    });
+
+    act(() => result.current.handlePhotoSelect('file:///other.jpg'));
+    act(() => result.current.handlePhotoRemove());
+    await submit(result);
+
+    expect(result.current.photoUri).toBe('file:///plate.jpg');
+    expect(addFoodEntry).not.toHaveBeenCalled();
+    await act(async () => {
+      finish([]);
+      await pending;
+    });
+    await submit(result);
+    expect(addFoodEntry).toHaveBeenCalledTimes(1);
+  });
+
   it('writes to ingredients only and never touches the photo', async () => {
     analyse.mockResolvedValue([detected('Chicken')]);
     const { result } = renderForm();

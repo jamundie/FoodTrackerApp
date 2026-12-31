@@ -383,6 +383,9 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
+  photoActionDisabled: {
+    opacity: 0.4,
+  },
   analysePhotoButton: {
     borderColor: '#5856D6',
     backgroundColor: '#f2f1ff',

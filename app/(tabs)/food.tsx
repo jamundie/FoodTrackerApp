@@ -11,6 +11,7 @@ import FoodEntriesList from '@/components/FoodEntriesList';
 import EditFoodEntryModal from '@/components/EditFoodEntryModal';
 import { useTracking } from '@/hooks/TrackingContext';
 import { useFoodEntryForm } from '@/hooks/useFoodEntryForm';
+import { useLockNavigation } from '@/hooks/useLockNavigation';
 import { formatDisplayDate, formatDisplayTime } from '@/utils/dateUtils';
 import { styles } from '@/styles/food.styles';
 import { FoodEntry } from '@/types/tracking';
@@ -45,6 +46,8 @@ export default function FoodScreen() {
     setShowTimePicker,
   } = useFoodEntryForm();
 
+  useLockNavigation(analysingPhoto);
+
   return (
     <ScrollView style={styles.container} testID="food-screen">
       <ThemedView style={styles.content}>
@@ -76,9 +79,12 @@ export default function FoodScreen() {
         />
 
         <TouchableOpacity
-          style={[styles.submitButton, submitting && styles.submitButtonDisabled]}
+          style={[
+            styles.submitButton,
+            (submitting || analysingPhoto) && styles.submitButtonDisabled,
+          ]}
           onPress={handleSubmit}
-          disabled={submitting}
+          disabled={submitting || analysingPhoto}
           testID="submit-food-entry-button"
         >
           <Text style={styles.submitButtonText}>{submitting ? 'Saving...' : 'Add Food Entry'}</Text>

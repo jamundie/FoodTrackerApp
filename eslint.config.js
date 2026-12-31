@@ -216,6 +216,11 @@ module.exports = defineConfig([
     rules: { 'no-restricted-syntax': restrictedSyntax(noSwallowedErrors) },
   },
   {
+    files: ['scripts/**/*.js'],
+    languageOptions: { globals: { __dirname: 'readonly' } },
+    rules: { 'no-restricted-syntax': restrictedSyntax(noSwallowedErrors, noBareDateNow) },
+  },
+  {
     // Run by Maestro's script engine, which injects these globals and the flow's env values.
     files: ['e2e/scripts/*.js'],
     languageOptions: {

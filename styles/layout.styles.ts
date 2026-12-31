@@ -15,6 +15,9 @@ export const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
   },
+  tabBarLocked: {
+    opacity: 0.4,
+  },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',

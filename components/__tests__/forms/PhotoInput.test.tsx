@@ -95,6 +95,23 @@ describe('PhotoInput', () => {
       expect(queryByTestId('add-photo-button')).toBeNull();
     });
 
+    it('ignores Replace and Remove while disabled', () => {
+      const { getByTestId } = render(
+        <PhotoInput
+          photoUri="file:///mock/photo.jpg"
+          onPhotoSelect={mockOnPhotoSelect}
+          onPhotoRemove={mockOnPhotoRemove}
+          disabled
+        />,
+      );
+
+      fireEvent.press(getByTestId('replace-photo-button'));
+      fireEvent.press(getByTestId('remove-photo-button'));
+
+      expect(Alert.alert).not.toHaveBeenCalled();
+      expect(mockOnPhotoRemove).not.toHaveBeenCalled();
+    });
+
     it('calls onPhotoRemove when Remove button is pressed', () => {
       const { getByTestId } = render(
         <PhotoInput

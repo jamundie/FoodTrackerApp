@@ -185,6 +185,22 @@ EXPO_PUBLIC_DEV_PASSWORD=password123
 
 Then run `npm run e2e` (about 7 minutes), or one flow: `npm run e2e -- e2e/flows/04-water-crud.yaml`. The runner starts the stub server for Open Food Facts and Gemini, serves the edge functions against it, starts Metro, and stops if the served bundle points anywhere but a local Supabase. Screenshots (`e2e-artifacts/maestro/**/takeScreenshot/`), logs and a JUnit report (`e2e-artifacts/report.xml`) are the artefacts to review. It is not in CI yet because of the emulator cost.
 
+### 5c. Dev data and edge function CLIs
+
+These only ever talk to the local Supabase reported by `supabase status`. The dev user comes from `EXPO_PUBLIC_DEV_EMAIL` / `EXPO_PUBLIC_DEV_PASSWORD`.
+
+```bash
+npm run db:seed    # dev user plus 90 days of entries; safe to re-run
+npm run db:reset   # wipes the local database, then seeds
+supabase functions serve --env-file supabase/functions/.env   # in another terminal
+npm run fn:invoke -- generate-health-report scripts/fixtures/generate-health-report.json
+npm run fn:invoke -- analyse-meal-photo scripts/fixtures/analyse-meal-photo.json
+```
+
+Integration and e2e tests need the unseeded fixtures, so run `supabase db reset` before them; both stop with a message if seeded data is present.
+
+In fixtures, `{{daysAgo:N}}` becomes a date and `{{base64:path}}` inlines a file.
+
 ### 5a. Deploy to a Physical Device (EAS Build)
 
 Standalone Android APKs are built in the cloud with EAS (`preview` profile in `eas.json`, internal distribution). The project is linked to `@james.mundie/FoodTrackerApp`. `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` are stored as secret EAS env vars in the `development`, `preview` and `production` environments, so `.env.local` is not needed for EAS builds. The signing keystore is managed by EAS, so each new build installs over the previous one without uninstalling.
