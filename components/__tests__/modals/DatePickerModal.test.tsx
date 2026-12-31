@@ -104,6 +104,31 @@ describe('DatePickerModal', () => {
     expect(header(utils)).toBe(before);
   });
 
+  describe('at month end', () => {
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it.each([
+      [new Date(2026, 11, 31), ['November 2026', 'October 2026', 'September 2026']],
+      [new Date(2026, 2, 31), ['February 2026', 'January 2026', 'December 2025']],
+    ])('steps one month at a time from %s', (today, earlier) => {
+      jest.useFakeTimers({ now: today });
+      const { getByTestId, getByText } = render(<DatePickerModal {...mockProps} />);
+      fireEvent.press(getByTestId('calendar-toggle-button'));
+
+      for (const month of earlier) {
+        fireEvent.press(getByTestId('calendar-prev-month'));
+        expect(getByText(month)).toBeTruthy();
+      }
+
+      for (const month of [earlier[1], earlier[0]]) {
+        fireEvent.press(getByTestId('calendar-next-month'));
+        expect(getByText(month)).toBeTruthy();
+      }
+    });
+  });
+
   it('handles calendar day selection', () => {
     const { getByTestId } = render(<DatePickerModal {...mockProps} />);
     const yesterday = new Date();

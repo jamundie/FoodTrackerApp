@@ -9,6 +9,9 @@ interface DatePickerModalProps {
   onClose: () => void;
 }
 
+const shiftMonth = (date: Date, offset: number) =>
+  new Date(date.getFullYear(), date.getMonth() + offset, 1);
+
 export default function DatePickerModal({
   visible,
   selectedDate,
@@ -97,9 +100,7 @@ export default function DatePickerModal({
                   <TouchableOpacity
                     style={styles.calendarNavButton}
                     onPress={() => {
-                      const newDate = new Date(calendarDate);
-                      newDate.setMonth(newDate.getMonth() - 1);
-                      setCalendarDate(newDate);
+                      setCalendarDate(shiftMonth(calendarDate, -1));
                     }}
                     testID="calendar-prev-month"
                   >
@@ -121,8 +122,7 @@ export default function DatePickerModal({
                         styles.calendarNavButtonDisabled,
                     ]}
                     onPress={() => {
-                      const newDate = new Date(calendarDate);
-                      newDate.setMonth(newDate.getMonth() + 1);
+                      const newDate = shiftMonth(calendarDate, 1);
                       const today = new Date();
                       if (newDate <= today) {
                         setCalendarDate(newDate);
