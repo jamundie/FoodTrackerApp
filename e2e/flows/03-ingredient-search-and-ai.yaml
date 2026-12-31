@@ -33,6 +33,17 @@ onFlowComplete:
       PICK_INDEX: '0'
 - tapOn:
     id: analyse-photo-button
+# Leaving, saving and removing the photo are all locked until analysis finishes.
+- tapOn:
+    id: tab-home
+- pressKey: back
+- tapOn:
+    id: remove-photo-button
+- assertVisible:
+    id: food-screen
+- assertVisible:
+    id: photo-preview
+- takeScreenshot: 03-locked-while-analysing
 - scrollUntilVisible:
     element: 'E2E Rice'
     direction: DOWN

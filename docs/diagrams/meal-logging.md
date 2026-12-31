@@ -31,14 +31,14 @@ stateDiagram-v2
 
 ## Photo analysis
 
-This runs **alongside** the form, not as a step in it: the form stays editable and can be saved
-while a photo is being analysed.
+This runs alongside the form: ingredients stay editable, but until it completes or fails (60 s at
+most) the tab bar, Android back, Add, Replace and Remove are all disabled.
 
 ```mermaid
 stateDiagram-v2
     [*] --> NotAnalysing
     NotAnalysing --> Analysing: A1 press Analyse, photo present
-    Analysing --> Analysing: A2 press again, ignored
+    Analysing --> Analysing: A2 analyse, save, photo change or leave, ignored
     Analysing --> ResultsApplied: A3 ingredients detected
     Analysing --> NothingDetected: A4 empty result
     Analysing --> AnalysisFailed: A5 network or function error
@@ -62,11 +62,10 @@ stateDiagram-v2
     Encrypting --> Uploading: P5 AES-256-GCM on device
     Encrypting --> Picked: P6 read or encrypt fails, save fails
     Uploading --> Stored: P7 upload succeeds
-    Uploading --> Picked: P8 upload fails on edit, save aborted
-    Uploading --> NoPhoto: P9 upload fails on new entry, saved without photo
-    Stored --> Picked: P10 replace while editing
-    Stored --> NoPhoto: P11 remove, then save
-    Stored --> [*]: P12 entry deleted, object removed
+    Uploading --> Picked: P8 upload fails, save aborted
+    Stored --> Picked: P9 replace while editing
+    Stored --> NoPhoto: P10 remove, then save
+    Stored --> [*]: P11 entry deleted, object removed
 ```
 
 ## Coverage
@@ -97,7 +96,7 @@ exercises the transition.
 | ID | Jest | E2E |
 |----|------|-----|
 | A1 | `hooks/__tests__/useFoodEntryForm.test.tsx`: "does not start a second analysis while one is running" | 03 |
-| A2 | `hooks/__tests__/useFoodEntryForm.test.tsx`: "does not start a second analysis while one is running" | None |
+| A2 | `hooks/__tests__/useFoodEntryForm.test.tsx`: "does not start a second analysis while one is running", "refuses to save or change the photo while analysing" | None |
 | A3 | `hooks/__tests__/useFoodEntryForm.test.tsx`: "fills blank rows first, keeps typed rows, and appends the overflow" | 03 |
 | A4 | `hooks/__tests__/useFoodEntryForm.test.tsx`: "tells the user when nothing was detected and leaves the ingredients alone" | None |
 | A5 | `hooks/__tests__/useFoodEntryForm.test.tsx`: "shows the failure message and stops the spinner when analysis throws" | None |
@@ -116,20 +115,15 @@ exercises the transition.
 | P5 | `utils/__tests__/photoEncryption.test.ts`: "decrypted output matches original plaintext" | 02 |
 | P6 | None | None |
 | P7 | `hooks/__tests__/TrackingContext.test.tsx`: "uploads a newly picked local photo and persists the storage path" | 02 |
-| P8 | `hooks/__tests__/TrackingContext.test.tsx`: "does not save when the photo upload fails" | None |
-| P9 | None | None |
-| P10 | `lib/__tests__/integration/trackingService.integration.test.ts`: "replaces the stored photo when an entry is edited with a new one" | 02 |
-| P11 | `hooks/__tests__/TrackingContext.test.tsx`: "removes the stored photo when it is cleared" | None |
-| P12 | None | 02 |
+| P8 | `hooks/__tests__/TrackingContext.test.tsx`: "does not save when the photo upload fails", "does not add a meal when its photo upload fails" | None |
+| P9 | `lib/__tests__/integration/trackingService.integration.test.ts`: "replaces the stored photo when an entry is edited with a new one" | 02 |
+| P10 | `hooks/__tests__/TrackingContext.test.tsx`: "removes the stored photo when it is cleared" | None |
+| P11 | None | 02 |
 
 ## Gaps the charts expose
 
 These are current behaviour, recorded here rather than fixed.
 
-- **Late analysis results.** Saving a new entry while analysis is running clears the form, then the
-  results land in the empty form. Removing the photo mid-analysis does not cancel it either.
-- **P9 loses the photo silently.** A failed upload on a new entry saves it without the photo and
-  reports success. On edit the same failure aborts the save (P8).
 - **Edit overwrites before it commits.** A replacement photo is uploaded to the entry's existing
   path, so if the row update then fails, the old photo is already gone.
 - **Stored photos are not displayed.** The edit modal puts the storage path into the preview, which

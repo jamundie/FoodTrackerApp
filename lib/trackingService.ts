@@ -300,6 +300,8 @@ export type DetectedIngredient = {
   fiberPer100g: number;
 };
 
+const PHOTO_ANALYSIS_TIMEOUT_MS = 60_000;
+
 /** Invokes the analyse-meal-photo Edge Function (Gemini key stays server-side). */
 export async function analyseMealPhotoRemote(
   imageBase64: string,
@@ -307,7 +309,10 @@ export async function analyseMealPhotoRemote(
 ): Promise<DetectedIngredient[]> {
   const data = await exec(
     'Meal photo analysis',
-    supabase.functions.invoke('analyse-meal-photo', { body: { imageBase64, mimeType } }),
+    supabase.functions.invoke('analyse-meal-photo', {
+      body: { imageBase64, mimeType },
+      timeout: PHOTO_ANALYSIS_TIMEOUT_MS,
+    }),
   );
   return data.ingredients ?? [];
 }
@@ -330,13 +335,13 @@ export async function fetchHealthReports(userId: string): Promise<HealthReport[]
 /**
  * Encrypt and upload a local photo URI to the private user-photos bucket.
  * The file is AES-256-GCM encrypted on-device before leaving the app.
- * Returns the storage path (not a URL), or null on failure.
+ * Returns the storage path (not a URL).
  */
 export async function uploadPhoto(
   userId: string,
   entryId: string,
   localUri: string,
-): Promise<string | null> {
+): Promise<string> {
   // Storage path has no extension — the encrypted blob is not a valid image file
   const path = `${userId}/${entryId}.enc`;
 
@@ -352,18 +357,13 @@ export async function uploadPhoto(
 
   const uploadBuffer = await encryptPhoto(plainBuffer);
 
-  try {
-    await exec(
-      'uploadPhoto',
-      supabase.storage.from('user-photos').upload(path, uploadBuffer, {
-        contentType: 'application/octet-stream',
-        upsert: true,
-      }),
-    );
-  } catch (err) {
-    console.warn(err);
-    return null;
-  }
+  await exec(
+    'uploadPhoto',
+    supabase.storage.from('user-photos').upload(path, uploadBuffer, {
+      contentType: 'application/octet-stream',
+      upsert: true,
+    }),
+  );
   return path;
 }
 

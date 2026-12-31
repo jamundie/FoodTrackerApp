@@ -95,7 +95,12 @@ export default function MealInfoForm({
         </TouchableOpacity>
       </View>
 
-      <PhotoInput photoUri={photoUri} onPhotoSelect={onPhotoSelect} onPhotoRemove={onPhotoRemove} />
+      <PhotoInput
+        photoUri={photoUri}
+        onPhotoSelect={onPhotoSelect}
+        onPhotoRemove={onPhotoRemove}
+        disabled={analysingPhoto}
+      />
 
       {photoUri && onAnalysePhoto && (
         <TouchableOpacity

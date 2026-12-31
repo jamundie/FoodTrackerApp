@@ -12,6 +12,7 @@ interface PhotoInputProps {
   addLabel?: string;
   aspect?: [number, number];
   quality?: number;
+  disabled?: boolean;
 }
 
 async function pickFromLibrary(aspect: [number, number], quality: number): Promise<string | null> {
@@ -88,6 +89,7 @@ export default function PhotoInput({
   addLabel = '+ Add Photo',
   aspect = [4, 3],
   quality = 0.8,
+  disabled = false,
 }: PhotoInputProps) {
   return (
     <View style={styles.photoInputGroup}>
@@ -104,14 +106,24 @@ export default function PhotoInput({
           </View>
           <View style={styles.photoActions}>
             <TouchableOpacity
-              style={[styles.photoActionButton, styles.replaceButton]}
+              style={[
+                styles.photoActionButton,
+                styles.replaceButton,
+                disabled && styles.photoActionDisabled,
+              ]}
+              disabled={disabled}
               onPress={() => showSourcePicker(onPhotoSelect, aspect, quality)}
               testID="replace-photo-button"
             >
               <ThemedText style={styles.replaceButtonText}>Replace</ThemedText>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.photoActionButton, styles.removePhotoButton]}
+              style={[
+                styles.photoActionButton,
+                styles.removePhotoButton,
+                disabled && styles.photoActionDisabled,
+              ]}
+              disabled={disabled}
               onPress={onPhotoRemove}
               testID="remove-photo-button"
             >

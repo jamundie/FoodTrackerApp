@@ -403,10 +403,10 @@ describe('photo storage', () => {
   it('refuses to upload into another user folder', async () => {
     const FileSystem = jest.requireMock('expo-file-system');
     FileSystem.readAsStringAsync.mockResolvedValue(Buffer.from('x').toString('base64'));
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-    expect(await service.uploadPhoto(bob, 'it-photo-bob', 'file:///local.jpg')).toBeNull();
-    warn.mockRestore();
+    await expect(service.uploadPhoto(bob, 'it-photo-bob', 'file:///local.jpg')).rejects.toThrow(
+      /uploadPhoto/,
+    );
 
     const { data } = await adminClient().storage.from('user-photos').list(bob);
     expect(data?.map((f) => f.name)).not.toContain('it-photo-bob.enc');

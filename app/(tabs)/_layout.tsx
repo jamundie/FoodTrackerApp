@@ -3,6 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { View, Text } from 'react-native';
 import LoadErrorBanner from '@/components/LoadErrorBanner';
+import { lockableTabListeners } from '@/hooks/useLockNavigation';
 import { styles } from '@/styles/layout.styles';
 
 export default function TabLayout() {
@@ -16,7 +17,7 @@ export default function TabLayout() {
       <LoadErrorBanner />
 
       {/* Tab Navigator Below */}
-      <Tabs screenOptions={{ headerShown: false }}>
+      <Tabs screenOptions={{ headerShown: false }} screenListeners={lockableTabListeners}>
         <Tabs.Screen
           name="index"
           options={{

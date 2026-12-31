@@ -79,15 +79,19 @@ export const useFoodEntryForm = (initialEntry?: FoodEntry, onSuccess?: () => voi
     initialEntry?.photoUri?.startsWith('http') ? undefined : initialEntry?.photoUri,
   );
 
-  const handlePhotoSelect = useCallback((uri: string) => {
-    setPhotoUri(uri);
-  }, []);
+  const [analysingPhoto, setAnalysingPhoto] = useState(false);
+
+  // The photo and the form are frozen during analysis, so results can only land where they came from.
+  const handlePhotoSelect = useCallback(
+    (uri: string) => {
+      if (!analysingPhoto) setPhotoUri(uri);
+    },
+    [analysingPhoto],
+  );
 
   const handlePhotoRemove = useCallback(() => {
-    setPhotoUri(undefined);
-  }, []);
-
-  const [analysingPhoto, setAnalysingPhoto] = useState(false);
+    if (!analysingPhoto) setPhotoUri(undefined);
+  }, [analysingPhoto]);
 
   /**
    * Calls Gemini Vision on the current photoUri and fans the results into
@@ -260,7 +264,7 @@ export const useFoodEntryForm = (initialEntry?: FoodEntry, onSuccess?: () => voi
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = useCallback(async () => {
-    if (submitting) return;
+    if (submitting || analysingPhoto) return;
     if (!validateForm()) return;
 
     const processedIngredients = processIngredients(ingredients);
@@ -301,6 +305,7 @@ export const useFoodEntryForm = (initialEntry?: FoodEntry, onSuccess?: () => voi
     }
   }, [
     submitting,
+    analysingPhoto,
     mealInfo,
     ingredients,
     photoUri,

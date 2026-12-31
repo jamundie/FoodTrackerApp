@@ -60,27 +60,17 @@ const DEFAULT_USER_PROFILE: UserProfile = {
 
 const isLocalPhotoUri = (uri: string) => uri.startsWith('file://') || uri.startsWith('content://');
 
-// Entries with a device-local photo get it encrypted and uploaded; the URI is replaced by the storage path (undefined if the upload fails).
+// Entries with a device-local photo get it encrypted and uploaded, and the URI is replaced by the storage path.
+// A failed upload throws, which aborts the save.
 async function withUploadedPhoto<T extends { id: string; photoUri?: string }>(
   userId: string,
   entry: T,
 ): Promise<T> {
   if (!entry.photoUri || !isLocalPhotoUri(entry.photoUri)) return entry;
-  const storagePath = await uploadPhoto(userId, entry.id, entry.photoUri);
-  return { ...entry, photoUri: storagePath ?? undefined };
+  return { ...entry, photoUri: await uploadPhoto(userId, entry.id, entry.photoUri) };
 }
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : 'Unknown error');
-
-// An edited entry's photo is uploaded when it is a new local file; a failed upload aborts the save.
-async function withEditedPhoto<T extends { id: string; photoUri?: string }>(
-  userId: string,
-  entry: T,
-): Promise<T> {
-  const persisted = await withUploadedPhoto(userId, entry);
-  if (entry.photoUri && !persisted.photoUri) throw new Error('Photo upload failed');
-  return persisted;
-}
 
 // After an edit or delete is saved, the previously stored photo is removed if it was replaced, cleared or its entry deleted.
 async function removeReplacedPhoto(previous: string | undefined, current: string | undefined) {
@@ -312,7 +302,7 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
     (entry: FoodEntry) =>
       runMutation('updateFoodEntry', async (uid) => {
         const previousPhoto = dataRef.current.foodEntries.find((e) => e.id === entry.id)?.photoUri;
-        const persistedEntry = await withEditedPhoto(uid, entry);
+        const persistedEntry = await withUploadedPhoto(uid, entry);
 
         await svcUpdateFoodEntry(uid, persistedEntry);
         await removeReplacedPhoto(previousPhoto, persistedEntry.photoUri);
@@ -340,7 +330,7 @@ export const TrackingProvider = ({ children }: { children: ReactNode }) => {
     (entry: BowelEntry) =>
       runMutation('updateBowelEntry', async (uid) => {
         const previousPhoto = dataRef.current.bowelEntries.find((e) => e.id === entry.id)?.photoUri;
-        const persistedEntry = await withEditedPhoto(uid, entry);
+        const persistedEntry = await withUploadedPhoto(uid, entry);
 
         await svcUpdateBowelEntry(uid, persistedEntry);
         await removeReplacedPhoto(previousPhoto, persistedEntry.photoUri);

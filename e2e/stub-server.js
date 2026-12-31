@@ -50,7 +50,8 @@ function route(method, url, body) {
   return null;
 }
 
-function createServer() {
+/** `visionDelayMs` holds photo analysis open long enough for a flow to try to leave the screen. */
+function createServer({ visionDelayMs = 0 } = {}) {
   return http.createServer((req, res) => {
     let body = '';
     req.on('data', (chunk) => (body += chunk));
@@ -58,7 +59,11 @@ function createServer() {
       const payload = route(req.method, req.url, body);
       res.statusCode = payload ? 200 : 404;
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify(payload ?? { error: `No stub for ${req.method} ${req.url}` }));
+      const delay = body.includes('"inline_data"') ? visionDelayMs : 0;
+      setTimeout(
+        () => res.end(JSON.stringify(payload ?? { error: `No stub for ${req.method} ${req.url}` })),
+        delay,
+      );
     });
   });
 }
@@ -66,5 +71,7 @@ function createServer() {
 module.exports = { createServer, PORT, REPORT_TEXT };
 
 if (require.main === module) {
-  createServer().listen(PORT, '0.0.0.0', () => console.log(`e2e stub server on :${PORT}`));
+  createServer({ visionDelayMs: 15000 }).listen(PORT, '0.0.0.0', () =>
+    console.log(`e2e stub server on :${PORT}`),
+  );
 }
