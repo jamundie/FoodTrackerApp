@@ -97,13 +97,16 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       - name: Run the flows
+        # Shorter than the job's limit, so a hang still leaves time to upload the screenshots.
+        timeout-minutes: 25
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           target: google_apis_playstore
           arch: x86_64
           profile: pixel_7_pro
-          disable-animations: true
+          # With animations off, Reanimated warns and the warning banner covers the tab bar.
+          disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             adb install android/app/build/outputs/apk/debug/app-debug.apk

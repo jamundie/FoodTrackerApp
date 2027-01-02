@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { localSupabaseEnv } = require('../scripts/lib/localEnv');
 const { assertLocalBundle } = require('./guard');
+const { startServer, stopServer } = require('./processes');
 const { PORT: STUB_PORT } = require('./stub-server');
 
 const root = path.resolve(__dirname, '..');
@@ -47,17 +48,17 @@ async function waitFor(description, check, timeoutMs) {
 }
 
 function start(name, command, args, env) {
-  const child = spawn(command, args, {
+  const child = startServer(command, args, {
     cwd: root,
     env: { ...process.env, ...env },
-    stdio: ['ignore', fs.openSync(path.join(outDir, `${name}.log`), 'w'), 'inherit'],
+    logFile: path.join(outDir, `${name}.log`),
   });
-  children.push({ name, child });
+  children.push(child);
   return child;
 }
 
 function cleanup() {
-  for (const { child } of children) child.kill('SIGTERM');
+  for (const child of children) stopServer(child);
   try {
     run('adb', ['reverse', '--remove', `tcp:${STUB_PORT}`], { stdio: 'ignore' });
   } catch {
@@ -188,10 +189,15 @@ async function main() {
   process.exitCode = code === 0 ? 0 : 1;
 }
 
-process.on('SIGINT', () => {
-  cleanup();
-  process.exit(130);
-});
+for (const [signal, code] of [
+  ['SIGINT', 130],
+  ['SIGTERM', 143],
+]) {
+  process.on(signal, () => {
+    cleanup();
+    process.exit(code);
+  });
+}
 
 main()
   .catch((error) => {
