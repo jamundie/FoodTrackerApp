@@ -105,7 +105,8 @@ jobs:
           target: google_apis_playstore
           arch: x86_64
           profile: pixel_7_pro
-          disable-animations: true
+          # With animations off, Reanimated warns and the warning banner covers the tab bar.
+          disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             adb install android/app/build/outputs/apk/debug/app-debug.apk
