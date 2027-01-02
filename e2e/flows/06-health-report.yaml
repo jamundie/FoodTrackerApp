@@ -24,8 +24,10 @@ onFlowComplete:
     id: report-period-7
 - tapOn:
     id: generate-report-button
-- extendedWaitUntil:
-    visible: 'E2E stub report.*'
+# The new report lands below the button, off screen on smaller devices.
+- scrollUntilVisible:
+    element: 'E2E stub report.*'
+    direction: DOWN
     timeout: 60000
 - takeScreenshot: 06-report-generated
 
