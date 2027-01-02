@@ -104,4 +104,4 @@ Run the check before querying. A stale graph points at old structure, so refresh
 ## Project notes
 
 - Sleep and stress tracking are not started (a "Coming Soon" card on Home only).
-- Migrations in `supabase/migrations/` are pushed to production by CI on merge to `main`; check with `gh run list --workflow supabase-migrations.yml` and `supabase migration list --linked`. Locally `supabase start` applies them.
+- Migrations in `supabase/migrations/` and edge functions are pushed to production by CI on merge to `main`; check with `gh run list --workflow supabase-migrations.yml` and `supabase migration list --linked`. Locally `supabase start` applies them.

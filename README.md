@@ -183,7 +183,7 @@ EXPO_PUBLIC_DEV_EMAIL=alice@example.test
 EXPO_PUBLIC_DEV_PASSWORD=password123
 ```
 
-Then run `npm run e2e` (about 7 minutes), or one flow: `npm run e2e -- e2e/flows/04-water-crud.yaml`. The runner starts the stub server for Open Food Facts and Gemini, serves the edge functions against it, starts Metro, and stops if the served bundle points anywhere but a local Supabase. Screenshots (`e2e-artifacts/maestro/**/takeScreenshot/`), logs and a JUnit report (`e2e-artifacts/report.xml`) are the artefacts to review. It is not in CI yet because of the emulator cost.
+Then run `npm run e2e` (about 7 minutes), or one flow: `npm run e2e -- e2e/flows/04-water-crud.yaml`. The runner starts the stub server for Open Food Facts and Gemini, serves the edge functions against it, starts Metro, and stops if the served bundle points anywhere but a local Supabase. Screenshots (`e2e-artifacts/maestro/**/takeScreenshot/`), logs and a JUnit report (`e2e-artifacts/report.xml`) are the artefacts to review. CI also runs them on pull requests (`.github/workflows/e2e.yml`); that check does not block merging, and it comments the results with a link to the screenshots.
 
 ### 5c. Dev data and edge function CLIs
 
@@ -217,7 +217,7 @@ Standalone Android APKs are built in the cloud with EAS (`preview` profile in `e
    supabase db push --linked             # applies it
    ```
    CI does this on push to `main` (`.github/workflows/supabase-migrations.yml`, `db push --linked --yes`), but check its result with `gh run list --workflow supabase-migrations.yml`. It failed on the Phase 1 and 2 merges because the CLI prompted for confirmation without a TTY, leaving 011 and 012 unapplied until they were pushed by hand.
-3. **Deploy edge functions if they changed.** CI does not deploy them: `supabase functions deploy <name>` (`generate-health-report`, `analyse-meal-photo`).
+3. **Check edge functions deployed.** A push to `main` that touches them or their shared modules deploys them (`.github/workflows/supabase-functions.yml`); confirm with `gh run list --workflow supabase-functions.yml`.
 4. **Optionally bump `version`** in `app.json` to tell builds apart. `versionCode` is not auto-incremented (`eas.json` has no `appVersionSource`/`autoIncrement`), so successive builds can share version `1.0.0` / code `1`. They still install over each other here because the keystore is the same.
 5. **Start the build:**
    ```bash
